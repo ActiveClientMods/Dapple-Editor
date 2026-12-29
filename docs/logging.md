@@ -8,6 +8,8 @@ The file is `%LOCALAPPDATA%\io.github.activeclientmods.dapple\logs\dapple.log`. 
 
 - When the app started, and its version
 - When a settings file was opened, its size, and the line of a mistake in it
+- When the file was saved, its new size, or in a few words why it was not
+- When changes were moved to a newer version of the file, and how many of them were lost
 - Mistakes of the app, with the place in the code
 
 ## What is never in it
