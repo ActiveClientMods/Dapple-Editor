@@ -6,6 +6,8 @@
  *
  * @packageDocumentation
  */
+import type { Setting } from "./generated/Setting";
+import type { SettingsEdit } from "./generated/SettingsEdit";
 import type { SettingsFile } from "./generated/SettingsFile";
 import type { WindowEntry } from "./generated/WindowEntry";
 
@@ -53,4 +55,33 @@ export interface Backend {
    * @returns A promise that is done when the program starts.
    */
   openInEditor(): Promise<void>;
+
+  /**
+   * Describes all settings that the installed komorebi knows.
+   *
+   * @returns The descriptions.
+   */
+  describeSettings(): Promise<Setting[]>;
+
+  /**
+   * Changes one setting. Nothing is saved yet.
+   *
+   * @param edit - The change.
+   * @returns The file with all changes.
+   */
+  editSettings(edit: SettingsEdit): Promise<SettingsFile>;
+
+  /**
+   * Takes the last change back.
+   *
+   * @returns The file without it.
+   */
+  undoEdit(): Promise<SettingsFile>;
+
+  /**
+   * Brings the last undone change back.
+   *
+   * @returns The file with it.
+   */
+  redoEdit(): Promise<SettingsFile>;
 }

@@ -3,11 +3,13 @@
 //! The window never names a path. It can only open the file that komorebi uses, or the one that the
 //! user chose in the dialog of Windows.
 
+use schema::Setting;
 use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tracing::error;
 
 use super::Settings;
+use super::settings_edit::SettingsEdit;
 use super::settings_file::SettingsFile;
 
 /// Opens the settings file that komorebi uses, or answers with nothing if there is none yet.
@@ -37,7 +39,7 @@ pub fn choose_settings(
         .set_title("Choose a settings file of komorebi")
         .add_filter("Settings (*.json)", &["json"]);
     if let Some(folder) = settings
-        .opened()
+        .path()
         .ok()
         .as_deref()
         .and_then(|path| path.parent())
@@ -61,7 +63,7 @@ pub fn choose_settings(
 /// Fails with a sentence for the user when no file is open or it can't be read.
 #[tauri::command(async)]
 pub fn read_settings_again(settings: State<'_, Settings>) -> Result<SettingsFile, String> {
-    settings.open(&settings.opened()?)
+    settings.open(&settings.path()?)
 }
 
 /// Opens the file in the program that Windows uses for it.
@@ -71,10 +73,53 @@ pub fn read_settings_again(settings: State<'_, Settings>) -> Result<SettingsFile
 /// Fails with a sentence for the user when no file is open or there is no program for it.
 #[tauri::command(async)]
 pub fn open_in_editor(settings: State<'_, Settings>) -> Result<(), String> {
-    let path = settings.opened()?;
+    let path = settings.path()?;
     tauri_plugin_opener::open_path(&path, None::<&str>).map_err(|cause| {
         error!(%cause, "Could not open the settings file in another program");
         let path = path.display();
         format!("Windows can't open the file. Open \"{path}\" in a text editor instead.")
     })
+}
+
+/// Describes all settings that the installed komorebi knows.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user when komorebi can't tell.
+#[tauri::command(async)]
+pub fn describe_settings(settings: State<'_, Settings>) -> Result<Vec<Setting>, String> {
+    settings.describe()
+}
+
+/// Changes one setting. Nothing is saved yet.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user when the change can't be made.
+#[tauri::command(async)]
+pub fn edit_settings(
+    settings: State<'_, Settings>,
+    edit: SettingsEdit,
+) -> Result<SettingsFile, String> {
+    settings.edit(edit)
+}
+
+/// Takes the last change back.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user when no file can be edited.
+#[tauri::command(async)]
+pub fn undo_edit(settings: State<'_, Settings>) -> Result<SettingsFile, String> {
+    settings.undo()
+}
+
+/// Brings the last undone change back.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user when no file can be edited.
+#[tauri::command(async)]
+pub fn redo_edit(settings: State<'_, Settings>) -> Result<SettingsFile, String> {
+    settings.redo()
 }

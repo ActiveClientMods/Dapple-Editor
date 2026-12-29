@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Backend } from "./backend";
+import type { Setting } from "./generated/Setting";
+import type { SettingsEdit } from "./generated/SettingsEdit";
 import type { SettingsFile } from "./generated/SettingsFile";
 import type { WindowEntry } from "./generated/WindowEntry";
 
@@ -58,5 +60,42 @@ export class TauriBackend implements Backend {
    */
   openInEditor(): Promise<void> {
     return invoke("open_in_editor");
+  }
+
+  /**
+   * Describes all settings that the installed komorebi knows.
+   *
+   * @returns The descriptions.
+   */
+  describeSettings(): Promise<Setting[]> {
+    return invoke("describe_settings");
+  }
+
+  /**
+   * Changes one setting. Nothing is saved yet.
+   *
+   * @param edit - The change.
+   * @returns The file with all changes.
+   */
+  editSettings(edit: SettingsEdit): Promise<SettingsFile> {
+    return invoke("edit_settings", { edit });
+  }
+
+  /**
+   * Takes the last change back.
+   *
+   * @returns The file without it.
+   */
+  undoEdit(): Promise<SettingsFile> {
+    return invoke("undo_edit");
+  }
+
+  /**
+   * Brings the last undone change back.
+   *
+   * @returns The file with it.
+   */
+  redoEdit(): Promise<SettingsFile> {
+    return invoke("redo_edit");
   }
 }
