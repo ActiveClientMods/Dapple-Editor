@@ -12,6 +12,7 @@
     "allow-edit-settings",
     "allow-find-settings",
     "allow-list-backups",
+    "allow-list-windows",
     "allow-open-in-editor",
     "allow-open-log",
     "allow-read-settings-again",

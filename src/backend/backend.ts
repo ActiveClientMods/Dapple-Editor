@@ -10,6 +10,7 @@ import type { ComparedLine } from "./generated/ComparedLine";
 import type { Desktop } from "./generated/Desktop";
 import type { EarlierVersion } from "./generated/EarlierVersion";
 import type { FileOnDisk } from "./generated/FileOnDisk";
+import type { OpenWindow } from "./generated/OpenWindow";
 import type { Reapplied } from "./generated/Reapplied";
 import type { Review } from "./generated/Review";
 import type { SaveOutcome } from "./generated/SaveOutcome";
@@ -77,6 +78,13 @@ export interface Backend {
    * @returns The monitors, and whether komorebi named them.
    */
   describeDesktop(): Promise<Desktop>;
+
+  /**
+   * Lists the windows that komorebi arranges. Their titles must not get into the log.
+   *
+   * @returns The windows.
+   */
+  listWindows(): Promise<OpenWindow[]>;
 
   /**
    * Changes one setting. Nothing is saved yet.

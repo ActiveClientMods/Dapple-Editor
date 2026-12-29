@@ -1,6 +1,6 @@
-//! What is connected to this computer.
+//! What is connected to this computer, and which windows are open.
 
-use komorebi::{Area, Monitor};
+use komorebi::{Area, Monitor, OpenWindow};
 use serde::Serialize;
 use tauri::{State, Window};
 use tracing::error;
@@ -47,6 +47,16 @@ pub fn describe_desktop(window: Window, settings: State<'_, Settings>) -> Result
         is_certain: false,
         unmeasured_version,
     })
+}
+
+/// Lists the windows that komorebi arranges.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user when komorebi isn't running or can't tell.
+#[tauri::command(async)]
+pub fn list_windows(settings: State<'_, Settings>) -> Result<Vec<OpenWindow>, String> {
+    settings.windows()
 }
 
 /// Describes a monitor as Windows sees it. Windows doesn't know what komorebi calls it.

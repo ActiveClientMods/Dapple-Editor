@@ -33,6 +33,7 @@ fn main() -> tauri::Result<()> {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             desktop::describe_desktop,
+            desktop::list_windows,
             log::open_log,
             log::window_entry::write_log,
             settings::commands::choose_settings,

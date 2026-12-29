@@ -5,10 +5,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::command_runner::{CommandRunner, Finished, RunError};
 use crate::monitor::{Monitor, State};
+use crate::open_window::{OpenWindow, find_windows};
 
 /// How long a command may take. The slowest ones usually need less than a second.
 const LIMIT: Duration = Duration::from_secs(5);
@@ -81,14 +83,17 @@ impl Komorebic {
     ///
     /// Fails when `komorebic` can't be asked, or when its answer has another form.
     pub fn monitors(&self) -> Result<Option<Vec<Monitor>>, KomorebicError> {
-        let command = "state";
-        let finished = self.run(command, &[])?;
-        if !finished.is_success {
-            return Ok(None);
-        }
-        let state: State = serde_json::from_slice(&finished.output)
-            .map_err(|_| KomorebicError::Unreadable { command })?;
-        Ok(Some(state.into_monitors()))
+        Ok(self.state::<State>()?.map(State::into_monitors))
+    }
+
+    /// The windows that komorebi arranges, also those on hidden workspaces, or nothing if it isn't
+    /// running.
+    ///
+    /// # Errors
+    ///
+    /// Fails when `komorebic` can't be asked, or when its answer has another form.
+    pub fn windows(&self) -> Result<Option<Vec<OpenWindow>>, KomorebicError> {
+        Ok(self.state::<Value>()?.as_ref().map(find_windows))
     }
 
     /// The installed version, such as `0.1.41`.
@@ -106,6 +111,18 @@ impl Komorebic {
         version
             .map(|version| version.trim().to_owned())
             .ok_or(KomorebicError::Unreadable { command })
+    }
+
+    /// What komorebi does at the moment, or nothing if it isn't running.
+    fn state<State: DeserializeOwned>(&self) -> Result<Option<State>, KomorebicError> {
+        let command = "state";
+        let finished = self.run(command, &[])?;
+        if !finished.is_success {
+            return Ok(None);
+        }
+        serde_json::from_slice(&finished.output)
+            .map(Some)
+            .map_err(|_| KomorebicError::Unreadable { command })
     }
 
     /// Runs a command that has to end well, and returns what it prints.

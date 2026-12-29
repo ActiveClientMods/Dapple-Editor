@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 import type { Kind } from "../backend/generated/Kind";
+import type { OpenWindow } from "../backend/generated/OpenWindow";
 import type { JsonValue } from "../backend/generated/serde_json/JsonValue";
 import { isObject } from "./values";
 import { splitWords, toText } from "./words";
@@ -123,4 +124,16 @@ export function readRule(value: JsonValue): Condition[] | undefined {
  */
 export function writeCondition({ kind, comparison, text }: Condition): JsonValue {
   return { kind, id: text, matching_strategy: comparison };
+}
+
+/**
+ * Finds what a condition can compare of a window.
+ *
+ * @param window - The window.
+ * @param kind - What is compared, such as `Exe`.
+ * @returns The text, or nothing if nobody knows it. komorebi doesn't tell the path of a program.
+ */
+export function textOf(window: OpenWindow, kind: string): string | undefined {
+  const texts: Readonly<Record<string, string>> = { Exe: window.exe, Class: window.class, Title: window.title };
+  return texts[kind];
 }

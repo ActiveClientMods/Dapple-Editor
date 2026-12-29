@@ -1,10 +1,12 @@
 <!-- The navigation and the page that is chosen in it. -->
 <script lang="ts">
+  import { untrack } from "svelte";
   import type { Backend } from "../../backend/backend";
   import type { Content } from "../../backend/generated/Content";
   import type { SettingsFile } from "../../backend/generated/SettingsFile";
   import { BACKUPS, FILE, MONITORS, MORE, otherSettings, PAGE_GROUPS, REVIEW, settingsOf } from "../../settings/pages";
   import { isObject } from "../../settings/values";
+  import { OpenWindows } from "../../state/open-windows.svelte";
   import type { ConnectedMonitors } from "../../state/connected-monitors.svelte";
   import type { Editor } from "../../state/editor.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
@@ -13,6 +15,7 @@
   import type { Saving } from "../../state/saving.svelte";
   import BackupsPage from "../backups/BackupsPage.svelte";
   import FilePage from "../file/FilePage.svelte";
+  import { setWindows } from "../rules/windows";
   import MonitorsPage from "../monitors/MonitorsPage.svelte";
   import Navigation from "../navigation/Navigation.svelte";
   import ReviewPage from "../review/ReviewPage.svelte";
@@ -41,6 +44,8 @@
   }
 
   const { backend, place, preview, editor, openFile, saving, monitors, file, content }: Props = $props();
+
+  setWindows(new OpenWindows(untrack(() => backend)));
 
   const pages = PAGE_GROUPS.flatMap((group) => group.pages);
   const page = $derived(pages.find(({ title }) => title === place.page));
