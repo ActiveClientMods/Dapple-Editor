@@ -1,6 +1,7 @@
 <!-- The frame of a page with settings: its heading, and the way to one of its settings. -->
 <script lang="ts">
   import { type Snippet, untrack } from "svelte";
+  import { keepFocus } from "../../components/keep-focus";
   import PageHeading from "../../components/PageHeading.svelte";
   import type { SettingsPath } from "../../settings/values";
   import { reveal, setTarget } from "./target";
@@ -27,6 +28,7 @@
       reveal(page, target);
     });
   }}
+  {@attach keepFocus}
 >
   <PageHeading {title} {summary} />
   {@render children()}
