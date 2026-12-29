@@ -15,3 +15,19 @@
   <h1>{title}</h1>
   <p>{summary}</p>
 </header>
+
+<style>
+  header {
+    display: grid;
+    gap: var(--space-1);
+    max-width: var(--line-length);
+  }
+
+  h1 {
+    font: var(--type-title);
+  }
+
+  p {
+    color: var(--text-muted);
+  }
+</style>
