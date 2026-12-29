@@ -10,6 +10,7 @@ use serde_json::Value;
 use crate::corrections::correct;
 use crate::komorebic::{Komorebic, KomorebicError};
 use crate::monitor::Monitor;
+use crate::open_window::OpenWindow;
 use crate::restart::is_kept;
 use crate::rules::find_wrong_patterns;
 
@@ -60,6 +61,13 @@ pub trait SettingsProgram: Send + Sync {
     ///
     /// Fails with a sentence for the user when nobody can tell.
     fn monitors(&self) -> Result<Option<Vec<Monitor>>, KomorebicError>;
+
+    /// The windows that the program arranges, or nothing if it isn't running.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when nobody can tell.
+    fn windows(&self) -> Result<Option<Vec<OpenWindow>>, KomorebicError>;
 
     /// The installed version, if nobody compared the layouts that Dapple draws with it.
     ///
@@ -164,6 +172,10 @@ impl SettingsProgram for Komorebi {
 
     fn monitors(&self) -> Result<Option<Vec<Monitor>>, KomorebicError> {
         self.komorebic.monitors()
+    }
+
+    fn windows(&self) -> Result<Option<Vec<OpenWindow>>, KomorebicError> {
+        self.komorebic.windows()
     }
 
     fn unmeasured_version(&self) -> Result<Option<String>, KomorebicError> {

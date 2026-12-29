@@ -63,6 +63,10 @@ impl SettingsProgram for FakeProgram {
         Ok(None)
     }
 
+    fn windows(&self) -> Result<Option<Vec<OpenWindow>>, KomorebicError> {
+        Ok(self.is_running.then(Vec::new))
+    }
+
     fn unmeasured_version(&self) -> Result<Option<String>, KomorebicError> {
         Ok(None)
     }

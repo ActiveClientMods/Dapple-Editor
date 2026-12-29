@@ -12,6 +12,7 @@ const COMMANDS: &[&str] = &[
     "edit_settings",
     "find_settings",
     "list_backups",
+    "list_windows",
     "open_in_editor",
     "open_log",
     "read_settings_again",

@@ -4,6 +4,7 @@ import type { ComparedLine } from "./generated/ComparedLine";
 import type { Desktop } from "./generated/Desktop";
 import type { EarlierVersion } from "./generated/EarlierVersion";
 import type { FileOnDisk } from "./generated/FileOnDisk";
+import type { OpenWindow } from "./generated/OpenWindow";
 import type { Reapplied } from "./generated/Reapplied";
 import type { Review } from "./generated/Review";
 import type { SaveOutcome } from "./generated/SaveOutcome";
@@ -86,6 +87,15 @@ export class TauriBackend implements Backend {
    */
   describeDesktop(): Promise<Desktop> {
     return invoke("describe_desktop");
+  }
+
+  /**
+   * Lists the windows that komorebi arranges. Their titles must not get into the log.
+   *
+   * @returns The windows.
+   */
+  listWindows(): Promise<OpenWindow[]> {
+    return invoke("list_windows");
   }
 
   /**

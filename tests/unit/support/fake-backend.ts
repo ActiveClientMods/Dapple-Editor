@@ -4,6 +4,7 @@ import type { Desktop } from "../../../src/backend/generated/Desktop";
 import type { EarlierVersion } from "../../../src/backend/generated/EarlierVersion";
 import type { FileOnDisk } from "../../../src/backend/generated/FileOnDisk";
 import type { FoundProblem } from "../../../src/backend/generated/FoundProblem";
+import type { OpenWindow } from "../../../src/backend/generated/OpenWindow";
 import type { Reapplied } from "../../../src/backend/generated/Reapplied";
 import type { Review } from "../../../src/backend/generated/Review";
 import type { SaveOutcome } from "../../../src/backend/generated/SaveOutcome";
@@ -12,6 +13,7 @@ import type { SettingsEdit } from "../../../src/backend/generated/SettingsEdit";
 import type { SettingsFile } from "../../../src/backend/generated/SettingsFile";
 import type { JsonValue } from "../../../src/backend/generated/serde_json/JsonValue";
 import { isSame, type JsonObject, valueAt } from "../../../src/settings/values";
+import { fail } from "./fail";
 import { findChanges } from "./find-changes";
 
 /** Stands in for the Rust part. It keeps the settings in memory and changes them as the real one does. */
@@ -27,6 +29,9 @@ export class FakeBackend implements Backend {
 
   /** What is connected. A test can plug something in or out. */
   desktop: Desktop = { monitors: [], isCertain: true, unmeasuredVersion: null };
+
+  /** The open windows. A test can open some. Without any list, komorebi isn't running. */
+  windows: OpenWindow[] | undefined = [];
 
   /** The settings with all changes. */
   current: JsonObject;
@@ -148,6 +153,15 @@ export class FakeBackend implements Backend {
    */
   describeDesktop(): Promise<Desktop> {
     return Promise.resolve(this.desktop);
+  }
+
+  /**
+   * Lists the pretended windows.
+   *
+   * @returns The windows.
+   */
+  listWindows(): Promise<OpenWindow[]> {
+    return this.windows ? Promise.resolve(this.windows) : fail("komorebi isn't running.");
   }
 
   /**

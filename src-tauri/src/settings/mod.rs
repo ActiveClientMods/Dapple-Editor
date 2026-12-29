@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use document::Draft;
-use komorebi::{Monitor, SettingsProgram};
+use komorebi::{Monitor, OpenWindow, SettingsProgram};
 use saving::{Backups, FileSystem, SafeSave, SaveError};
 use schema::Setting;
 use tracing::{info, warn};
@@ -26,6 +26,10 @@ use self::settings_file::{Content, SettingsFile};
 
 /// The sentence for a step that needs an open file.
 const NOTHING_OPEN: &str = "No settings file is open. Choose one first.";
+
+/// The sentence for a step that needs a running komorebi.
+const NOT_RUNNING: &str =
+    "komorebi isn't running, so nobody can tell which windows it arranges. Start it and try again.";
 
 /// The sentence for a step that needs settings without a mistake.
 const HAS_MISTAKE: &str = "The settings file has a mistake. Correct it first.";
@@ -139,6 +143,19 @@ impl Settings {
             warn!("The monitors can't be listed");
             error.to_string()
         })
+    }
+
+    /// The windows that the program arranges. Their titles must not get into the log.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when the program isn't running or can't be asked.
+    pub fn windows(&self) -> Result<Vec<OpenWindow>, String> {
+        let windows = self.program.windows().map_err(|error| {
+            warn!("The windows can't be listed");
+            error.to_string()
+        })?;
+        windows.ok_or_else(|| NOT_RUNNING.to_owned())
     }
 
     /// The installed version of the program, if nobody compared the layouts that Dapple draws with it.
