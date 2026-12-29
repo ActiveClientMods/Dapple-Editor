@@ -1,0 +1,39 @@
+# Logging
+
+Dapple writes one log file on your computer. It is never sent anywhere. "Open log" in the window opens it.
+
+The file is `%LOCALAPPDATA%\io.github.activeclientmods.dapple\logs\dapple.log`. When it reaches 1 MB, a new one starts. The four newest older files stay next to it, as `dapple.1.log` to `dapple.4.log`.
+
+## What is in it
+
+- When the app started, and its version
+- Mistakes of the app, with the place in the code
+
+## What is never in it
+
+- Settings, neither their names nor their values
+- Titles of windows and names of programs
+
+This is why some entries say little. Messages of libraries are left out, as they can quote the settings. Only `dapple` and `window` may write, see `WRITERS` in `src-tauri/src/log/mod.rs`. The message of an uncaught error is left out for the same reason. Its kind and its place in the code are kept.
+
+## How to write to it
+
+In Rust, use the macros of `tracing`. In the window, use LogTape with a category that starts with `window`:
+
+```ts
+getLogger(["window", "rules"]).info("Shows {count} rules", { count });
+```
+
+Only levels from `info` on are written.
+
+| Level | When |
+| --- | --- |
+| `info` | Something that usually happens |
+| `warn` | Something is wrong, but the app goes on |
+| `error` | The app made a mistake |
+
+An entry has the time in UTC, the level, the part of the app, a message and values.
+
+## Errors that the user sees
+
+A command in Rust that fails answers with a sentence that says what happened and what to do. The window shows it as it is. If a call fails in any other way, it is a mistake of the app: `describeFailure` in `src/backend` then writes it to the log and tells the user about the log.

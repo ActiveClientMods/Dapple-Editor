@@ -15,13 +15,19 @@ komorebi is not needed. `bun install` installs the tools and sets up the commit 
 src/                  the window, in Svelte. It never touches files itself
   main.ts             starts the interface
   App.svelte          the whole window
-  components/         parts of the interface
+  backend/            the one layer that talks to Rust, with types generated from the Rust types
+  components/         parts of the interface that know nothing about settings
+  features/           one folder for each thing the window can do
+  log/                sends entries to the log file
   styles/             style sheets
 src-tauri/            the app, in Rust
+  src/log/            writes the log file, see logging.md
   src/window.rs       opens the window and keeps WebView2 as quiet as it can be
   capabilities/       what the window may use
   tauri.conf.json     the window, its security policy and the build
   tauri.e2e.conf.json what the build for the end-to-end tests may do besides
+crates/document/      changes single values in a JSON file and keeps the rest of its text
+crates/saving/        replaces files safely and keeps backups
 tests/unit/           unit tests of the interface, in the same folders as the code they test
 tests/e2e/            end-to-end tests of the real app
 ```
@@ -36,7 +42,7 @@ tests/e2e/            end-to-end tests of the real app
 | `bun run lint:rust` | Checks the formatting of Rust code and runs Clippy |
 | `bun run format` | Formats all code and fixes what ESLint can |
 | `bun run test:unit` | Runs the unit tests of the interface |
-| `bun run test:rust` | Runs the Rust tests |
+| `bun run test:rust` | Runs the Rust tests and writes the types in `src/backend/generated` |
 | `bun run test:e2e` | Builds the app with the test driver inside and runs the end-to-end tests |
 
 TypeScript stays on version 6 until `typescript-eslint` supports version 7.
