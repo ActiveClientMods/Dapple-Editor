@@ -18,6 +18,7 @@ src/                  the window, in Svelte. It never touches files itself
   backend/            the one layer that talks to Rust, with types generated from the Rust types
   components/         parts of the interface that know nothing about settings
   features/           one folder for each thing the window can do
+  layouts/            where komorebi puts the windows, see layouts.md
   log/                sends entries to the log file
   styles/             the design tokens, see DESIGN.md, and plain elements
 src-tauri/            the app, in Rust
