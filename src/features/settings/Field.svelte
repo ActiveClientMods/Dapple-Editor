@@ -11,6 +11,7 @@
   import TextField from "../../components/TextField.svelte";
   import { toHex } from "../../settings/colours";
   import { isSame, type SettingsPath } from "../../settings/values";
+  import { toText } from "../../settings/words";
   import type { Editor } from "../../state/editor.svelte";
   import ListField from "./ListField.svelte";
   import MapField from "./MapField.svelte";
@@ -41,7 +42,7 @@
    * @returns Its text, and what it means unless that only repeats the text.
    */
   function describeChoice(choice: Choice): { text: string; description: string | undefined } {
-    const text = typeof choice.value === "string" ? choice.value : JSON.stringify(choice.value);
+    const text = toText(choice.value);
     const isRepeated = choice.description?.toLowerCase() === text.toLowerCase();
     return { text, description: isRepeated ? undefined : (choice.description ?? undefined) };
   }

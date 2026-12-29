@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mention, nameVariant, toPieces, toWords } from "../../../src/settings/words";
+import { mention, nameVariant, splitWords, toPieces, toText, toWords } from "../../../src/settings/words";
 import { WHOLE } from "../support/settings";
 
 describe("Given the name of a setting", () => {
@@ -8,6 +8,17 @@ describe("Given the name of a setting", () => {
       expect(toWords("border_width")).toBe("Border width");
       expect(toWords("fps")).toBe("Frames per second");
       expect(toWords("CubicBezier")).toBe("CubicBezier");
+    });
+  });
+});
+
+describe("Given a value", () => {
+  describe("When it is shown", () => {
+    test("Then a name is split into words, and only a text loses its quotes", () => {
+      expect(splitWords("RightMainVerticalStack")).toBe("Right Main Vertical Stack");
+      expect(splitWords("BSP")).toBe("BSP");
+      expect(toText("Rows")).toBe("Rows");
+      expect(toText({ a: "b" })).toBe('{"a":"b"}');
     });
   });
 });

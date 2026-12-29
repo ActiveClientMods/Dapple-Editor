@@ -13,4 +13,8 @@ monitors: Array<Monitor>,
  * Whether komorebi named them. Otherwise they come from Windows, and komorebi can count them in
  * another order.
  */
-isCertain: boolean, };
+isCertain: boolean, 
+/**
+ * The installed version of komorebi, if nobody compared the layouts that Dapple draws with it.
+ */
+unmeasuredVersion: string | null, };

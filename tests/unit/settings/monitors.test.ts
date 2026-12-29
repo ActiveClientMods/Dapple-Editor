@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { JsonValue } from "../../../src/backend/generated/serde_json/JsonValue";
 import { placeMonitors } from "../../../src/settings/monitors";
-import { inventMonitor } from "../support/monitors";
+import { inventDesktop } from "../support/monitors";
 
 /**
  * Finds the positions for two monitors that are called A and B.
@@ -11,8 +11,7 @@ import { inventMonitor } from "../support/monitors";
  * @returns The positions for A and B.
  */
 function positions(preferences?: JsonValue, isCertain = true): number[] {
-  const monitors = [inventMonitor("A"), inventMonitor("B", 1600)];
-  return placeMonitors({ monitors, isCertain }, preferences).map(({ index }) => index);
+  return placeMonitors(inventDesktop(["A", "B"], isCertain), preferences).map(({ index }) => index);
 }
 
 describe("Given two connected monitors", () => {

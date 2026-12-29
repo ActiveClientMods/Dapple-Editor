@@ -141,6 +141,18 @@ impl Settings {
         })
     }
 
+    /// The installed version of the program, if nobody compared the layouts that Dapple draws with it.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when the program can't be asked.
+    pub fn unmeasured_version(&self) -> Result<Option<String>, String> {
+        self.program.unmeasured_version().map_err(|error| {
+            warn!("The version is unknown");
+            error.to_string()
+        })
+    }
+
     /// Changes one setting. The file on the disk stays as it is.
     ///
     /// # Errors

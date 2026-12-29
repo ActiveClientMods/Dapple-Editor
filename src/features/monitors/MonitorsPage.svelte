@@ -89,6 +89,12 @@
           text="komorebi isn't running, so Dapple can only guess which settings belong to which monitor."
         />
       {/if}
+      {#if desktop?.unmeasuredVersion}
+        <Notice
+          kind="warning"
+          text={`You have komorebi ${desktop.unmeasuredVersion}. The pictures of layouts were compared with another version, so details can differ.`}
+        />
+      {/if}
     </div>
     {#if placed.length > 0 || count > 0}
       {#key shown}

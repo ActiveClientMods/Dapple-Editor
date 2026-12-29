@@ -91,6 +91,23 @@ impl Komorebic {
         Ok(Some(state.into_monitors()))
     }
 
+    /// The installed version, such as `0.1.41`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when `komorebic` doesn't answer, or when its answer has no version.
+    pub fn version(&self) -> Result<String, KomorebicError> {
+        let command = "--version";
+        let answer = self.ask(command)?;
+        let version = answer
+            .lines()
+            .next()
+            .and_then(|line| line.split(' ').nth(1));
+        version
+            .map(|version| version.trim().to_owned())
+            .ok_or(KomorebicError::Unreadable { command })
+    }
+
     /// Runs a command that has to end well, and returns what it prints.
     fn ask(&self, command: &'static str) -> Result<String, KomorebicError> {
         let finished = self.run(command, &[])?;

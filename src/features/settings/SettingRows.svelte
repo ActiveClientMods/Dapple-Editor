@@ -1,5 +1,6 @@
 <!-- Settings one below the other. -->
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import type { Setting } from "../../backend/generated/Setting";
   import type { SettingsPath } from "../../settings/values";
   import type { Editor } from "../../state/editor.svelte";
@@ -13,9 +14,11 @@
     path: SettingsPath;
     /** The settings. */
     settings: readonly Setting[];
+    /** Fields instead of the usual ones, under the name of their setting. They get the id of the element with it. */
+    fields?: Readonly<Record<string, Snippet<[string]>>>;
   }
 
-  const { editor, path, settings }: Props = $props();
+  const { editor, path, settings, fields = {} }: Props = $props();
 
   /**
    * Tells whether a setting is worth a line.
@@ -33,7 +36,7 @@
 
 <ul>
   {#each shown as setting (setting.name)}
-    <li><SettingRow {editor} path={[...path, setting.name]} {setting} /></li>
+    <li><SettingRow {editor} path={[...path, setting.name]} {setting} own={fields[setting.name]} /></li>
   {/each}
 </ul>
 

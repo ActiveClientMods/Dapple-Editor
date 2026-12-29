@@ -68,11 +68,13 @@ A page of settings is a list of lines. Each has the name of the setting on the l
 
 The monitors are drawn to scale, as they stand on the desk, with a strip where the taskbar is. Choosing one shows its settings below. Settings of a monitor that isn't connected have a button next to the drawing.
 
-A preview stands above the settings it shows and stays there while they scroll by.
+A preview stands next to the settings it shows and stays there while they scroll by. In a narrow window it stands above them. Choices that have a shape, such as layouts, are chosen by their picture.
 
 ## Motion
 
-Motion shows where something came from. In the layout preview, windows glide to their new place, as this is what komorebi will do. It takes 120, 180 or 240 ms with `cubic-bezier(0.4, 0, 0.2, 1)`, changes only `transform` and `opacity`, can be interrupted and never makes anyone wait. With reduced motion it takes no time.
+Motion shows where something came from. In the layout preview, windows glide to their new place, as this is what komorebi will do. It takes 120, 180 or 240 ms with `cubic-bezier(0.4, 0, 0.2, 1)`, can be interrupted and never makes anyone wait. With reduced motion it takes no time.
+
+Only `transform` and `opacity` move, as this never slows the window down. The few windows in the layout preview also change their size, because scaling them would distort their edges.
 
 The preview of an animation is the exception. It lasts as long as the setting says, and it only plays when someone asks for it.
 

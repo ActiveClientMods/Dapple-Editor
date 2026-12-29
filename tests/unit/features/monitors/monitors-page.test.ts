@@ -8,7 +8,7 @@ import { ConnectedMonitors } from "../../../../src/state/connected-monitors.svel
 import { Editor } from "../../../../src/state/editor.svelte";
 import { OpenFile } from "../../../../src/state/open-file.svelte";
 import { FakeBackend } from "../../support/fake-backend";
-import { inventMonitor } from "../../support/monitors";
+import { inventDesktop } from "../../support/monitors";
 import { describeSetting, WHOLE } from "../../support/settings";
 
 /** The settings of one monitor. */
@@ -51,7 +51,7 @@ interface Start {
  */
 async function show({ saved = {}, isCertain = true, settings = SETTINGS, target = [] }: Start): Promise<FakeBackend> {
   const backend = new FakeBackend(saved, settings);
-  backend.desktop = { monitors: [inventMonitor("A"), inventMonitor("B", 1600)], isCertain };
+  backend.desktop = inventDesktop(["A", "B"], isCertain);
   const openFile = new OpenFile(backend);
   await openFile.find();
   const monitors = new ConnectedMonitors(backend);

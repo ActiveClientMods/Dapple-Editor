@@ -60,7 +60,17 @@ pub trait SettingsProgram: Send + Sync {
     ///
     /// Fails with a sentence for the user when nobody can tell.
     fn monitors(&self) -> Result<Option<Vec<Monitor>>, KomorebicError>;
+
+    /// The installed version, if nobody compared the layouts that Dapple draws with it.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when nobody can tell.
+    fn unmeasured_version(&self) -> Result<Option<String>, KomorebicError>;
 }
+
+/// The version of komorebi that arranged the windows for `docs/layouts.md`.
+const MEASURED_VERSION: &str = "0.1.41";
 
 /// Why the settings file can't be found.
 #[derive(Debug, thiserror::Error)]
@@ -154,5 +164,10 @@ impl SettingsProgram for Komorebi {
 
     fn monitors(&self) -> Result<Option<Vec<Monitor>>, KomorebicError> {
         self.komorebic.monitors()
+    }
+
+    fn unmeasured_version(&self) -> Result<Option<String>, KomorebicError> {
+        let version = self.komorebic.version()?;
+        Ok((version != MEASURED_VERSION).then_some(version))
     }
 }

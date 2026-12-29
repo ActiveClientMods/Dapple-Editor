@@ -26,7 +26,7 @@ export class FakeBackend implements Backend {
   problems: FoundProblem[] = [];
 
   /** What is connected. A test can plug something in or out. */
-  desktop: Desktop = { monitors: [], isCertain: true };
+  desktop: Desktop = { monitors: [], isCertain: true, unmeasuredVersion: null };
 
   /** The settings with all changes. */
   current: JsonObject;

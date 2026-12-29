@@ -8,6 +8,7 @@
   import type { Editor } from "../../state/editor.svelte";
   import SettingRows from "../settings/SettingRows.svelte";
   import { rowId } from "../settings/target";
+  import Workspaces from "../workspaces/Workspaces.svelte";
 
   /** What it needs. */
   interface Props {
@@ -25,9 +26,22 @@
     onadd: () => void;
   }
 
+  /** A usual monitor, to draw the workspaces of one that isn't connected. */
+  const USUAL = {
+    area: { left: 0, top: 0, width: 1920, height: 1080 },
+    workArea: { left: 0, top: 0, width: 1920, height: 1032 },
+  };
+
   const { editor, index, count, settings, connected, onadd }: Props = $props();
   const path = $derived(["monitors", index]);
   const id = $props.id();
+  /** What komorebi says about a workspace, if Dapple can show the workspaces as pictures. */
+  const workspace = $derived.by(() => {
+    const list = settings.find(({ name }) => name === "workspaces")?.kind;
+    const value = editor.valueAt([...path, "workspaces"]);
+    const isUsual = value === undefined || Array.isArray(value);
+    return isUsual && list?.kind === "list" && list.item.kind === "group" ? list.item : undefined;
+  });
 </script>
 
 <section id={rowId(path)} aria-labelledby={id}>
@@ -43,7 +57,13 @@
     </p>
   </header>
   {#if index < count}
-    <SettingRows {editor} {path} {settings} />
+    {#if workspace}
+      <Workspaces {editor} {index} monitor={connected ?? USUAL} kind={workspace} />
+      <h3>For all workspaces of this monitor</h3>
+      <SettingRows {editor} {path} settings={settings.filter(({ name }) => name !== "workspaces")} />
+    {:else}
+      <SettingRows {editor} {path} {settings} />
+    {/if}
     <div class="remove">
       <Button
         icon={X}
@@ -79,6 +99,11 @@
 
   h2 {
     font: var(--type-heading);
+  }
+
+  h3 {
+    margin-block-start: var(--space-4);
+    font: var(--type-control);
   }
 
   p {

@@ -62,6 +62,10 @@ impl SettingsProgram for FakeProgram {
     fn monitors(&self) -> Result<Option<Vec<Monitor>>, KomorebicError> {
         Ok(None)
     }
+
+    fn unmeasured_version(&self) -> Result<Option<String>, KomorebicError> {
+        Ok(None)
+    }
 }
 
 /// A folder with a settings file that the program uses.

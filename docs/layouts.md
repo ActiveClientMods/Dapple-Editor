@@ -6,7 +6,7 @@
 
 komorebi 0.1.41 ran in Windows Sandbox and arranged up to 8 small test windows. After each change, `komorebic state` told where they were. `tests/unit/layouts/recorded-layouts.jsonl` holds the results, one arrangement per line. The unit tests compare every one of them with `src/layouts`, to the pixel.
 
-Another version of komorebi needs a new measurement when its layouts change.
+Another version of komorebi needs a new measurement when its layouts change. Until then, the page says that it was not compared. The number of the measured version is in `crates/komorebi/src/settings_program.rs`.
 
 ## What was found
 
@@ -35,7 +35,9 @@ A flip mirrors the finished layout. It doesn't change Scrolling.
 - Paddings of the workspace come before those of the monitor, and those before the ones for everything.
 - The same goes for the work area offset. The offset by number of windows of a monitor is added to it, up to its limit of windows.
 - Rules by number of windows start at their number. The highest one that fits counts and replaces the setting completely.
-- `layout_defaults` only counts for a workspace without `layout_options`. The two are never mixed.
+- `layout_defaults` only counts for a workspace without `layout_options` and without `layout_options_rules`. The two are never mixed.
+
+`src/settings/plan-workspace.ts` puts these rules together for the preview.
 
 ## Which monitor uses which settings
 
