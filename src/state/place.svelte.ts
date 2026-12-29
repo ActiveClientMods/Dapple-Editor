@@ -9,6 +9,9 @@ export class Place {
   /** The setting that the page should lead to. An empty way leads to none. */
   target = $state.raw<SettingsPath>([]);
 
+  /** What the user looks for. While there is something, the results stand in place of the page. */
+  query = $state("");
+
   /** How often the page was changed. The page is made anew then, and starts at the top. */
   visit = $state(0);
 
@@ -18,6 +21,7 @@ export class Place {
    * @param page - Its title.
    */
   open(page: string): void {
+    this.query = "";
     if (page !== this.page) this.#go(page, []);
   }
 
@@ -27,6 +31,7 @@ export class Place {
    * @param path - The way to it. An empty one means the whole file.
    */
   show(path: SettingsPath): void {
+    this.query = "";
     const [name] = path;
     this.#go(typeof name === "string" ? pageOf(name) : FILE, path);
   }
