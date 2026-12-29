@@ -4,6 +4,7 @@
   import Button from "../../components/Button.svelte";
   import Notice from "../../components/Notice.svelte";
   import PageHeading from "../../components/PageHeading.svelte";
+  import type { Descriptions } from "../../state/descriptions.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
   import FileText from "./FileText.svelte";
 
@@ -13,32 +14,39 @@
     openFile: OpenFile;
     /** The file that is open. */
     file: SettingsFile;
+    /** What komorebi says about its settings, if the other pages need it and don't have it. */
+    descriptions?: Descriptions;
   }
 
-  const { openFile, file }: Props = $props();
+  const { openFile, file, descriptions }: Props = $props();
+  const mistake = $derived(file.content.kind === "broken" ? file.content : undefined);
 </script>
 
 <section>
-  {#if file.mistake}
+  {#if mistake}
     <PageHeading title="The settings file has a mistake" summary="Dapple can edit it as soon as it is corrected." />
-    <Notice text={file.mistake.message} />
+    <Notice text={mistake.message} />
   {:else}
-    <PageHeading title="Settings file" summary="This is what komorebi reads. Dapple changes only what you edit." />
+    <PageHeading
+      title="Settings file"
+      summary="The text of your file with all changes. Dapple touches only what you edit."
+    />
+    {#if descriptions?.failure}
+      <Notice text={descriptions.failure} />
+      <div><Button look="primary" onclick={() => void descriptions.load()}>Try again</Button></div>
+    {/if}
   {/if}
   <div class="actions">
-    <Button look={file.mistake ? "primary" : "plain"} onclick={() => void openFile.openInEditor()}>
-      Open in editor
-    </Button>
+    <Button look={mistake ? "primary" : "plain"} onclick={() => void openFile.openInEditor()}>Open in editor</Button>
     <Button onclick={() => void openFile.readAgain()}>Read again</Button>
   </div>
-  <FileText text={file.text} marked={file.mistake?.line} />
+  <FileText text={file.text} marked={mistake?.line} />
 </section>
 
 <style>
   section {
-    display: grid;
-    grid-template-rows: auto auto auto;
-    align-content: start;
+    display: flex;
+    flex-direction: column;
     gap: var(--space-6);
     height: 100%;
   }

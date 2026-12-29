@@ -4,10 +4,10 @@ import { SAMPLE, SETTINGS_FILE } from "../support/paths";
 
 describe("Given the installed app", () => {
   describe("When it starts", () => {
-    it("Then the window shows the settings file that komorebi uses", async () => {
-      await expect($("h1")).toHaveText("Settings file");
+    it("Then the window shows the settings that komorebi describes, and which file it is", async () => {
+      await expect($("h1")).toHaveText("Monitors");
+      await expect($("code=default_workspace_padding")).toBeDisplayed();
       await expect($("footer")).toHaveText(expect.stringContaining(SETTINGS_FILE));
-      await expect($("mark")).not.toBeExisting();
     });
 
     it("Then opening it changed nothing", () => {

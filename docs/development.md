@@ -20,6 +20,7 @@ src/                  the window, in Svelte. It never touches files itself
   features/           one folder for each thing the window can do
   layouts/            where komorebi puts the windows, see layouts.md
   log/                sends entries to the log file
+  settings/           what settings mean: their kinds, words, pages and changes
   state/              what the window knows
   styles/             the design tokens, see DESIGN.md, and plain elements
 src-tauri/            the app, in Rust
