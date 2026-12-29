@@ -23,6 +23,10 @@ fn main() -> ExitCode {
             println!("{SCHEMA}");
             ExitCode::SUCCESS
         }
+        Some("--version") => {
+            println!("komorebic 0.1.41\ntag:invented");
+            ExitCode::SUCCESS
+        }
         Some("check") => check(),
         // It pretends that komorebi runs
         Some("state") => {

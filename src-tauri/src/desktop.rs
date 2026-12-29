@@ -18,6 +18,8 @@ pub struct Desktop {
     /// Whether komorebi named them. Otherwise they come from Windows, and komorebi can count them in
     /// another order.
     pub is_certain: bool,
+    /// The installed version of komorebi, if nobody compared the layouts that Dapple draws with it.
+    pub unmeasured_version: Option<String>,
 }
 
 /// Lists the connected monitors.
@@ -27,10 +29,12 @@ pub struct Desktop {
 /// Fails with a sentence for the user when neither komorebi nor Windows can tell.
 #[tauri::command(async)]
 pub fn describe_desktop(window: Window, settings: State<'_, Settings>) -> Result<Desktop, String> {
+    let unmeasured_version = settings.unmeasured_version()?;
     if let Some(monitors) = settings.monitors()? {
         return Ok(Desktop {
             monitors,
             is_certain: true,
+            unmeasured_version,
         });
     }
     let monitors = window.available_monitors().map_err(|cause| {
@@ -41,6 +45,7 @@ pub fn describe_desktop(window: Window, settings: State<'_, Settings>) -> Result
     Ok(Desktop {
         monitors: monitors.iter().map(describe).collect(),
         is_certain: false,
+        unmeasured_version,
     })
 }
 
