@@ -45,7 +45,9 @@ button {
   font: var(--type-control);
 }
 
-:focus-visible {
+:focus-visible,
+/* After a click, the browser would not show where the focus went. The attribute is from target.ts */
+[data-target] :focus {
   outline: 2px solid var(--action);
   outline-offset: 2px;
 }

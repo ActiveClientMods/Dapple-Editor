@@ -118,12 +118,38 @@ impl Tree {
 
     /// Gives a place a new value and creates the objects that are missing on the way.
     pub fn set(&mut self, steps: &[Step], value: Value) -> Result<(), NoSuchPlace> {
+        self.replace(steps, |previous| Self::from_value(value, Some(previous)))
+    }
+
+    /// Makes a place as it is in the original, with the memory of where everything was.
+    pub fn restore(&mut self, steps: &[Step], original: &Node) -> Result<(), NoSuchPlace> {
+        let Some(node) = original.find(steps) else {
+            return self.remove(steps, Some(original));
+        };
+        if let Some((Step::Index(index), list)) = steps.split_last() {
+            let mut around = self;
+            for step in list {
+                around = around.child_mut(step)?;
+            }
+            around.element_mut(*index)?.origin = Some(*index);
+            around.element_mut(*index)?.value = Self::from_node(node);
+            return Ok(());
+        }
+        self.replace(steps, |_| Self::from_node(node))
+    }
+
+    /// Replaces a place and creates the objects that are missing on the way.
+    fn replace(
+        &mut self,
+        steps: &[Step],
+        replacement: impl FnOnce(&Self) -> Self,
+    ) -> Result<(), NoSuchPlace> {
         let Some((step, rest)) = steps.split_first() else {
-            *self = Self::from_value(value, Some(self));
+            *self = replacement(self);
             return Ok(());
         };
         match step {
-            Step::Index(index) => self.element_mut(*index)?.value.set(rest, value),
+            Step::Index(index) => self.element_mut(*index)?.value.replace(rest, replacement),
             Step::Name(name) => {
                 // komorebi reads null like a missing setting
                 if matches!(self, Self::Scalar(Value::Null)) {
@@ -133,10 +159,10 @@ impl Tree {
                     return Err(NoSuchPlace);
                 };
                 if let Some((_, child)) = properties.iter_mut().find(|(other, _)| other == name) {
-                    return child.set(rest, value);
+                    return child.replace(rest, replacement);
                 }
                 let mut child = Self::Scalar(Value::Null);
-                child.set(rest, value)?;
+                child.replace(rest, replacement)?;
                 properties.push((name.clone(), child));
                 Ok(())
             }

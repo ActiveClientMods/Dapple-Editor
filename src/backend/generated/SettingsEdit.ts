@@ -25,4 +25,8 @@ value: JsonValue, } | { "kind": "remove",
 /**
  * The way to it.
  */
+path: Array<PathStep>, } | { "kind": "restore", 
+/**
+ * The way to it.
+ */
 path: Array<PathStep>, };

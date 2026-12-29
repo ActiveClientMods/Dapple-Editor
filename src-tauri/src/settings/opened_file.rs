@@ -1,8 +1,8 @@
 //! The file that is open, with the changes that are not saved yet.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use document::{Document, Draft};
+use document::{Change, Document, Draft};
 
 use super::settings_file::SettingsFile;
 
@@ -11,8 +11,8 @@ const NO_SETTINGS: &str = "The file holds no settings. They have to be inside of
 
 /// A file that was read.
 pub struct OpenedFile {
-    /// Where it is.
-    path: PathBuf,
+    /// Where it is, and its content on the disk.
+    file: saving::OpenedFile,
     /// What is in it.
     state: State,
 }
@@ -21,31 +21,47 @@ pub struct OpenedFile {
 enum State {
     /// It can be edited.
     Editable(Box<Draft>),
-    /// It has to be corrected first. This is what the window shows.
-    Broken(SettingsFile),
+    /// It has to be corrected first.
+    Broken(Mistake),
 }
 
 impl OpenedFile {
-    /// Reads the content of the file at `path`.
-    pub fn new(path: &Path, content: &[u8]) -> Self {
-        let broken =
-            |message, line| State::Broken(SettingsFile::broken(path, content, message, line));
-        let state = match Document::from_bytes(content) {
-            Ok(document) if document.value().is_object() => {
-                State::Editable(Box::new(Draft::new(document)))
-            }
-            Ok(_) => broken(NO_SETTINGS.to_owned(), None),
-            Err(error) => broken(error.to_string(), error.line()),
+    /// Reads the content of a file.
+    pub fn new(file: saving::OpenedFile) -> Self {
+        let state = match read(&file) {
+            Ok(document) => State::Editable(Box::new(Draft::new(document))),
+            Err(mistake) => State::Broken(mistake),
         };
-        Self {
-            path: path.to_owned(),
-            state,
-        }
+        Self { file, state }
+    }
+
+    /// Reads a newer version of a file and makes the changes in it once more. Also returns those that
+    /// don't fit any more.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when the newer version has to be corrected first.
+    pub fn with_changes_of(
+        draft: &Draft,
+        newer: saving::OpenedFile,
+    ) -> Result<(Self, Vec<Change>), String> {
+        let document = read(&newer).map_err(|mistake| {
+            let reason = mistake.message;
+            format!("Your changes can't be added to the file on the disk. {reason}")
+        })?;
+        let rebased = draft.rebase(document);
+        let state = State::Editable(Box::new(rebased.draft));
+        Ok((Self { file: newer, state }, rebased.lost))
     }
 
     /// Where it is.
     pub fn path(&self) -> &Path {
-        &self.path
+        self.file.path()
+    }
+
+    /// The file as it was read.
+    pub fn file(&self) -> &saving::OpenedFile {
+        &self.file
     }
 
     /// The settings with their changes, unless the file has to be corrected first.
@@ -59,9 +75,35 @@ impl OpenedFile {
     /// What the window shows.
     pub fn view(&self) -> SettingsFile {
         match &self.state {
-            State::Editable(draft) => SettingsFile::editable(&self.path, draft),
-            State::Broken(view) => view.clone(),
+            State::Editable(draft) => SettingsFile::editable(self.path(), draft),
+            State::Broken(Mistake { message, line }) => {
+                SettingsFile::broken(self.path(), self.file.content(), message.clone(), *line)
+            }
         }
+    }
+}
+
+/// Why a file can't be edited.
+struct Mistake {
+    /// A sentence for the user that says what is wrong and what to do.
+    message: String,
+    /// The line, counted from 1.
+    line: Option<usize>,
+}
+
+/// Reads the settings in a file.
+fn read(file: &saving::OpenedFile) -> Result<Document, Mistake> {
+    let document = Document::from_bytes(file.content()).map_err(|error| Mistake {
+        message: error.to_string(),
+        line: error.line(),
+    })?;
+    if document.value().is_object() {
+        Ok(document)
+    } else {
+        Err(Mistake {
+            message: NO_SETTINGS.to_owned(),
+            line: None,
+        })
     }
 }
 
@@ -69,12 +111,20 @@ impl OpenedFile {
 mod tests {
     //! Tests what the window shows of files with mistakes.
 
+    use saving::{Backups, SafeSave, WindowsFiles};
+    use tempfile::tempdir;
+
     use super::*;
     use crate::settings::settings_file::Content;
 
-    /// The line and the message of a file that can't be edited.
+    /// The line, the message and the text of a file that can't be edited.
     fn mistake(content: &[u8]) -> (Option<usize>, String, String) {
-        let view = OpenedFile::new(Path::new("a.json"), content).view();
+        let folder = tempdir().unwrap();
+        let path = folder.path().join("a.json");
+        std::fs::write(&path, content).unwrap();
+        let backups = Backups::new(&WindowsFiles, folder.path().to_owned());
+        let file = SafeSave::new(&WindowsFiles, &backups).open(&path).unwrap();
+        let view = OpenedFile::new(file).view();
         match view.content {
             Content::Broken { message, line } => (line, message, view.text),
             Content::Editable { .. } => (None, "no mistake".to_owned(), view.text),

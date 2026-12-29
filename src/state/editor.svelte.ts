@@ -103,6 +103,15 @@ export class Editor {
   }
 
   /**
+   * Makes a place as it is on the disk, with its comments.
+   *
+   * @param path - The way to it.
+   */
+  restore(path: SettingsPath): void {
+    this.#edit(() => ({ kind: "restore", path: [...path] }));
+  }
+
+  /**
    * Makes a change. If it fails, the lower edge of the window says why.
    *
    * @param edit - Works out the change.

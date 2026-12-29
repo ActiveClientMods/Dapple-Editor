@@ -13,6 +13,8 @@ mkdirSync(SETTINGS, { recursive: true });
 
 // The app inherits this. Next to it is the stand-in for komorebic, which looks nowhere else
 process.env["KOMOREBI_CONFIG_HOME"] = SETTINGS;
+// The only folder where a build for development changes settings
+process.env["DAPPLE_INVENTED_SETTINGS"] = SETTINGS;
 
 /** The settings of the test runner. */
 export const config: WebdriverIO.Config = {

@@ -62,6 +62,8 @@ Sizes are in `rem`, so they follow the text size of the user.
 
 The navigation is on the left, the page on the right. The lower edge has the path of the file, the changes that wait, and the buttons to review and save them. In a narrow window the navigation moves above the page.
 
+When another program changed the file, a strip above everything says so and asks what to do. It never covers the page, so the person can look at their changes first.
+
 A page of settings is a list of lines. Each has the name of the setting on the left, with its explanation below, and the field on the right. All fields of a page start at the same place, so the eye can follow them down. A changed setting has a dot in the ink before its name. Next to it, the default is named and can be set again.
 
 A preview stands above the settings it shows and stays there while they scroll by.
@@ -74,7 +76,7 @@ The preview of an animation is the exception. It lasts as long as the setting sa
 
 ## Keyboard and screen readers
 
-Everything works with the keyboard, also what can be dragged. The focus is a 2 px green line with a gap of 2 px. A problem is announced when it appears.
+Everything works with the keyboard, also what can be dragged. When a button goes away with what it did, the focus moves to the next one like it. A way to a setting opens everything around it and puts the focus into its field. The focus is a 2 px green line with a gap of 2 px. A problem is announced when it appears.
 
 ## Words
 

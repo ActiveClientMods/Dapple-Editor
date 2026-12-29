@@ -8,16 +8,29 @@
     look?: "primary" | "plain";
     /** The icon in front of the text. */
     icon?: Component<{ size: string }>;
-    /** Called on a click. */
-    onclick: () => void;
+    /** What it does, for screen readers. It starts with the text. Only needed if others have the same text. */
+    label?: string;
+    /** Whether it can't be used now. */
+    isDisabled?: boolean;
+    /** Called on a click, with the element of the button. */
+    onclick: (button: HTMLElement) => void;
     /** The text. */
     children: Snippet;
   }
 
-  const { look = "plain", icon: Icon, onclick, children }: Props = $props();
+  const { look = "plain", icon: Icon, label, isDisabled = false, onclick, children }: Props = $props();
 </script>
 
-<button type="button" class={look} {onclick}>
+<!-- A button that is really disabled would lose the focus, for example after saving -->
+<button
+  type="button"
+  class={look}
+  aria-label={label}
+  aria-disabled={isDisabled}
+  onclick={({ currentTarget }) => {
+    if (!isDisabled) onclick(currentTarget);
+  }}
+>
   {#if Icon}<Icon size="1rem" />{/if}
   {@render children()}
 </button>
@@ -54,5 +67,13 @@
   .primary:hover {
     border-color: var(--action-hover);
     background: var(--action-hover);
+  }
+
+  button[aria-disabled="true"] {
+    border-color: var(--rule);
+    background: none;
+    color: var(--text-muted);
+    cursor: default;
+    transform: none;
   }
 </style>

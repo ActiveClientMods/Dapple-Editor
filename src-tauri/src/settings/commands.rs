@@ -4,13 +4,16 @@
 //! user chose in the dialog of Windows.
 
 use schema::Setting;
-use tauri::{State, WebviewWindow};
+use tauri::{State, Window};
 use tauri_plugin_dialog::DialogExt;
 use tracing::error;
 
 use super::Settings;
+use super::review::Review;
+use super::save::{FileOnDisk, Reapplied, SaveOutcome};
 use super::settings_edit::SettingsEdit;
 use super::settings_file::SettingsFile;
+use crate::unsaved::may_go_on;
 
 /// Opens the settings file that komorebi uses, or answers with nothing if there is none yet.
 ///
@@ -22,16 +25,20 @@ pub fn find_settings(settings: State<'_, Settings>) -> Result<Option<SettingsFil
     settings.find()
 }
 
-/// Lets the user choose a settings file and opens it. The answer is nothing when they choose none.
+/// Lets the user choose a settings file and opens it. The answer is nothing when they choose none, or
+/// when they want to keep changes that are not saved yet.
 ///
 /// # Errors
 ///
 /// Fails with a sentence for the user when the file can't be read.
 #[tauri::command(async)]
 pub fn choose_settings(
-    window: WebviewWindow,
+    window: Window,
     settings: State<'_, Settings>,
 ) -> Result<Option<SettingsFile>, String> {
+    if !may_go_on(&window, &settings) {
+        return Ok(None);
+    }
     let mut dialog = window
         .dialog()
         .file()
@@ -56,14 +63,22 @@ pub fn choose_settings(
     settings.open(&path).map(Some)
 }
 
-/// Reads the open file again, for example after it was corrected.
+/// Reads the open file again, for example after it was corrected. Its changes are gone then, so the user
+/// is asked first, unless they have already decided. The answer is nothing when they keep the changes.
 ///
 /// # Errors
 ///
 /// Fails with a sentence for the user when no file is open or it can't be read.
 #[tauri::command(async)]
-pub fn read_settings_again(settings: State<'_, Settings>) -> Result<SettingsFile, String> {
-    settings.open(&settings.path()?)
+pub fn read_settings_again(
+    window: Window,
+    settings: State<'_, Settings>,
+    drops_changes: bool,
+) -> Result<Option<SettingsFile>, String> {
+    if !drops_changes && !may_go_on(&window, &settings) {
+        return Ok(None);
+    }
+    settings.open(&settings.path()?).map(Some)
 }
 
 /// Opens the file in the program that Windows uses for it.
@@ -122,4 +137,44 @@ pub fn undo_edit(settings: State<'_, Settings>) -> Result<SettingsFile, String> 
 #[tauri::command(async)]
 pub fn redo_edit(settings: State<'_, Settings>) -> Result<SettingsFile, String> {
     settings.redo()
+}
+
+/// Shows what saving would do.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user when nothing can be edited or komorebi doesn't answer.
+#[tauri::command(async)]
+pub fn review_settings(settings: State<'_, Settings>) -> Result<Review, String> {
+    settings.review()
+}
+
+/// Saves all changes.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user that says what happened to the file.
+#[tauri::command(async)]
+pub fn save_settings(settings: State<'_, Settings>) -> Result<SaveOutcome, String> {
+    settings.save()
+}
+
+/// Looks whether somebody else changed the open file.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user when no file is open or it can't be read.
+#[tauri::command(async)]
+pub fn compare_with_disk(settings: State<'_, Settings>) -> Result<FileOnDisk, String> {
+    settings.compare_with_disk()
+}
+
+/// Reads the open file again and makes the changes in it once more, as far as they fit.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user when that isn't possible. The changes are then as before.
+#[tauri::command(async)]
+pub fn reapply_changes(settings: State<'_, Settings>) -> Result<Reapplied, String> {
+    settings.reapply()
 }

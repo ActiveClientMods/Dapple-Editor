@@ -33,7 +33,7 @@ describe("Given a file that komorebi uses", () => {
       const openFile = new OpenFile(backend());
       await openFile.find();
       expect(openFile.file).toEqual(file);
-      expect(openFile.isBusy).toBeFalse();
+      expect(openFile.steps.isBusy).toBeFalse();
     });
   });
 
@@ -61,10 +61,10 @@ describe("Given a file that komorebi uses", () => {
       await openFile.find();
       await openFile.choose();
       expect(openFile.file).toEqual(file);
-      expect(openFile.failure).toBe("It can't be read.");
+      expect(openFile.steps.failure).toBe("It can't be read.");
 
       await openFile.readAgain();
-      expect(openFile.failure).toBeUndefined();
+      expect(openFile.steps.failure).toBeUndefined();
     });
   });
 
@@ -77,7 +77,7 @@ describe("Given a file that komorebi uses", () => {
       const choosing = openFile.choose();
       const reading = openFile.readAgain();
       await Bun.sleep(0);
-      expect(openFile.isBusy).toBeTrue();
+      expect(openFile.steps.isBusy).toBeTrue();
       expect(readSettingsAgain).not.toHaveBeenCalled();
 
       dialog.resolve(other);
@@ -85,7 +85,7 @@ describe("Given a file that komorebi uses", () => {
       expect(openFile.file).toEqual(other);
       await reading;
       expect(openFile.file).toEqual(file);
-      expect(openFile.isBusy).toBeFalse();
+      expect(openFile.steps.isBusy).toBeFalse();
     });
   });
 });
@@ -128,7 +128,7 @@ describe("Given a file with a change", () => {
       await openFile.find();
       await openFile.edit(() => edit);
       expect(openFile.file).toEqual(file);
-      expect(openFile.failure).toBe("It can't be read.");
+      expect(openFile.steps.failure).toBe("It can't be read.");
     });
   });
 });
@@ -139,7 +139,7 @@ describe("Given no file", () => {
       const openFile = new OpenFile(backend({ findSettings: () => Promise.resolve(null) }));
       await openFile.find();
       expect(openFile.file).toBeUndefined();
-      expect(openFile.failure).toBeUndefined();
+      expect(openFile.steps.failure).toBeUndefined();
     });
   });
 });

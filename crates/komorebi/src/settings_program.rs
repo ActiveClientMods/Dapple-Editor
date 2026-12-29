@@ -1,12 +1,16 @@
 //! What Dapple needs from a program whose settings it edits.
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use schema::Setting;
+use document::Change;
+use schema::{Kind, Problem, Setting};
+use serde_json::Value;
 
 use crate::corrections::correct;
 use crate::komorebic::{Komorebic, KomorebicError};
+use crate::restart::is_kept;
+use crate::rules::find_wrong_patterns;
 
 /// A program with a settings file. The app knows nothing else about it.
 pub trait SettingsProgram: Send + Sync {
@@ -23,6 +27,30 @@ pub trait SettingsProgram: Send + Sync {
     ///
     /// Fails with a sentence for the user when the program can't tell.
     fn describe(&self) -> Result<Vec<Setting>, DescribeError>;
+
+    /// Finds everything in the settings that the program would refuse or silently ignore.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when the program can't tell what it allows.
+    fn find_problems(&self, settings: &Value) -> Result<Vec<Problem>, DescribeError>;
+
+    /// Lets the program itself read a file, without using it.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when the program refuses the file or can't tell.
+    fn check_file(&self, file: &Path) -> Result<(), CheckError>;
+
+    /// Whether the program goes on with the old value after this change, until it is restarted.
+    fn keeps_until_restart(&self, change: &Change) -> bool;
+
+    /// Whether the program is running.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when nobody can tell.
+    fn is_running(&self) -> Result<bool, KomorebicError>;
 }
 
 /// Why the settings file can't be found.
@@ -43,6 +71,17 @@ pub enum FindError {
 #[derive(Debug, thiserror::Error)]
 #[error("Dapple can't show the settings, as komorebi doesn't say which ones it has. {0}")]
 pub struct DescribeError(#[from] KomorebicError);
+
+/// Why a file isn't good for the program.
+#[derive(Debug, thiserror::Error)]
+pub enum CheckError {
+    /// The program can't use it.
+    #[error("komorebi refuses the settings. Its reason: {0}")]
+    Refused(String),
+    /// The program gave no answer.
+    #[error("{0}")]
+    Komorebic(#[from] KomorebicError),
+}
 
 /// The window manager komorebi.
 pub struct Komorebi {
@@ -77,5 +116,30 @@ impl SettingsProgram for Komorebi {
         let mut schema = self.komorebic.static_config_schema()?;
         correct(&mut schema);
         Ok(schema::read(&schema))
+    }
+
+    fn find_problems(&self, settings: &Value) -> Result<Vec<Problem>, DescribeError> {
+        let whole = Kind::Group {
+            settings: self.describe()?,
+            refuses_others: false,
+        };
+        let mut problems = schema::check(&whole, settings);
+        problems.extend(find_wrong_patterns(settings));
+        Ok(problems)
+    }
+
+    fn check_file(&self, file: &Path) -> Result<(), CheckError> {
+        match self.komorebic.check(file)? {
+            Some(reason) => Err(CheckError::Refused(reason)),
+            None => Ok(()),
+        }
+    }
+
+    fn keeps_until_restart(&self, change: &Change) -> bool {
+        is_kept(change)
+    }
+
+    fn is_running(&self) -> Result<bool, KomorebicError> {
+        self.komorebic.is_running()
     }
 }

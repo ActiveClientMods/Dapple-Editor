@@ -11,6 +11,8 @@ pub struct Finished {
     pub is_success: bool,
     /// Everything it printed, but not its messages about errors.
     pub output: Vec<u8>,
+    /// Its messages about errors.
+    pub errors: Vec<u8>,
 }
 
 /// Runs programs. The tests replace it to let them answer in every possible way.
@@ -23,7 +25,7 @@ pub trait CommandRunner: Send + Sync {
     fn run(
         &self,
         program: &OsStr,
-        arguments: &[&str],
+        arguments: &[&OsStr],
         limit: Duration,
     ) -> Result<Finished, RunError>;
 }

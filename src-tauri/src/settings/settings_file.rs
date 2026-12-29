@@ -2,10 +2,12 @@
 
 use std::path::Path;
 
-use document::Draft;
+use document::{Change, Draft};
 use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
+
+use super::settings_edit::{PathStep, to_steps};
 
 /// A settings file, as the window shows it.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
@@ -32,6 +34,8 @@ pub enum Content {
         current: Value,
         /// The settings as they are on the disk.
         saved: Value,
+        /// What differs between the two.
+        changes: Vec<SettingChange>,
         /// Whether there is a change to take back.
         can_undo: bool,
         /// Whether there is an undone change to bring back.
@@ -46,6 +50,29 @@ pub enum Content {
     },
 }
 
+/// One setting that saving changes.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SettingChange {
+    /// The way to it.
+    pub path: Vec<PathStep>,
+    /// Its value on the disk, or nothing if it isn't there.
+    pub before: Option<Value>,
+    /// Its new value, or nothing if it goes away.
+    pub after: Option<Value>,
+}
+
+impl From<Change> for SettingChange {
+    fn from(change: Change) -> Self {
+        Self {
+            path: to_steps(&change.path),
+            before: change.before,
+            after: change.after,
+        }
+    }
+}
+
 impl SettingsFile {
     /// Shows a draft of the file at `path`.
     pub fn editable(path: &Path, draft: &Draft) -> Self {
@@ -55,6 +82,7 @@ impl SettingsFile {
             content: Content::Editable {
                 current: draft.document().value(),
                 saved: draft.original().value(),
+                changes: draft.changes().into_iter().map(Into::into).collect(),
                 can_undo: draft.can_undo(),
                 can_redo: draft.can_redo(),
             },

@@ -1,11 +1,10 @@
 import { describe, expect, mock, test } from "bun:test";
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import App from "../../src/App.svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import type { SettingsFile } from "../../src/backend/generated/SettingsFile";
-import { Descriptions } from "../../src/state/descriptions.svelte";
-import { OpenFile } from "../../src/state/open-file.svelte";
+import { fail } from "./support/fail";
 import { FakeBackend } from "./support/fake-backend";
 import { describeSetting, WHOLE } from "./support/settings";
+import { startApp } from "./support/start-app";
 
 /**
  * Shows the whole window as it is after the start.
@@ -20,22 +19,8 @@ async function start(replaced: Partial<FakeBackend> = {}): Promise<FakeBackend> 
     describeSetting("brand_new", WHOLE),
   ];
   const backend = Object.assign(new FakeBackend({ border_width: 4, my_note: "kept" }, settings), replaced);
-  const openFile = new OpenFile(backend);
-  const descriptions = new Descriptions(backend);
-  render(App, { backend, openFile, descriptions });
-  await Promise.all([openFile.find(), descriptions.load()]);
+  await startApp(backend);
   return backend;
-}
-
-/**
- * Fails as the Rust part does, with a sentence.
- *
- * @param reason - The sentence.
- * @returns What fails.
- */
-function failWith(reason: string): () => Promise<never> {
-  // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- Tauri rejects with the text from Rust
-  return () => Promise.reject(reason);
 }
 
 describe("Given a settings file", () => {
@@ -94,7 +79,7 @@ describe("Given a komorebi that can't describe its settings", () => {
   describe("When the app starts and the user tries again", () => {
     test("Then the window shows the file and the reason, and the pages as soon as it works", async () => {
       const describeSettings = mock(() => Promise.resolve([describeSetting("monitors", WHOLE)]));
-      describeSettings.mockImplementationOnce(failWith("komorebic took too long."));
+      describeSettings.mockImplementationOnce(() => fail("komorebic took too long."));
       await start({ describeSettings });
       expect((await screen.findByRole("alert")).textContent.trim()).toBe("komorebic took too long.");
       expect(screen.getByRole("heading", { name: "Settings file" })).toBeTruthy();
@@ -123,7 +108,7 @@ describe("Given komorebi without a settings file", () => {
 describe("Given a computer without komorebi", () => {
   describe("When the app starts", () => {
     test("Then the window says why there is no file", async () => {
-      await start({ findSettings: failWith("Dapple can't find komorebic.") });
+      await start({ findSettings: () => fail("Dapple can't find komorebic.") });
       expect((await screen.findByRole("alert")).textContent.trim()).toBe("Dapple can't find komorebic.");
       expect(screen.queryByText(/quickstart/)).toBeNull();
     });

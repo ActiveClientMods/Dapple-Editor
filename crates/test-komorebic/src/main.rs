@@ -2,11 +2,15 @@
 //! komorebi. It answers in the same form, and its answers are invented.
 
 use std::env;
+use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 /// An invented schema. The one of komorebi must not be part of this repository.
 const SCHEMA: &str = include_str!("../../../tests/fixtures/schema.json");
+
+/// A text that makes `check` refuse a file.
+const REFUSED: &str = "komorebi refuses this";
 
 /// Answers one command.
 fn main() -> ExitCode {
@@ -16,7 +20,22 @@ fn main() -> ExitCode {
             println!("{SCHEMA}");
             ExitCode::SUCCESS
         }
+        Some("check") => check(),
+        // It pretends that komorebi runs
+        Some("state") => ExitCode::SUCCESS,
         _ => ExitCode::from(2),
+    }
+}
+
+/// Reads the file behind `--komorebi-config` and refuses it if it holds [`REFUSED`].
+fn check() -> ExitCode {
+    let file = env::args_os().nth(3);
+    match file.map(fs::read_to_string) {
+        Some(Ok(content)) if !content.contains(REFUSED) => ExitCode::SUCCESS,
+        _ => {
+            eprintln!("Error: an invented reason at line 1 column 1\n\nLocation:\n    nowhere");
+            ExitCode::FAILURE
+        }
     }
 }
 

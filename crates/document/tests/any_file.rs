@@ -211,6 +211,7 @@ fn change(value: &mut Value, edit: &Edit) {
             parent.as_array_mut().unwrap().remove(*index);
         }
         (Edit::Insert { .. }, Step::Name(_)) => unreachable!("elements are added by position"),
+        (Edit::Restore { .. }, _) => unreachable!("no plan restores"),
     }
 }
 
@@ -243,6 +244,27 @@ proptest! {
         }
         undo_everything(&mut draft);
         prop_assert_eq!(draft.document().text(), text);
+    }
+
+    #[test]
+    fn given_any_changes_when_one_after_the_other_is_restored_then_the_others_stay_until_none_is_left(
+        text in text(),
+        plans in prop::collection::vec(plan(), 1..6),
+        at in any::<Index>(),
+    ) {
+        let mut draft = support::draft(&text);
+        let original = draft.document().value();
+        for plan in plans {
+            let Some(edit) = choose(plan, &draft.document().value()) else { continue };
+            draft.apply(edit).unwrap();
+        }
+        let mut changes = draft.changes();
+        while !changes.is_empty() {
+            let restored = changes.remove(at.index(changes.len()));
+            draft.apply(Edit::Restore { path: restored.path }).unwrap();
+            prop_assert_eq!(draft.changes(), changes.clone());
+        }
+        prop_assert_eq!(draft.document().value(), original);
     }
 
     #[test]

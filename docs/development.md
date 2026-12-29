@@ -20,12 +20,13 @@ src/                  the window, in Svelte. It never touches files itself
   features/           one folder for each thing the window can do
   layouts/            where komorebi puts the windows, see layouts.md
   log/                sends entries to the log file
-  settings/           what settings mean: their kinds, words, pages and changes
+  settings/           what settings mean: their kinds, words and pages
   state/              what the window knows
   styles/             the design tokens, see DESIGN.md, and plain elements
 src-tauri/            the app, in Rust
   src/log/            writes the log file, see logging.md
-  src/settings/       the settings file that is open
+  src/settings/       the settings file that is open: editing, reviewing and saving it
+  src/unsaved.rs      asks before changes are lost
   src/window.rs       opens the window and keeps WebView2 as quiet as it can be
   capabilities/       what the window may use
   tauri.conf.json     the window, its security policy and the build
@@ -63,6 +64,23 @@ komorebi is not open source, and its license restricts sharing software that is 
 ## Never the real settings
 
 `bun run dev` and the tests never touch the settings or the komorebi of your computer. They set `KOMOREBI_CONFIG_HOME` to a folder with invented settings, `target/dev` or `tests/out/settings`. The stand-in from `crates/test-komorebic` lies next to the app as `komorebic.exe`, where Windows looks first. It fails when the variable isn't set, instead of looking for a real file.
+
+On many computers `KOMOREBI_CONFIG_HOME` already leads to real settings. So a build for development reads any file, but it only writes to the folder in `DAPPLE_INVENTED_SETTINGS` and to its own backups. The same scripts set this variable. See `OnlyInside` in `src-tauri/src/settings`.
+
+## Saving
+
+The Rust part keeps the text of the file as it was read, and the changes. The window only sends edits and shows what comes back. A save goes through these steps and stops at the first problem:
+
+1. Look for problems in the settings. One that was there before the changes doesn't count.
+2. Compare the file on the disk with what was read.
+3. Write a backup to `%LOCALAPPDATA%\io.github.activeclientmods.dapple\backups` and read it back.
+4. Write the new content to a temporary file next to the settings file.
+5. Let `komorebic check` read the temporary file. If komorebi refuses it and accepted the old file, nothing is saved.
+6. Compare the file on the disk once more and replace it.
+
+The window also compares the file with the disk when it gets the focus. Without changes it just shows the new content. With changes the user chooses. Two windows would get in each other's way, so a second start only brings the first window to the front.
+
+komorebi notices the new file by itself. Some settings keep their old value until it is restarted, see [schema.md](schema.md).
 
 ## Comments
 

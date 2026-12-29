@@ -1,14 +1,26 @@
 import type { Backend } from "../../../src/backend/backend";
+import type { FileOnDisk } from "../../../src/backend/generated/FileOnDisk";
+import type { FoundProblem } from "../../../src/backend/generated/FoundProblem";
+import type { Reapplied } from "../../../src/backend/generated/Reapplied";
+import type { Review } from "../../../src/backend/generated/Review";
+import type { SaveOutcome } from "../../../src/backend/generated/SaveOutcome";
 import type { Setting } from "../../../src/backend/generated/Setting";
 import type { SettingsEdit } from "../../../src/backend/generated/SettingsEdit";
 import type { SettingsFile } from "../../../src/backend/generated/SettingsFile";
 import type { JsonValue } from "../../../src/backend/generated/serde_json/JsonValue";
-import { type JsonObject, valueAt } from "../../../src/settings/values";
+import { isSame, type JsonObject, valueAt } from "../../../src/settings/values";
+import { findChanges } from "./find-changes";
 
 /** Stands in for the Rust part. It keeps the settings in memory and changes them as the real one does. */
 export class FakeBackend implements Backend {
-  /** The settings on the pretended disk. */
-  readonly saved: JsonObject;
+  /** The settings on the pretended disk. A test can change them like another program. Without any, the file is gone. */
+  disk: JsonObject | undefined;
+
+  /** The settings as they were read last. */
+  saved: JsonObject;
+
+  /** What the review finds. */
+  problems: FoundProblem[] = [];
 
   /** The settings with all changes. */
   current: JsonObject;
@@ -17,7 +29,7 @@ export class FakeBackend implements Backend {
   readonly #settings: readonly Setting[];
 
   /** The states before each change. */
-  readonly #past: JsonObject[] = [];
+  #past: JsonObject[] = [];
 
   /** The states that were undone. */
   #future: JsonObject[] = [];
@@ -29,6 +41,7 @@ export class FakeBackend implements Backend {
    * @param settings - What the installed komorebi knows.
    */
   constructor(saved: JsonObject = {}, settings: readonly Setting[] = []) {
+    this.disk = saved;
     this.saved = saved;
     this.current = saved;
     this.#settings = settings;
@@ -47,6 +60,7 @@ export class FakeBackend implements Backend {
         kind: "editable",
         current: this.current,
         saved: this.saved,
+        changes: findChanges(this.saved, this.current),
         canUndo: this.#past.length > 0,
         canRedo: this.#future.length > 0,
       },
@@ -90,11 +104,13 @@ export class FakeBackend implements Backend {
   }
 
   /**
-   * Reads nothing new and keeps the changes.
+   * Reads the pretended disk. It never asks.
    *
-   * @returns The file.
+   * @returns The file without changes.
+   * @throws An error if the file is gone.
    */
-  readSettingsAgain(): Promise<SettingsFile> {
+  readSettingsAgain(): Promise<SettingsFile | null> {
+    this.#load();
     return Promise.resolve(this.view());
   }
 
@@ -126,7 +142,7 @@ export class FakeBackend implements Backend {
     this.#past.push(this.current);
     this.#future = [];
     this.current = structuredClone(this.current);
-    change(this.current, edit);
+    change(this.current, edit, this.saved);
     return Promise.resolve(this.view());
   }
 
@@ -157,6 +173,73 @@ export class FakeBackend implements Backend {
     }
     return Promise.resolve(this.view());
   }
+
+  /**
+   * Shows the problems, and each changed value as one line.
+   *
+   * @returns The review.
+   */
+  reviewSettings(): Promise<Review> {
+    const added = findChanges(this.saved, this.current).map(({ after }, index) => ({
+      kind: "added" as const,
+      number: index + 1,
+      text: JSON.stringify(after),
+    }));
+    return Promise.resolve({ problems: this.problems, keptUntilRestart: [], lines: added.length > 0 ? [added] : [] });
+  }
+
+  /**
+   * Writes the changes to the pretended disk, unless something is wrong.
+   *
+   * @returns How it ended.
+   */
+  saveSettings(): Promise<SaveOutcome> {
+    if (this.problems.some(({ isNew }) => isNew)) return Promise.resolve({ kind: "hasProblems" });
+    if (!isSame(this.disk, this.saved)) return Promise.resolve({ kind: "changedOnDisk" });
+    this.disk = this.current;
+    this.#load();
+    return Promise.resolve({ kind: "saved", file: this.view(), messages: ["Saved."] });
+  }
+
+  /**
+   * Compares the pretended disk with what was read last.
+   *
+   * @returns The result.
+   */
+  compareWithDisk(): Promise<FileOnDisk> {
+    if (!this.disk) return Promise.resolve("missing");
+    return Promise.resolve(isSame(this.disk, this.saved) ? "same" : "changed");
+  }
+
+  /**
+   * Reads the pretended disk and makes the changes again where the old value is still there.
+   *
+   * @returns The file and the changes that don't fit.
+   */
+  reapplyChanges(): Promise<Reapplied> {
+    const changes = findChanges(this.saved, this.current);
+    this.#load();
+    const fits = changes.map(({ path, before }) => isSame(valueAt(this.saved, path), before ?? undefined));
+    this.current = structuredClone(this.saved);
+    for (const [index, { path, after }] of changes.entries()) {
+      if (!fits[index]) continue;
+      change(this.current, after === null ? { kind: "remove", path } : { kind: "set", path, value: after }, this.saved);
+    }
+    return Promise.resolve({ file: this.view(), lost: changes.filter((_, index) => !fits[index]) });
+  }
+
+  /**
+   * Reads the pretended disk.
+   *
+   * @throws An error if the file is gone.
+   */
+  #load(): void {
+    if (!this.disk) throw new Error("The file is gone.");
+    this.saved = this.disk;
+    this.current = this.disk;
+    this.#past = [];
+    this.#future = [];
+  }
 }
 
 /**
@@ -164,9 +247,16 @@ export class FakeBackend implements Backend {
  *
  * @param whole - All settings.
  * @param edit - The change. Everything around the value has to be there.
+ * @param saved - What to restore from.
  * @throws An error if it is not.
  */
-function change(whole: JsonObject, edit: SettingsEdit): void {
+function change(whole: JsonObject, edit: SettingsEdit, saved: JsonObject): void {
+  if (edit.kind === "restore") {
+    const { path } = edit;
+    const value = valueAt(saved, path);
+    change(whole, value === undefined ? { kind: "remove", path } : { kind: "set", path, value }, saved);
+    return;
+  }
   const last = edit.path.at(-1);
   const around = valueAt(whole, edit.path.slice(0, -1)) as Record<string | number, JsonValue> | JsonValue[] | undefined;
   if (last === undefined || around === undefined) throw new Error("There is nothing at this path.");

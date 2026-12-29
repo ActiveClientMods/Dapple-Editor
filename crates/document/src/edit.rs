@@ -26,6 +26,11 @@ pub enum Edit {
         /// The place to remove.
         path: ValuePath,
     },
+    /// Makes a place as it was in the original, with its comments. What wasn't there goes away.
+    Restore {
+        /// The place to restore. Positions in lists count as in the original.
+        path: ValuePath,
+    },
 }
 
 impl Edit {
@@ -33,7 +38,10 @@ impl Edit {
     #[must_use]
     pub fn path(&self) -> &ValuePath {
         match self {
-            Self::Set { path, .. } | Self::Insert { path, .. } | Self::Remove { path } => path,
+            Self::Set { path, .. }
+            | Self::Insert { path, .. }
+            | Self::Remove { path }
+            | Self::Restore { path } => path,
         }
     }
 }

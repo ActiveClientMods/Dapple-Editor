@@ -19,7 +19,7 @@ const SETTINGS = resolve(ROOT, "target/dev");
  * @param command - The program and its arguments.
  */
 async function run(...command: string[]): Promise<void> {
-  const env = { ...process.env, KOMOREBI_CONFIG_HOME: SETTINGS };
+  const env = { ...process.env, KOMOREBI_CONFIG_HOME: SETTINGS, DAPPLE_INVENTED_SETTINGS: SETTINGS };
   const code = await Bun.spawn(command, { cwd: ROOT, env, stdio: ["inherit", "inherit", "inherit"] }).exited;
   if (code !== 0) process.exit(code);
 }

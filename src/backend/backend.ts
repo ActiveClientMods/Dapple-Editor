@@ -6,6 +6,10 @@
  *
  * @packageDocumentation
  */
+import type { FileOnDisk } from "./generated/FileOnDisk";
+import type { Reapplied } from "./generated/Reapplied";
+import type { Review } from "./generated/Review";
+import type { SaveOutcome } from "./generated/SaveOutcome";
 import type { Setting } from "./generated/Setting";
 import type { SettingsEdit } from "./generated/SettingsEdit";
 import type { SettingsFile } from "./generated/SettingsFile";
@@ -36,18 +40,19 @@ export interface Backend {
   findSettings(): Promise<SettingsFile | null>;
 
   /**
-   * Lets the user choose a settings file and opens it.
+   * Lets the user choose a settings file and opens it. If changes would be lost, it asks first.
    *
-   * @returns The file, or nothing if the user chose none.
+   * @returns The file, or nothing if the user chose none or keeps the changes.
    */
   chooseSettings(): Promise<SettingsFile | null>;
 
   /**
-   * Reads the open file again.
+   * Reads the open file again. Its changes are gone then.
    *
-   * @returns The file as it is now.
+   * @param dropsChanges - Whether the user already agreed to that. Otherwise they are asked first.
+   * @returns The file as it is now, or nothing if the user keeps the changes.
    */
-  readSettingsAgain(): Promise<SettingsFile>;
+  readSettingsAgain(dropsChanges: boolean): Promise<SettingsFile | null>;
 
   /**
    * Opens the settings file in the program that Windows uses for it.
@@ -84,4 +89,32 @@ export interface Backend {
    * @returns The file with it.
    */
   redoEdit(): Promise<SettingsFile>;
+
+  /**
+   * Shows what saving would do.
+   *
+   * @returns Problems, warnings and the lines that change.
+   */
+  reviewSettings(): Promise<Review>;
+
+  /**
+   * Saves all changes.
+   *
+   * @returns How it ended.
+   */
+  saveSettings(): Promise<SaveOutcome>;
+
+  /**
+   * Looks whether another program changed the open file.
+   *
+   * @returns How the file on the disk compares with the one that was opened.
+   */
+  compareWithDisk(): Promise<FileOnDisk>;
+
+  /**
+   * Reads the open file again and makes the changes in it once more.
+   *
+   * @returns The file, and the changes that don't fit any more.
+   */
+  reapplyChanges(): Promise<Reapplied>;
 }

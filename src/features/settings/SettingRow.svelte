@@ -8,6 +8,7 @@
   import type { Editor } from "../../state/editor.svelte";
   import Explanation from "./Explanation.svelte";
   import Field from "./Field.svelte";
+  import { getTarget, isAround, rowId } from "./target";
 
   /** What the row needs. */
   interface Props {
@@ -24,6 +25,7 @@
 
   const { editor, path, setting }: Props = $props();
   const id = $props.id();
+  const target = getTarget();
   const isWide = $derived(WIDE.includes(setting.kind.kind));
   const isSet = $derived(editor.valueAt(path) !== undefined);
   const isChanged = $derived(editor.isChanged(path));
@@ -68,9 +70,12 @@
 {/snippet}
 
 {#if isWide}
-  <div class="wide">
+  <div class="wide" id={rowId(path)}>
     <div class="line">
-      <Fold isOpen={setting.kind.kind === "variants" || (path.length === 1 && isSet)} title={name}>
+      <Fold
+        isOpen={setting.kind.kind === "variants" || (path.length === 1 && isSet) || isAround(path, target)}
+        title={name}
+      >
         <div class="inside">
           {@render about()}
           {@render field()}
@@ -80,7 +85,7 @@
     <div class="aside">{@render fallback()}</div>
   </div>
 {:else}
-  <div class="row">
+  <div class="row" id={rowId(path)}>
     <div class="about">
       {@render name()}
       {@render about()}

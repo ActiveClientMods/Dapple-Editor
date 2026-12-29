@@ -5,16 +5,18 @@
 
 mod log;
 mod settings;
+mod unsaved;
 mod window;
 
 use std::env;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use komorebi::{Komorebi, Komorebic, SystemCommands};
-use saving::WindowsFiles;
+use saving::{FileSystem, WindowsFiles};
 use tauri::Manager;
 
-use self::settings::Settings;
+use self::settings::{OnlyInside, Settings};
 
 /// Opens the window and runs the app until it is closed.
 ///
@@ -23,24 +25,35 @@ use self::settings::Settings;
 /// Fails when Tauri can't start, for example because `WebView2` is missing.
 fn main() -> tauri::Result<()> {
     let builder = tauri::Builder::default()
+        // Has to be the first one, so that a second start ends before anything else happens
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            window::show(app);
+        }))
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             log::open_log,
             log::window_entry::write_log,
             settings::commands::choose_settings,
+            settings::commands::compare_with_disk,
             settings::commands::describe_settings,
             settings::commands::edit_settings,
             settings::commands::find_settings,
             settings::commands::open_in_editor,
             settings::commands::read_settings_again,
+            settings::commands::reapply_changes,
             settings::commands::redo_edit,
+            settings::commands::review_settings,
+            settings::commands::save_settings,
             settings::commands::undo_edit
         ])
         .setup(|app| {
             app.manage(log::start(&app.path().app_log_dir()?));
-            app.manage(Settings::new(Box::new(komorebi()), Box::new(WindowsFiles)));
+            let backups = app.path().app_local_data_dir()?.join("backups");
+            let files = files(backups.clone());
+            app.manage(Settings::new(Box::new(komorebi()), files, backups));
             window::open(app)
-        });
+        })
+        .on_window_event(unsaved::ask_before_closing);
 
     #[cfg(feature = "e2e")]
     let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
@@ -52,4 +65,15 @@ fn main() -> tauri::Result<()> {
 fn komorebi() -> Komorebi {
     let komorebic = Komorebic::new("komorebic", Arc::new(SystemCommands));
     Komorebi::new(komorebic, env::var_os("KOMOREBI_CONFIG_HOME"))
+}
+
+/// The files of this computer. A build for development only writes invented settings and their backups.
+/// The scripts name the folder. `KOMOREBI_CONFIG_HOME` isn't enough, as it can lead to real settings.
+fn files(backups: PathBuf) -> Box<dyn FileSystem> {
+    if !cfg!(debug_assertions) {
+        return Box::new(WindowsFiles);
+    }
+    let invented = env::var_os("DAPPLE_INVENTED_SETTINGS").map(PathBuf::from);
+    let folders = invented.into_iter().chain([backups]).collect();
+    Box::new(OnlyInside::new(WindowsFiles, folders))
 }
