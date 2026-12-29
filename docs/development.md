@@ -19,7 +19,7 @@ src/                  the window, in Svelte. It never touches files itself
   components/         parts of the interface that know nothing about settings
   features/           one folder for each thing the window can do
   log/                sends entries to the log file
-  styles/             style sheets
+  styles/             the design tokens, see DESIGN.md, and plain elements
 src-tauri/            the app, in Rust
   src/log/            writes the log file, see logging.md
   src/window.rs       opens the window and keeps WebView2 as quiet as it can be

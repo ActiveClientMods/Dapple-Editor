@@ -1,6 +1,8 @@
 <!-- A button that opens the log file. When that fails, it says why. -->
 <script lang="ts">
   import { describeFailure } from "../../backend/describe-failure";
+  import Button from "../../components/Button.svelte";
+  import Notice from "../../components/Notice.svelte";
 
   /** What it needs. */
   interface Props {
@@ -22,7 +24,5 @@
   }
 </script>
 
-<div>
-  {#if failure}<p role="alert">{failure}</p>{/if}
-  <button type="button" onclick={open}>Open log</button>
-</div>
+{#if failure}<Notice text={failure} />{/if}
+<Button onclick={() => void open()}>Open log</Button>

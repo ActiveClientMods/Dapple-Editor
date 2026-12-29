@@ -23,7 +23,7 @@ describe("Given the button for the log", () => {
       render(OpenLog, { openLog });
 
       await fireEvent.click(screen.getByRole("button", { name: "Open log" }));
-      expect((await screen.findByRole("alert")).textContent).toBe("The log can't be opened.");
+      expect((await screen.findByRole("alert")).textContent.trim()).toBe("The log can't be opened.");
 
       await fireEvent.click(screen.getByRole("button", { name: "Open log" }));
       expect(screen.queryByRole("alert")).toBeNull();

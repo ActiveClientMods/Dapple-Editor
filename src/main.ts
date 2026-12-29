@@ -7,6 +7,7 @@ import { mount } from "svelte";
 import App from "./App.svelte";
 import { TauriBackend } from "./backend/tauri-backend";
 import { logUncaughtErrors, startLogging } from "./log/logging";
+import "./styles/tokens.css";
 import "./styles/base.css";
 
 const backend = new TauriBackend();
