@@ -1,0 +1,48 @@
+import { describe, expect, test } from "bun:test";
+import { mention, nameVariant, toPieces, toWords } from "../../../src/settings/words";
+import { WHOLE } from "../support/settings";
+
+describe("Given the name of a setting", () => {
+  describe("When it is shown", () => {
+    test("Then it reads like words", () => {
+      expect(toWords("border_width")).toBe("Border width");
+      expect(toWords("fps")).toBe("Frames per second");
+      expect(toWords("CubicBezier")).toBe("CubicBezier");
+    });
+  });
+});
+
+describe("Given an explanation with marks for code", () => {
+  describe("When it is shown", () => {
+    test("Then the marks are gone and the code is known", () => {
+      expect(toPieces("Has no effect if [`theme`] is set\nin the file\nOnly then")).toEqual([
+        { text: "Has no effect if ", isCode: false },
+        { text: "theme", isCode: true },
+        { text: " is set in the file\nOnly then", isCode: false },
+      ]);
+    });
+  });
+});
+
+describe("Given a value", () => {
+  describe("When it is mentioned", () => {
+    test("Then a few characters say what it is", () => {
+      expect(mention(true)).toBe("On");
+      expect(mention({ layout: "BSP", name: "write" })).toBe("write");
+      expect(mention([0.3, 0.7])).toBe("0.3, 0.7");
+      expect(mention([])).toBe("Empty");
+      expect(mention({ workspaces: [{ name: "write" }, { name: "read" }] })).toBe("Workspaces: write, read");
+      expect(mention({ left: 4, top: null })).toBe("Left: 4, Top: Nothing");
+      expect(mention("x".repeat(100))).toBe(`${"x".repeat(60)}…`);
+    });
+  });
+});
+
+describe("Given a variant", () => {
+  describe("When it is named", () => {
+    test("Then its title counts, or its kind if there is none", () => {
+      expect(nameVariant({ title: "Predefined", description: null, kind: WHOLE })).toBe("Predefined");
+      expect(nameVariant({ title: null, description: null, kind: WHOLE })).toBe("Number");
+    });
+  });
+});

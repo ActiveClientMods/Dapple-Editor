@@ -1,0 +1,103 @@
+import type { Kind } from "../backend/generated/Kind";
+import type { JsonValue } from "../backend/generated/serde_json/JsonValue";
+import type { Variant } from "../backend/generated/Variant";
+
+/** Short forms that would look wrong as words. */
+const SHORT_FORMS: Readonly<Record<string, string>> = {
+  fps: "Frames per second",
+  id: "Text",
+  r: "Red",
+  g: "Green",
+  b: "Blue",
+};
+
+/** The most characters of a value that is only mentioned. */
+const LONGEST_MENTION = 60;
+
+/**
+ * Turns the name of a setting into words.
+ *
+ * @param name - The name in the settings file, such as `border_width`.
+ * @returns The words, such as "Border width".
+ */
+export function toWords(name: string): string {
+  const words = SHORT_FORMS[name] ?? name.replaceAll("_", " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** A piece of an explanation. */
+export interface Piece {
+  /** The text. */
+  readonly text: string;
+  /** Whether it is something from the settings file or the program, and no usual word. */
+  readonly isCode: boolean;
+}
+
+/**
+ * Splits an explanation of komorebi at the marks for code. A line only stays a line of its own if it
+ * starts a sentence or a point of a list.
+ *
+ * @param explanation - The text, with names in backticks.
+ * @returns The pieces without the marks.
+ */
+export function toPieces(explanation: string): Piece[] {
+  return explanation
+    .replaceAll(/\[(`[^`]+`)\]/g, "$1")
+    .replaceAll(/\s*\n\s*(?![\s\-A-Z])/g, " ")
+    .split("`")
+    .map((text, index) => ({ text, isCode: index % 2 === 1 }))
+    .filter(({ text }) => text !== "");
+}
+
+/**
+ * Mentions a value in a few characters.
+ *
+ * @param value - The value.
+ * @returns Its text. A long one is cut.
+ */
+export function mention(value: JsonValue): string {
+  const text = describeValue(value);
+  return text.length > LONGEST_MENTION ? `${text.slice(0, LONGEST_MENTION)}…` : text;
+}
+
+/**
+ * Writes a value as a short text. A name says more than everything around it.
+ *
+ * @param value - The value.
+ * @returns The text, in its whole length.
+ */
+function describeValue(value: JsonValue): string {
+  if (value === null) return "Nothing";
+  if (typeof value === "boolean") return value ? "On" : "Off";
+  if (typeof value === "number") return String(value);
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.length === 0 ? "Empty" : value.map(describeValue).join(", ");
+  for (const name of ["name", "id"]) if (typeof value[name] === "string" && value[name] !== "") return value[name];
+  const parts = Object.entries(value).map(([name, one]) => `${toWords(name)}: ${describeValue(one)}`);
+  return parts.length === 0 ? "Empty" : parts.join(", ");
+}
+
+/** What a variant without a title is called. */
+const VARIANTS: Readonly<Record<Kind["kind"], string>> = {
+  switch: "On or off",
+  number: "Number",
+  text: "Text",
+  path: "Path",
+  colour: "Colour",
+  choice: "Named",
+  list: "List",
+  map: "Group",
+  group: "Group",
+  variants: "Named",
+  other: "Other",
+};
+
+/**
+ * Names a variant.
+ *
+ * @param variant - The variant.
+ * @returns Its title, or a word for its kind.
+ */
+export function nameVariant({ title, kind }: Variant): string {
+  return title ? toWords(title) : VARIANTS[kind.kind];
+}
