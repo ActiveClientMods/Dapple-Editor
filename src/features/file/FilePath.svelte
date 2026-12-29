@@ -1,5 +1,6 @@
 <!-- The path of the open file, what just happened to it, and why the last step failed. -->
 <script lang="ts">
+  import Button from "../../components/Button.svelte";
   import Notice from "../../components/Notice.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
   import type { Saving } from "../../state/saving.svelte";
@@ -24,6 +25,9 @@
     </div>
     <span class="file">{openFile.file.path}</span>
   </div>
+  {#if saving.canTakeBack}
+    <Button onclick={() => void saving.takeBack()}>Bring the old version back</Button>
+  {/if}
 {/if}
 
 <style>

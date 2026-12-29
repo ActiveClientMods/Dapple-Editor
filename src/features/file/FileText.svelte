@@ -39,7 +39,8 @@
   .file {
     display: grid;
     grid-template-columns: max-content minmax(max-content, 1fr);
-    min-height: 0;
+    /* Something above it can be long. Then the page scrolls too */
+    min-height: 12rem;
     overflow: auto;
     border-block: 1px solid var(--rule);
   }

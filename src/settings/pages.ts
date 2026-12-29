@@ -108,6 +108,9 @@ export const MORE = "More";
 /** The title of the page with the text of the file. */
 export const FILE = "Settings file";
 
+/** The title of the page with earlier versions of the file. */
+export const BACKUPS = "Backups";
+
 /** The title of the page that shows what saving would do. The navigation doesn't have it. */
 export const REVIEW = "Review";
 

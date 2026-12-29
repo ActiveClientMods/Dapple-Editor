@@ -73,7 +73,9 @@ describe("Given two changes", () => {
       expect(await screen.findByText("Saved.")).toBeTruthy();
       expect(backend.disk).toEqual({ ...SAVED, border_width: 7, border_offset: 3 });
       expect(screen.getByText("No change waits to be saved.")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Save" }).getAttribute("aria-disabled")).toBe("true");
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Save" }).getAttribute("aria-disabled")).toBe("true");
+      });
     });
   });
 });

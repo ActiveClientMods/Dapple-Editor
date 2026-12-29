@@ -96,6 +96,42 @@ describe("Given a change", () => {
   });
 });
 
+describe("Given a saved change", () => {
+  describe("When the save is taken back", () => {
+    test("Then the old version is on the disk, and the new one can be brought back", async () => {
+      const { backend, saving } = await openAndChange();
+      expect(saving.canTakeBack).toBeFalse();
+      await saving.save();
+      await saving.takeBack();
+      expect(backend.disk).toEqual({ width: 4, offset: 0 });
+      expect(saving.messages).toEqual(["Restored."]);
+      await saving.takeBack();
+      expect(backend.disk).toEqual({ width: 7, offset: 0 });
+    });
+  });
+
+  describe("When an old version is asked for and another program changed the file", () => {
+    test("Then nothing is overwritten, and the new content is shown", async () => {
+      const { backend, saving } = await openAndChange();
+      await saving.save();
+      backend.disk = { width: 1 };
+      await saving.restore(0);
+      expect(backend.disk).toEqual({ width: 1 });
+      expect(backend.current).toEqual({ width: 1 });
+      expect(saving.conflict).toBeUndefined();
+    });
+  });
+
+  describe("When the user wants to keep newer changes instead of restoring", () => {
+    test("Then nothing happens", async () => {
+      const { openFile, saving } = await openAndChange({ restoreBackup: () => Promise.resolve(null) });
+      await saving.restore(0);
+      expect(openFile.changes).toHaveLength(1);
+      expect(saving.messages).toEqual([]);
+    });
+  });
+});
+
 describe("Given no change", () => {
   describe("When it is saved", () => {
     test("Then nothing is written", async () => {

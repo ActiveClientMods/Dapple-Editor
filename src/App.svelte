@@ -42,11 +42,11 @@
 <div class="window">
   <DiskNotice {saving} />
   {#if editor && openFile.file && content?.kind === "editable"}
-    <SettingsPages {backend} {place} {preview} {editor} {openFile} file={openFile.file} {content} />
+    <SettingsPages {backend} {place} {preview} {editor} {openFile} {saving} file={openFile.file} {content} />
   {:else}
     <main>
       {#if openFile.file}
-        <FilePage {backend} {openFile} {descriptions} file={openFile.file} />
+        <FilePage {backend} {openFile} {saving} {descriptions} file={openFile.file} />
       {:else if !openFile.steps.isBusy}
         <NoFile {backend} {openFile} />
       {/if}

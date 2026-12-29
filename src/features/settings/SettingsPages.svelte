@@ -3,12 +3,14 @@
   import type { Backend } from "../../backend/backend";
   import type { Content } from "../../backend/generated/Content";
   import type { SettingsFile } from "../../backend/generated/SettingsFile";
-  import { FILE, MORE, otherSettings, PAGE_GROUPS, REVIEW, settingsOf } from "../../settings/pages";
+  import { BACKUPS, FILE, MORE, otherSettings, PAGE_GROUPS, REVIEW, settingsOf } from "../../settings/pages";
   import { isObject } from "../../settings/values";
   import type { Editor } from "../../state/editor.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
   import type { Place } from "../../state/place.svelte";
   import type { SavePreview } from "../../state/save-preview.svelte";
+  import type { Saving } from "../../state/saving.svelte";
+  import BackupsPage from "../backups/BackupsPage.svelte";
   import FilePage from "../file/FilePage.svelte";
   import Navigation from "../navigation/Navigation.svelte";
   import ReviewPage from "../review/ReviewPage.svelte";
@@ -26,13 +28,15 @@
     editor: Editor;
     /** The state of the settings file. */
     openFile: OpenFile;
+    /** Saves the file and restores earlier versions. */
+    saving: Saving;
     /** The file that is open. */
     file: SettingsFile;
     /** Its settings. */
     content: Extract<Content, { kind: "editable" }>;
   }
 
-  const { backend, place, preview, editor, openFile, file, content }: Props = $props();
+  const { backend, place, preview, editor, openFile, saving, file, content }: Props = $props();
 
   const pages = PAGE_GROUPS.flatMap((group) => group.pages);
   const page = $derived(pages.find(({ title }) => title === place.page));
@@ -55,6 +59,7 @@
       title: "Other",
       entries: [
         { title: MORE, changes: changed.filter((name) => !placed.has(name)).length },
+        { title: BACKUPS, changes: 0 },
         { title: FILE, changes: 0 },
       ],
     },
@@ -83,8 +88,10 @@
         />
       {:else if place.page === REVIEW}
         <ReviewPage {editor} {openFile} {preview} {place} />
+      {:else if place.page === BACKUPS}
+        <BackupsPage {backend} {openFile} {saving} />
       {:else}
-        <FilePage {backend} {openFile} {file} />
+        <FilePage {backend} {openFile} {saving} {file} />
       {/if}
     </main>
   {/key}
