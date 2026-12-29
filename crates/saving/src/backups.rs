@@ -60,6 +60,12 @@ impl Backup {
         UNIX_EPOCH + Duration::from_millis(self.milliseconds)
     }
 
+    /// The same time in milliseconds since 1970. No two backups of a file have the same.
+    #[must_use]
+    pub fn milliseconds(&self) -> u64 {
+        self.milliseconds
+    }
+
     /// Whether this is the version from before the first change.
     #[must_use]
     pub fn is_first(&self) -> bool {

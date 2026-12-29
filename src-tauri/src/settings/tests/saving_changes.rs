@@ -28,7 +28,7 @@ mod given_a_change {
         let settings = place.open();
         set(&settings, "border_width", json!(6));
 
-        let SaveOutcome::Saved { file, messages } = settings.save().unwrap() else {
+        let SaveOutcome::Saved { file, messages, .. } = settings.save().unwrap() else {
             panic!("It was not saved.");
         };
 

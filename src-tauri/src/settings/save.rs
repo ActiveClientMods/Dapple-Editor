@@ -3,9 +3,9 @@
 use std::path::Path;
 use std::time::SystemTime;
 
-use document::{Change, Draft};
+use document::{Change, Draft, find_changes};
 use komorebi::CheckError;
-use saving::{Backups, DiskState, SafeSave, SaveError};
+use saving::{CheckCandidate, DiskState, SafeSave, SaveError};
 use serde::Serialize;
 use tracing::{info, warn};
 use ts_rs::TS;
@@ -28,6 +28,9 @@ pub enum SaveOutcome {
         file: Box<SettingsFile>,
         /// Sentences for the user: what komorebi does now, and what couldn't be tidied up.
         messages: Vec<String>,
+        /// The id of the version from before. Restoring it takes this back.
+        #[ts(type = "number")]
+        previous: u64,
     },
     /// Somebody else changed the file. Nothing was saved, and the user has to choose.
     ChangedOnDisk,
@@ -93,14 +96,33 @@ impl Settings {
             info!("Did not save, as a change has a problem");
             return Ok(SaveOutcome::HasProblems);
         }
-        let changes = draft.changes();
         let content = draft.document().to_bytes();
-
-        let backups = Backups::new(&*self.files, self.backup_folder.clone());
-        let safe = SafeSave::new(&*self.files, &backups);
         let path = opened.path().to_owned();
-        let check = |candidate: &Path| self.check(candidate, &path);
-        let saved = match safe.save(opened.file(), &content, &check, SystemTime::now()) {
+        self.replace(
+            opened,
+            &content,
+            &|candidate| self.check(candidate, &path),
+            "Saved.",
+        )
+    }
+
+    /// Replaces the content of the open file and opens the new one. Changes that wait are gone then.
+    ///
+    /// The first message for the user starts with `done`.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user that says what happened to the file.
+    pub(super) fn replace(
+        &self,
+        opened: &mut OpenedFile,
+        content: &[u8],
+        check: CheckCandidate,
+        done: &str,
+    ) -> Result<SaveOutcome, String> {
+        let backups = self.backup_store();
+        let safe = SafeSave::new(&*self.files, &backups);
+        let saved = match safe.save(opened.file(), content, check, SystemTime::now()) {
             Ok(saved) => saved,
             Err(SaveError::ChangedOnDisk) => {
                 info!("Did not save, as somebody else changed the file");
@@ -113,12 +135,17 @@ impl Settings {
         };
         info!(bytes = content.len(), "Saved the settings file");
 
-        let mut messages = vec![self.describe_effect(&path, &changes)];
-        messages.extend(saved.leftovers.iter().map(ToString::to_string));
+        let before = opened.settings_on_disk();
         *opened = OpenedFile::new(saved.file);
+        let changes = before.zip(opened.settings_on_disk());
+        let changes = changes.map_or_else(Vec::new, |(old, new)| find_changes(&old, &new));
+        let effect = self.describe_effect(opened.path(), &changes);
+        let mut messages = vec![format!("{done} {effect}").trim_end().to_owned()];
+        messages.extend(saved.leftovers.iter().map(ToString::to_string));
         Ok(SaveOutcome::Saved {
             file: Box::new(opened.view()),
             messages,
+            previous: saved.backup.milliseconds(),
         })
     }
 
@@ -130,7 +157,7 @@ impl Settings {
     pub(super) fn compare_with_disk(&self) -> Result<FileOnDisk, String> {
         let opened = self.lock();
         let opened = opened.as_ref().ok_or(NOTHING_OPEN)?;
-        let backups = Backups::new(&*self.files, self.backup_folder.clone());
+        let backups = self.backup_store();
         let state = SafeSave::new(&*self.files, &backups).compare(opened.file());
         Ok(match state.map_err(|error| error.to_string())? {
             DiskState::Same => FileOnDisk::Same,
@@ -207,27 +234,27 @@ impl Settings {
             .collect()
     }
 
-    /// Says what komorebi does with the file that was just saved.
-    fn describe_effect(&self, path: &Path, changes: &[Change]) -> String {
+    /// Says what komorebi does with the file that was just saved. The text is empty if nobody knows.
+    fn describe_effect(&self, path: &Path, changes: &[Change]) -> &'static str {
         match self.program.find() {
             Ok(Some(used)) if is_same_file(&used, path) => {}
-            Ok(_) => return "Saved. komorebi uses another file, so nothing changes there.".into(),
+            Ok(_) => return "komorebi uses another file, so nothing changes there.",
             Err(_) => {
                 warn!("It is unknown which settings file is used");
-                return "Saved.".into();
+                return "";
             }
         }
         match self.program.is_running() {
             Ok(true) if self.kept_until_restart(changes).is_empty() => {
-                "Saved. komorebi reads the file again by itself.".into()
+                "komorebi reads the file again by itself."
             }
             Ok(true) => {
-                "Saved. komorebi reads the file again by itself, but some settings only change when you restart it.".into()
+                "komorebi reads the file again by itself, but some settings only change when you restart it."
             }
-            Ok(false) => "Saved. komorebi isn't running and uses the settings when it starts.".into(),
+            Ok(false) => "komorebi isn't running and uses the settings when it starts.",
             Err(_) => {
                 warn!("It is unknown whether komorebi is running");
-                "Saved.".into()
+                ""
             }
         }
     }

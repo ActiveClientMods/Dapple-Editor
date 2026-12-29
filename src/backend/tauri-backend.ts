@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Backend } from "./backend";
+import type { ComparedLine } from "./generated/ComparedLine";
+import type { EarlierVersion } from "./generated/EarlierVersion";
 import type { FileOnDisk } from "./generated/FileOnDisk";
 import type { Reapplied } from "./generated/Reapplied";
 import type { Review } from "./generated/Review";
@@ -138,5 +140,34 @@ export class TauriBackend implements Backend {
    */
   reapplyChanges(): Promise<Reapplied> {
     return invoke("reapply_changes");
+  }
+
+  /**
+   * Lists the earlier versions of the open file.
+   *
+   * @returns The versions, the newest one first.
+   */
+  listBackups(): Promise<EarlierVersion[]> {
+    return invoke("list_backups");
+  }
+
+  /**
+   * Shows which lines change when an earlier version is restored.
+   *
+   * @param id - The version.
+   * @returns The lines, in parts that belong together.
+   */
+  compareWithBackup(id: number): Promise<ComparedLine[][]> {
+    return invoke("compare_with_backup", { id });
+  }
+
+  /**
+   * Replaces the file by an earlier version. If changes would be lost, it asks first.
+   *
+   * @param id - The version.
+   * @returns How it ended, or nothing if the user keeps the changes.
+   */
+  restoreBackup(id: number): Promise<SaveOutcome | null> {
+    return invoke("restore_backup", { id });
   }
 }

@@ -2,6 +2,7 @@
 
 mod editing;
 mod keeping_changes;
+mod restoring;
 mod saving_changes;
 
 use std::fs;

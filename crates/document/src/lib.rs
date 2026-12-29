@@ -22,7 +22,7 @@ mod tree;
 mod trivia;
 mod write;
 
-pub use change::Change;
+pub use change::{Change, find_changes};
 pub use document::{Document, DocumentError};
 pub use draft::Draft;
 pub use edit::{Edit, EditError};

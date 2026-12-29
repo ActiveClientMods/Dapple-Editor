@@ -9,6 +9,8 @@ use tauri_plugin_dialog::DialogExt;
 use tracing::error;
 
 use super::Settings;
+use super::comparison::ComparedLine;
+use super::restore::EarlierVersion;
 use super::review::Review;
 use super::save::{FileOnDisk, Reapplied, SaveOutcome};
 use super::settings_edit::SettingsEdit;
@@ -177,4 +179,45 @@ pub fn compare_with_disk(settings: State<'_, Settings>) -> Result<FileOnDisk, St
 #[tauri::command(async)]
 pub fn reapply_changes(settings: State<'_, Settings>) -> Result<Reapplied, String> {
     settings.reapply()
+}
+
+/// Lists the earlier versions of the open file, the newest one first.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user when no file is open or the list can't be read.
+#[tauri::command(async)]
+pub fn list_backups(settings: State<'_, Settings>) -> Result<Vec<EarlierVersion>, String> {
+    settings.backups()
+}
+
+/// Shows which lines change when an earlier version is restored.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user when the version can't be read.
+#[tauri::command(async)]
+pub fn compare_with_backup(
+    settings: State<'_, Settings>,
+    id: u64,
+) -> Result<Vec<Vec<ComparedLine>>, String> {
+    settings.compare_with_backup(id)
+}
+
+/// Replaces the file by an earlier version. The answer is nothing when the user wants to keep changes
+/// that are not saved yet.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user that says what happened to the file.
+#[tauri::command(async)]
+pub fn restore_backup(
+    window: Window,
+    settings: State<'_, Settings>,
+    id: u64,
+) -> Result<Option<SaveOutcome>, String> {
+    if !may_go_on(&window, &settings) {
+        return Ok(None);
+    }
+    settings.restore(id).map(Some)
 }
