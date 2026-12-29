@@ -6,6 +6,7 @@ describe("Given a settings file with a mistake", () => {
   describe("When it is read", () => {
     it("Then the window shows the line, and the file is as before", async () => {
       const broken = '{\r\n\t"border": true\r\n\t"border_width": 4\r\n}\r\n';
+      await $("nav").$("button=Settings file").click();
       writeFileSync(SETTINGS_FILE, broken);
 
       await $("button=Read again").click();
@@ -22,7 +23,7 @@ describe("Given a settings file with a mistake", () => {
 
       await $("button=Read again").click();
 
-      await expect($("h1")).toHaveText("Settings file");
+      await expect($("h1")).toHaveText("Monitors");
       await expect($("[role=alert]")).not.toBeExisting();
     });
   });

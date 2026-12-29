@@ -5,10 +5,14 @@
   "windows": ["main"],
   "permissions": [
     "allow-choose-settings",
+    "allow-describe-settings",
+    "allow-edit-settings",
     "allow-find-settings",
     "allow-open-in-editor",
     "allow-open-log",
     "allow-read-settings-again",
+    "allow-redo-edit",
+    "allow-undo-edit",
     "allow-write-log"
   ]
 }

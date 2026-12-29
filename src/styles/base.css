@@ -49,3 +49,39 @@ button {
   outline: 2px solid var(--action);
   outline-offset: 2px;
 }
+
+input,
+select,
+textarea {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--control-rule);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--text);
+  font: var(--type-body);
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  background: var(--hover);
+}
+
+[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+code {
+  font: var(--type-file);
+}
+
+/* Only for screen readers */
+.unseen {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

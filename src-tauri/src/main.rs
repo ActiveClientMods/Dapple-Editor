@@ -28,9 +28,13 @@ fn main() -> tauri::Result<()> {
             log::open_log,
             log::window_entry::write_log,
             settings::commands::choose_settings,
+            settings::commands::describe_settings,
+            settings::commands::edit_settings,
             settings::commands::find_settings,
             settings::commands::open_in_editor,
-            settings::commands::read_settings_again
+            settings::commands::read_settings_again,
+            settings::commands::redo_edit,
+            settings::commands::undo_edit
         ])
         .setup(|app| {
             app.manage(log::start(&app.path().app_log_dir()?));

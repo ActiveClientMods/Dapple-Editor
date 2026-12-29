@@ -1,9 +1,11 @@
 import { describe, expect, mock, test } from "bun:test";
+import type { SettingsEdit } from "../../../src/backend/generated/SettingsEdit";
 import type { SettingsFile } from "../../../src/backend/generated/SettingsFile";
 import { OpenFile } from "../../../src/state/open-file.svelte";
+import { FakeBackend } from "../support/fake-backend";
 
-const file: SettingsFile = { path: "C:\\a\\komorebi.json", text: "{}", mistake: null };
-const other: SettingsFile = { path: "C:\\b\\other.json", text: "[]", mistake: null };
+const file = new FakeBackend().view();
+const other: SettingsFile = { ...file, path: "C:\\b\\other.json" };
 
 /**
  * A backend that opens the two files.
@@ -11,14 +13,8 @@ const other: SettingsFile = { path: "C:\\b\\other.json", text: "[]", mistake: nu
  * @param replaced - What it should do instead.
  * @returns The backend.
  */
-function backend(replaced: Partial<ConstructorParameters<typeof OpenFile>[0]> = {}) {
-  return {
-    findSettings: () => Promise.resolve(file),
-    chooseSettings: () => Promise.resolve(other),
-    readSettingsAgain: () => Promise.resolve(file),
-    openInEditor: () => Promise.resolve(),
-    ...replaced,
-  };
+function backend(replaced: Partial<FakeBackend> = {}): FakeBackend {
+  return Object.assign(new FakeBackend(), { chooseSettings: () => Promise.resolve(other) }, replaced);
 }
 
 /**
@@ -73,19 +69,66 @@ describe("Given a file that komorebi uses", () => {
   });
 
   describe("When a dialog is open and something else is asked for", () => {
-    test("Then only the dialog counts", async () => {
+    test("Then it waits until the dialog is closed", async () => {
       const dialog = Promise.withResolvers<SettingsFile>();
       const readSettingsAgain = mock(() => Promise.resolve(file));
       const openFile = new OpenFile(backend({ chooseSettings: () => dialog.promise, readSettingsAgain }));
 
       const choosing = openFile.choose();
-      await openFile.readAgain();
+      const reading = openFile.readAgain();
+      await Bun.sleep(0);
       expect(openFile.isBusy).toBeTrue();
+      expect(readSettingsAgain).not.toHaveBeenCalled();
+
       dialog.resolve(other);
       await choosing;
-
-      expect(readSettingsAgain).not.toHaveBeenCalled();
       expect(openFile.file).toEqual(other);
+      await reading;
+      expect(openFile.file).toEqual(file);
+      expect(openFile.isBusy).toBeFalse();
+    });
+  });
+});
+
+describe("Given a file with a change", () => {
+  /** The change. */
+  const edit: SettingsEdit = { kind: "set", path: ["border_width"], value: 4 };
+
+  describe("When it is undone and brought back", () => {
+    test("Then the settings follow, and it is known what is possible", async () => {
+      const settings = new FakeBackend();
+      const openFile = new OpenFile(settings);
+      await openFile.find();
+      expect([openFile.canUndo, openFile.canRedo]).toEqual([false, false]);
+      await openFile.edit(() => edit);
+      expect([openFile.canUndo, openFile.canRedo]).toEqual([true, false]);
+      await openFile.undo();
+      expect(settings.current).toEqual({});
+      expect([openFile.canUndo, openFile.canRedo]).toEqual([false, true]);
+      await openFile.redo();
+      expect(settings.current).toEqual({ border_width: 4 });
+    });
+  });
+
+  describe("When it is undone before it is done", () => {
+    test("Then undoing waits for it", async () => {
+      const settings = new FakeBackend();
+      const openFile = new OpenFile(settings);
+      await openFile.find();
+      void openFile.edit(() => edit);
+      await openFile.undo();
+      expect(settings.current).toEqual({});
+      expect(openFile.canRedo).toBeTrue();
+    });
+  });
+
+  describe("When it can't be made", () => {
+    test("Then the settings stay, and the reason is known", async () => {
+      const openFile = new OpenFile(backend({ editSettings: fail }));
+      await openFile.find();
+      await openFile.edit(() => edit);
+      expect(openFile.file).toEqual(file);
+      expect(openFile.failure).toBe("It can't be read.");
     });
   });
 });

@@ -1,0 +1,107 @@
+<!-- The navigation and the page that is chosen in it. -->
+<script lang="ts">
+  import type { Content } from "../../backend/generated/Content";
+  import type { SettingsFile } from "../../backend/generated/SettingsFile";
+  import { findChanges } from "../../settings/changes";
+  import { otherSettings, PAGE_GROUPS, settingsOf } from "../../settings/pages";
+  import { isObject } from "../../settings/values";
+  import type { Editor } from "../../state/editor.svelte";
+  import type { OpenFile } from "../../state/open-file.svelte";
+  import FilePage from "../file/FilePage.svelte";
+  import Navigation from "../navigation/Navigation.svelte";
+  import SettingsPage from "./SettingsPage.svelte";
+
+  /** What the pages need. */
+  interface Props {
+    /** Changes the settings. */
+    editor: Editor;
+    /** The state of the settings file. */
+    openFile: OpenFile;
+    /** The file that is open. */
+    file: SettingsFile;
+    /** Its settings. */
+    content: Extract<Content, { kind: "editable" }>;
+  }
+
+  /** The title of the page with everything that has no place on another one. */
+  const MORE = "More";
+  /** The title of the page with the text of the file. */
+  const FILE = "Settings file";
+
+  const { editor, openFile, file, content }: Props = $props();
+  let current = $state("Monitors");
+
+  const pages = PAGE_GROUPS.flatMap((group) => group.pages);
+  const page = $derived(pages.find(({ title }) => title === current));
+  const others = $derived(
+    otherSettings(editor.settings, isObject(content.current) ? Object.keys(content.current) : []),
+  );
+  /** For each changed setting, the name of the outermost one that it belongs to. */
+  const changed = $derived(findChanges(content.saved, content.current).map(({ path }) => path[0]));
+  const placed = new Set<unknown>(pages.flatMap(({ names }) => names));
+
+  const groups = $derived([
+    ...PAGE_GROUPS.map((group) => ({
+      title: group.title,
+      entries: group.pages.map(({ title, names }) => ({
+        title,
+        changes: changed.filter((name) => names.some((one) => one === name)).length,
+      })),
+    })),
+    {
+      title: "Other",
+      entries: [
+        { title: MORE, changes: changed.filter((name) => !placed.has(name)).length },
+        { title: FILE, changes: 0 },
+      ],
+    },
+  ]);
+</script>
+
+<div>
+  <Navigation
+    {groups}
+    {current}
+    onselect={(title: string) => {
+      current = title;
+    }}
+  />
+  {#key current}
+    <main>
+      {#if page}
+        <SettingsPage {...page} {editor} settings={settingsOf(page, editor.settings)} />
+      {:else if current === MORE}
+        <SettingsPage title={MORE} summary="Settings that have no place on another page." {editor} {...others} />
+      {:else}
+        <FilePage {openFile} {file} />
+      {/if}
+    </main>
+  {/key}
+</div>
+
+<style>
+  div {
+    display: grid;
+    grid-template-columns: var(--navigation) minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  main {
+    /* Text that is only for screen readers stays inside, so it can't make the window scroll */
+    position: relative;
+    overflow: auto;
+    padding: var(--space-8);
+  }
+
+  /* The same width as in Navigation.svelte */
+  @media (width < 48rem) {
+    div {
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    main {
+      padding: var(--space-6) var(--space-4);
+    }
+  }
+</style>
