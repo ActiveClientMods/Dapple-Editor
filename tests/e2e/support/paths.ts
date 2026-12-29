@@ -18,5 +18,8 @@ export const SETTINGS = resolve(OUTPUT, "settings");
 /** The settings file of the app under test. */
 export const SETTINGS_FILE = resolve(SETTINGS, "komorebi.json");
 
+/** Where the app under test keeps earlier versions of the settings file. */
+export const BACKUPS = resolve(process.env["LOCALAPPDATA"] ?? "", "io.github.activeclientmods.dapple.e2e/backups");
+
 /** The log file of the build for these tests. */
 export const LOG = resolve(process.env["LOCALAPPDATA"] ?? "", "io.github.activeclientmods.dapple.e2e/logs/dapple.log");

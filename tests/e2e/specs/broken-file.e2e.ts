@@ -23,7 +23,7 @@ describe("Given a settings file with a mistake", () => {
 
       await $("button=Read again").click();
 
-      await expect($("h1")).toHaveText("Monitors");
+      await expect($("h1")).toHaveText("Settings file");
       await expect($("[role=alert]")).not.toBeExisting();
     });
   });
