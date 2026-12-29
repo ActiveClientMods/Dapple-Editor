@@ -694,6 +694,7 @@ dependencies = [
  "document",
  "komorebi",
  "saving",
+ "schema",
  "serde",
  "tauri",
  "tauri-build",
@@ -1893,6 +1894,8 @@ dependencies = [
 name = "komorebi"
 version = "0.1.0"
 dependencies = [
+ "schema",
+ "serde_json",
  "thiserror 2.0.27",
 ]
 
@@ -2881,6 +2884,16 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.27",
  "windows 0.101.0",
+]
+
+[[package]]
+name = "schema"
+version = "0.1.0"
+dependencies = [
+ "document",
+ "serde",
+ "serde_json",
+ "ts-rs",
 ]
 
 [[package]]
@@ -4068,6 +4081,7 @@ version = "12.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "756050066659291d47a554a9f558125db17428b073c5ffce1daf5dcb0f7231d8"
 dependencies = [
+ "serde_json",
  "thiserror 2.0.27",
  "ts-rs-macros",
 ]
