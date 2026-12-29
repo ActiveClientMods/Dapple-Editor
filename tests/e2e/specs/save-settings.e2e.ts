@@ -35,6 +35,25 @@ describe("Given the settings that the app has opened", () => {
     });
   });
 
+  describe("When the save is taken back", () => {
+    it("Then the file has the same bytes as before", async () => {
+      await $("button=Bring the old version back").click();
+      await expect($("footer")).toHaveText(expect.stringContaining("Restored."));
+      expect(readFileSync(SETTINGS_FILE).equals(readFileSync(SAMPLE))).toBe(true);
+    });
+  });
+
+  describe("When the saved version is restored from the list", () => {
+    it("Then it is compared first, and then it is in the file", async () => {
+      await $("nav").$("button=Backups").click();
+      const newest = $("main li:first-child");
+      await newest.$("[aria-expanded]").click();
+      await expect(newest.$("[role=region]")).toHaveText(expect.stringContaining('"border_width": 7'));
+      await newest.$("button=Restore").click();
+      await browser.waitUntil(() => readFileSync(SETTINGS_FILE, "utf8").includes('"border_width": 7'));
+    });
+  });
+
   describe("When komorebi refuses a change", () => {
     it("Then its reason is shown, and the file is as before", async () => {
       const before = readFileSync(SETTINGS_FILE, "utf8");
