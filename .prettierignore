@@ -6,3 +6,4 @@ src-tauri/permissions/
 src/backend/generated/
 bun.lock
 *.md
+tests/fixtures/

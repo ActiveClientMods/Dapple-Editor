@@ -9,5 +9,14 @@ export const PROGRAM = resolve(ROOT, "target/debug/dapple.exe");
 /** Where the tests write files, screenshots and logs. Git ignores it. */
 export const OUTPUT = resolve(ROOT, "tests/out");
 
+/** The invented settings from which every test file starts. */
+export const SAMPLE = resolve(ROOT, "tests/fixtures/komorebi.json");
+
+/** The folder where the app under test finds its settings. */
+export const SETTINGS = resolve(OUTPUT, "settings");
+
+/** The settings file of the app under test. */
+export const SETTINGS_FILE = resolve(SETTINGS, "komorebi.json");
+
 /** The log file of the build for these tests. */
 export const LOG = resolve(process.env["LOCALAPPDATA"] ?? "", "io.github.activeclientmods.dapple.e2e/logs/dapple.log");
