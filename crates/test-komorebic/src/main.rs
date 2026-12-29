@@ -5,10 +5,17 @@ use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+/// An invented schema. The one of komorebi must not be part of this repository.
+const SCHEMA: &str = include_str!("../../../tests/fixtures/schema.json");
+
 /// Answers one command.
 fn main() -> ExitCode {
     match env::args().nth(1).as_deref() {
         Some("configuration") => configuration(),
+        Some("static-config-schema") => {
+            println!("{SCHEMA}");
+            ExitCode::SUCCESS
+        }
         _ => ExitCode::from(2),
     }
 }

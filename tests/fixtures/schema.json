@@ -1,0 +1,2069 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Invented settings",
+  "description": "Written for the tests of Dapple. The names are those of komorebi, the words are not.",
+  "type": "object",
+  "properties": {
+    "border": {
+      "description": "Draws a border around the focused window",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "default": true
+    },
+    "border_width": {
+      "description": "How wide the border is",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "int32",
+      "default": 8
+    },
+    "border_offset": {
+      "description": "How far the border is from the window",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "int32",
+      "default": -1
+    },
+    "border_colours": {
+      "description": "The colours of the border",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BorderColours"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "border_style": {
+      "description": "The corners of the border",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BorderStyle"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": "System"
+    },
+    "border_implementation": {
+      "description": "Who draws the border",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BorderImplementation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": "Komorebi"
+    },
+    "transparency": {
+      "description": "Makes windows without focus transparent",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "default": false
+    },
+    "transparency_alpha": {
+      "description": "How opaque they stay",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint8",
+      "default": 200,
+      "minimum": 0,
+      "maximum": 255
+    },
+    "transparency_ignore_rules": {
+      "description": "Programs that never become transparent",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Rule"
+      }
+    },
+    "animation": {
+      "description": "Movement instead of jumps",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Animations"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stackbar": {
+      "description": "The tabs above a stack",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Stackbar"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "theme": {
+      "description": "Colours that fit together",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Theme"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "default_container_padding": {
+      "description": "The space around each window",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "int32",
+      "default": 10
+    },
+    "default_workspace_padding": {
+      "description": "The space around all windows",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "int32",
+      "default": 10
+    },
+    "global_work_area_offset": {
+      "description": "Space that windows leave free on every monitor",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Edges"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "monitors": {
+      "description": "The monitors and their workspaces",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Monitor"
+      }
+    },
+    "layout_defaults": {
+      "description": "Options for a layout on every workspace",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/LayoutDefault"
+      }
+    },
+    "display_index_preferences": {
+      "description": "Which monitor gets which number",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^\\d+$": {
+          "type": "string"
+        }
+      }
+    },
+    "ignore_rules": {
+      "description": "Windows that are left alone",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Rule"
+      }
+    },
+    "manage_rules": {
+      "description": "Windows that are arranged although they look as if they shouldn't",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Rule"
+      }
+    },
+    "floating_applications": {
+      "description": "Windows that float",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Rule"
+      }
+    },
+    "mouse_follows_focus": {
+      "description": "Moves the pointer to the focused window",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "default": true
+    },
+    "cross_boundary_behaviour": {
+      "description": "Where a movement ends",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Reach"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": "Monitor"
+    },
+    "window_hiding_behaviour": {
+      "description": "How windows of other workspaces disappear",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Hiding"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": "Cloak"
+    },
+    "floating_window_aspect_ratio": {
+      "description": "The size of a window that starts to float",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Size"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "resize_delta": {
+      "description": "How far one step resizes",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "int32",
+      "default": 50
+    },
+    "app_specific_configuration_path": {
+      "description": "Files with rules for known programs",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Paths"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "object_name_change_title_ignore_list": {
+      "description": "Titles that never count",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "invisible_borders": {
+      "description": "Is worked out by itself now",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Edges"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "deprecated": true
+    }
+  },
+  "$defs": {
+    "Rule": {
+      "description": "A rule matches one condition, or all conditions of a list",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Condition"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Condition"
+          }
+        }
+      ]
+    },
+    "Condition": {
+      "description": "One thing that has to be true for a window",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/Property"
+        },
+        "id": {
+          "description": "The text to compare with",
+          "type": "string"
+        },
+        "matching_strategy": {
+          "description": "How the text is compared",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Comparison"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ]
+    },
+    "Property": {
+      "description": "What a condition looks at",
+      "oneOf": [
+        {
+          "description": "The name of the program",
+          "type": "string",
+          "const": "Exe"
+        },
+        {
+          "description": "The class of the window",
+          "type": "string",
+          "const": "Class"
+        },
+        {
+          "description": "The title of the window",
+          "type": "string",
+          "const": "Title"
+        },
+        {
+          "description": "The whole path of the program",
+          "type": "string",
+          "const": "Path"
+        }
+      ]
+    },
+    "Comparison": {
+      "description": "How two texts are compared",
+      "oneOf": [
+        {
+          "description": "As in old versions",
+          "type": "string",
+          "const": "Legacy"
+        },
+        {
+          "description": "Both are the same",
+          "type": "string",
+          "const": "Equals"
+        },
+        {
+          "description": "It starts with the text",
+          "type": "string",
+          "const": "StartsWith"
+        },
+        {
+          "description": "It ends with the text",
+          "type": "string",
+          "const": "EndsWith"
+        },
+        {
+          "description": "It has the text in it",
+          "type": "string",
+          "const": "Contains"
+        },
+        {
+          "description": "It matches a pattern",
+          "type": "string",
+          "const": "Regex"
+        },
+        {
+          "description": "Both are different",
+          "type": "string",
+          "const": "DoesNotEqual"
+        },
+        {
+          "description": "It starts with something else",
+          "type": "string",
+          "const": "DoesNotStartWith"
+        },
+        {
+          "description": "It ends with something else",
+          "type": "string",
+          "const": "DoesNotEndWith"
+        },
+        {
+          "description": "It doesn't have the text in it",
+          "type": "string",
+          "const": "DoesNotContain"
+        }
+      ]
+    },
+    "Colour": {
+      "description": "A colour",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Rgb"
+        },
+        {
+          "$ref": "#/$defs/Hex"
+        }
+      ]
+    },
+    "Rgb": {
+      "description": "A colour as three numbers",
+      "type": "object",
+      "properties": {
+        "b": {
+          "description": "Blue",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "g": {
+          "description": "Green",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "r": {
+          "description": "Red",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "r",
+        "g",
+        "b"
+      ]
+    },
+    "Hex": {
+      "description": "A colour in the way the web writes it",
+      "type": "string",
+      "format": "color-hex"
+    },
+    "Edges": {
+      "description": "Four distances in pixels",
+      "type": "object",
+      "properties": {
+        "left": {
+          "description": "Moves the left edge",
+          "type": "integer",
+          "format": "int32"
+        },
+        "top": {
+          "description": "Moves the upper edge",
+          "type": "integer",
+          "format": "int32"
+        },
+        "right": {
+          "description": "Taken from the width",
+          "type": "integer",
+          "format": "int32"
+        },
+        "bottom": {
+          "description": "Taken from the height",
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "required": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+      ]
+    },
+    "PathBuf": {
+      "description": "A path on this computer",
+      "type": "string"
+    },
+    "BorderColours": {
+      "description": "One colour for each state of a window",
+      "type": "object",
+      "properties": {
+        "single": {
+          "description": "A focused window that is alone in its place",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stack": {
+          "description": "A focused window in a stack",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "monocle": {
+          "description": "A window that fills the workspace",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "floating": {
+          "description": "A focused window that floats",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unfocused": {
+          "description": "A window without focus",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unfocused_locked": {
+          "description": "A locked place without focus",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "BorderStyle": {
+      "description": "The corners of a border",
+      "oneOf": [
+        {
+          "description": "As Windows draws them",
+          "type": "string",
+          "const": "System"
+        },
+        {
+          "description": "Always round",
+          "type": "string",
+          "const": "Rounded"
+        },
+        {
+          "description": "Always square",
+          "type": "string",
+          "const": "Square"
+        }
+      ]
+    },
+    "BorderImplementation": {
+      "description": "Who draws the border",
+      "oneOf": [
+        {
+          "description": "An own window around each window",
+          "type": "string",
+          "const": "Komorebi"
+        },
+        {
+          "description": "The thin line of Windows",
+          "type": "string",
+          "const": "Windows"
+        }
+      ]
+    },
+    "Curve": {
+      "description": "How fast an animation runs at each moment",
+      "oneOf": [
+        {
+          "description": "Always the same speed",
+          "type": "string",
+          "const": "Linear"
+        },
+        {
+          "description": "Starts a little slower",
+          "type": "string",
+          "const": "EaseInSine"
+        },
+        {
+          "description": "Ends a little slower",
+          "type": "string",
+          "const": "EaseOutSine"
+        },
+        {
+          "description": "Starts and ends a little slower",
+          "type": "string",
+          "const": "EaseInOutSine"
+        },
+        {
+          "description": "Ends slower",
+          "type": "string",
+          "const": "EaseOutCubic"
+        },
+        {
+          "description": "Starts and ends slower",
+          "type": "string",
+          "const": "EaseInOutCubic"
+        },
+        {
+          "description": "Goes a little too far and comes back",
+          "type": "string",
+          "const": "EaseOutBack"
+        },
+        {
+          "description": "An own curve with four numbers",
+          "type": "object",
+          "properties": {
+            "CubicBezier": {
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "format": "double"
+                },
+                {
+                  "type": "number",
+                  "format": "double"
+                },
+                {
+                  "type": "number",
+                  "format": "double"
+                },
+                {
+                  "type": "number",
+                  "format": "double"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "CubicBezier"
+          ]
+        }
+      ]
+    },
+    "PerSwitch": {
+      "anyOf": [
+        {
+          "description": "One value for each kind of animation",
+          "type": "object",
+          "properties": {
+            "movement": {
+              "type": "boolean"
+            },
+            "transparency": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "PerNumber": {
+      "anyOf": [
+        {
+          "description": "One value for each kind of animation",
+          "type": "object",
+          "properties": {
+            "movement": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "transparency": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      ]
+    },
+    "PerCurve": {
+      "anyOf": [
+        {
+          "description": "One value for each kind of animation",
+          "type": "object",
+          "properties": {
+            "movement": {
+              "$ref": "#/$defs/Curve"
+            },
+            "transparency": {
+              "$ref": "#/$defs/Curve"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "$ref": "#/$defs/Curve"
+        }
+      ]
+    },
+    "Animations": {
+      "description": "Movement instead of jumps",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "description": "Whether windows are animated",
+          "$ref": "#/$defs/PerSwitch",
+          "default": false
+        },
+        "duration": {
+          "description": "How long an animation takes, in milliseconds",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PerNumber"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 250
+        },
+        "style": {
+          "description": "The curve of an animation",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PerCurve"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Linear"
+        },
+        "fps": {
+          "description": "Pictures in a second",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "default": 60,
+          "minimum": 0
+        }
+      },
+      "required": [
+        "enabled"
+      ]
+    },
+    "Stackbar": {
+      "description": "The tabs above a stack",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "description": "When the tabs are visible",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StackbarMode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Never"
+        },
+        "label": {
+          "description": "What a tab says",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StackbarLabel"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "height": {
+          "description": "The height of the bar",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32"
+        },
+        "tabs": {
+          "description": "How a tab looks",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tabs"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "StackbarMode": {
+      "description": "When the tabs are visible",
+      "oneOf": [
+        {
+          "description": "Above every place",
+          "type": "string",
+          "const": "Always"
+        },
+        {
+          "description": "Not at all",
+          "type": "string",
+          "const": "Never"
+        },
+        {
+          "description": "Only above a stack",
+          "type": "string",
+          "const": "OnStack"
+        }
+      ]
+    },
+    "StackbarLabel": {
+      "description": "What a tab says",
+      "oneOf": [
+        {
+          "description": "The name of the program",
+          "type": "string",
+          "const": "Process"
+        },
+        {
+          "description": "The title of the window",
+          "type": "string",
+          "const": "Title"
+        }
+      ]
+    },
+    "Tabs": {
+      "description": "How a tab looks",
+      "type": "object",
+      "properties": {
+        "width": {
+          "description": "The width of a tab",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32"
+        },
+        "focused_text": {
+          "description": "The text of the focused tab",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unfocused_text": {
+          "description": "The text of the other tabs",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "background": {
+          "description": "Behind the text",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "font_family": {
+          "description": "The font of the text",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "font_size": {
+          "description": "The size of the text",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32"
+        }
+      }
+    },
+    "Catppuccin": {
+      "description": "One of its four palettes",
+      "oneOf": [
+        {
+          "description": "The light one",
+          "type": "string",
+          "const": "Latte"
+        },
+        {
+          "description": "A soft dark one",
+          "type": "string",
+          "const": "Frappe"
+        },
+        {
+          "description": "A darker one",
+          "type": "string",
+          "const": "Macchiato"
+        },
+        {
+          "description": "The darkest one",
+          "type": "string",
+          "const": "Mocha"
+        }
+      ]
+    },
+    "CatppuccinValue": {
+      "description": "A colour of the palette",
+      "oneOf": [
+        {
+          "description": "The colour Rosewater",
+          "type": "string",
+          "const": "Rosewater"
+        },
+        {
+          "description": "The colour Mauve",
+          "type": "string",
+          "const": "Mauve"
+        },
+        {
+          "description": "The colour Red",
+          "type": "string",
+          "const": "Red"
+        },
+        {
+          "description": "The colour Yellow",
+          "type": "string",
+          "const": "Yellow"
+        },
+        {
+          "description": "The colour Green",
+          "type": "string",
+          "const": "Green"
+        },
+        {
+          "description": "The colour Teal",
+          "type": "string",
+          "const": "Teal"
+        },
+        {
+          "description": "The colour Blue",
+          "type": "string",
+          "const": "Blue"
+        },
+        {
+          "description": "The colour Lavender",
+          "type": "string",
+          "const": "Lavender"
+        },
+        {
+          "description": "The colour Text",
+          "type": "string",
+          "const": "Text"
+        },
+        {
+          "description": "The colour Base",
+          "type": "string",
+          "const": "Base"
+        },
+        {
+          "description": "The colour Crust",
+          "type": "string",
+          "const": "Crust"
+        }
+      ]
+    },
+    "Base16": {
+      "description": "The name of a palette",
+      "oneOf": [
+        {
+          "description": "An invented palette",
+          "type": "string",
+          "const": "Quiet"
+        },
+        {
+          "description": "Another invented palette",
+          "type": "string",
+          "const": "Loud"
+        }
+      ]
+    },
+    "Base16Value": {
+      "description": "A colour of the palette",
+      "oneOf": [
+        {
+          "description": "The colour Base00",
+          "type": "string",
+          "const": "Base00"
+        },
+        {
+          "description": "The colour Base01",
+          "type": "string",
+          "const": "Base01"
+        },
+        {
+          "description": "The colour Base05",
+          "type": "string",
+          "const": "Base05"
+        },
+        {
+          "description": "The colour Base08",
+          "type": "string",
+          "const": "Base08"
+        },
+        {
+          "description": "The colour Base09",
+          "type": "string",
+          "const": "Base09"
+        },
+        {
+          "description": "The colour Base0B",
+          "type": "string",
+          "const": "Base0B"
+        },
+        {
+          "description": "The colour Base0D",
+          "type": "string",
+          "const": "Base0D"
+        },
+        {
+          "description": "The colour Base0F",
+          "type": "string",
+          "const": "Base0F"
+        }
+      ]
+    },
+    "OwnPalette": {
+      "description": "Colours by name",
+      "type": "object",
+      "properties": {
+        "base_00": {
+          "description": "The darkest one",
+          "$ref": "#/$defs/Colour"
+        },
+        "base_05": {
+          "description": "For text",
+          "$ref": "#/$defs/Colour"
+        }
+      },
+      "required": [
+        "base_00",
+        "base_05"
+      ]
+    },
+    "ThemeCatppuccin": {
+      "description": "Colours from one palette",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Which palette it is",
+          "$ref": "#/$defs/Catppuccin"
+        },
+        "single_border": {
+          "description": "The border of a focused window",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatppuccinValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Blue"
+        },
+        "stack_border": {
+          "description": "The border of a stack",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatppuccinValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Green"
+        },
+        "monocle_border": {
+          "description": "The border of a window that fills the workspace",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatppuccinValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Red"
+        },
+        "floating_border": {
+          "description": "The border of a floating window",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatppuccinValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Yellow"
+        },
+        "unfocused_border": {
+          "description": "The border without focus",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatppuccinValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base"
+        },
+        "stackbar_focused_text": {
+          "description": "The text of the focused tab",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatppuccinValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Green"
+        },
+        "stackbar_unfocused_text": {
+          "description": "The text of the other tabs",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatppuccinValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Text"
+        },
+        "stackbar_background": {
+          "description": "Behind the tabs",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatppuccinValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "ThemeBase16": {
+      "description": "Colours from one palette",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Which palette it is",
+          "$ref": "#/$defs/Base16"
+        },
+        "single_border": {
+          "description": "The border of a focused window",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base0D"
+        },
+        "stack_border": {
+          "description": "The border of a stack",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base0B"
+        },
+        "monocle_border": {
+          "description": "The border of a window that fills the workspace",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base0F"
+        },
+        "floating_border": {
+          "description": "The border of a floating window",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base09"
+        },
+        "unfocused_border": {
+          "description": "The border without focus",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base01"
+        },
+        "stackbar_focused_text": {
+          "description": "The text of the focused tab",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base0B"
+        },
+        "stackbar_unfocused_text": {
+          "description": "The text of the other tabs",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base05"
+        },
+        "stackbar_background": {
+          "description": "Behind the tabs",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base01"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "ThemeCustom": {
+      "description": "Colours from one palette",
+      "type": "object",
+      "properties": {
+        "colours": {
+          "description": "The own palette",
+          "$ref": "#/$defs/OwnPalette"
+        },
+        "single_border": {
+          "description": "The border of a focused window",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base0D"
+        },
+        "stack_border": {
+          "description": "The border of a stack",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base0B"
+        },
+        "monocle_border": {
+          "description": "The border of a window that fills the workspace",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base0F"
+        },
+        "floating_border": {
+          "description": "The border of a floating window",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base09"
+        },
+        "unfocused_border": {
+          "description": "The border without focus",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base01"
+        },
+        "stackbar_focused_text": {
+          "description": "The text of the focused tab",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base0B"
+        },
+        "stackbar_unfocused_text": {
+          "description": "The text of the other tabs",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base05"
+        },
+        "stackbar_background": {
+          "description": "Behind the tabs",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base16Value"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Base01"
+        }
+      },
+      "required": [
+        "colours"
+      ]
+    },
+    "Theme": {
+      "description": "Colours for borders and tabs that fit together",
+      "oneOf": [
+        {
+          "title": "Catppuccin",
+          "description": "A theme from Catppuccin",
+          "type": "object",
+          "properties": {
+            "palette": {
+              "type": "string",
+              "const": "Catppuccin"
+            }
+          },
+          "$ref": "#/$defs/ThemeCatppuccin",
+          "required": [
+            "palette"
+          ]
+        },
+        {
+          "title": "Base16",
+          "description": "A theme from Base16",
+          "type": "object",
+          "properties": {
+            "palette": {
+              "type": "string",
+              "const": "Base16"
+            }
+          },
+          "$ref": "#/$defs/ThemeBase16",
+          "required": [
+            "palette"
+          ]
+        },
+        {
+          "title": "Custom",
+          "description": "A theme of your own",
+          "type": "object",
+          "properties": {
+            "palette": {
+              "type": "string",
+              "const": "Custom"
+            }
+          },
+          "$ref": "#/$defs/ThemeCustom",
+          "required": [
+            "palette"
+          ]
+        }
+      ]
+    },
+    "DefaultLayout": {
+      "description": "How windows share a workspace",
+      "oneOf": [
+        {
+          "description": "Every window halves what is left",
+          "type": "string",
+          "const": "BSP"
+        },
+        {
+          "description": "Side by side",
+          "type": "string",
+          "const": "Columns"
+        },
+        {
+          "description": "Below each other",
+          "type": "string",
+          "const": "Rows"
+        },
+        {
+          "description": "One on the left, a stack on the right",
+          "type": "string",
+          "const": "VerticalStack"
+        },
+        {
+          "description": "One on top, a row below",
+          "type": "string",
+          "const": "HorizontalStack"
+        },
+        {
+          "description": "One in the middle, one on the left, a stack on the right",
+          "type": "string",
+          "const": "UltrawideVerticalStack"
+        },
+        {
+          "description": "In columns and rows",
+          "type": "string",
+          "const": "Grid"
+        },
+        {
+          "description": "One on the right, a stack on the left",
+          "type": "string",
+          "const": "RightMainVerticalStack"
+        },
+        {
+          "description": "Columns that go on beside the monitor",
+          "type": "string",
+          "const": "Scrolling"
+        },
+        {
+          "description": "An invented layout that Dapple can't draw",
+          "type": "string",
+          "const": "Spiral"
+        }
+      ]
+    },
+    "Axis": {
+      "description": "What is mirrored",
+      "oneOf": [
+        {
+          "description": "Left and right",
+          "type": "string",
+          "const": "Horizontal"
+        },
+        {
+          "description": "Top and bottom",
+          "type": "string",
+          "const": "Vertical"
+        },
+        {
+          "description": "Both",
+          "type": "string",
+          "const": "HorizontalAndVertical"
+        }
+      ]
+    },
+    "LayoutOptions": {
+      "description": "What a layout can be adjusted with",
+      "type": "object",
+      "properties": {
+        "column_ratios": {
+          "description": "The share of each column, from 0.1 to 0.9",
+          "type": [
+            "array",
+            "null"
+          ],
+          "default": null,
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "float"
+          },
+          "maxItems": 5,
+          "minItems": 5
+        },
+        "row_ratios": {
+          "description": "The share of each row, from 0.1 to 0.9",
+          "type": [
+            "array",
+            "null"
+          ],
+          "default": null,
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "float"
+          },
+          "maxItems": 5,
+          "minItems": 5
+        },
+        "grid": {
+          "description": "Only for Grid",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GridOptions"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scrolling": {
+          "description": "Only for Scrolling",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScrollingOptions"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "GridOptions": {
+      "description": "Only for Grid",
+      "type": "object",
+      "properties": {
+        "rows": {
+          "description": "The most rows in a column",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "rows"
+      ]
+    },
+    "ScrollingOptions": {
+      "description": "Only for Scrolling",
+      "type": "object",
+      "properties": {
+        "columns": {
+          "description": "How many columns are visible",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "center_focused_column": {
+          "description": "Whether the focused column stays in the middle",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "columns"
+      ]
+    },
+    "LayoutDefault": {
+      "description": "Options for every workspace with this layout",
+      "type": "object",
+      "properties": {
+        "layout_options": {
+          "description": "The options",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayoutOptions"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "layout_options_rules": {
+          "description": "Other options from a number of windows on",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "patternProperties": {
+            "^\\d+$": {
+              "$ref": "#/$defs/LayoutOptions"
+            }
+          }
+        }
+      }
+    },
+    "Workspace": {
+      "description": "One workspace of a monitor",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The name of the workspace",
+          "type": "string"
+        },
+        "layout": {
+          "description": "How windows share the workspace",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DefaultLayout"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "BSP"
+        },
+        "layout_flip": {
+          "description": "What is mirrored",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Axis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "layout_options": {
+          "description": "How the layout is adjusted",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayoutOptions"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "layout_rules": {
+          "description": "Another layout from a number of windows on",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "patternProperties": {
+            "^\\d+$": {
+              "$ref": "#/$defs/DefaultLayout"
+            }
+          }
+        },
+        "layout_options_rules": {
+          "description": "Other options from a number of windows on",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "patternProperties": {
+            "^\\d+$": {
+              "$ref": "#/$defs/LayoutOptions"
+            }
+          }
+        },
+        "container_padding": {
+          "description": "The space around each window",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32"
+        },
+        "workspace_padding": {
+          "description": "The space around all windows",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32"
+        },
+        "work_area_offset": {
+          "description": "Space that windows leave free",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Edges"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "work_area_offset_rules": {
+          "description": "Other free space from a number of windows on",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "patternProperties": {
+            "^\\d+$": {
+              "$ref": "#/$defs/Edges"
+            }
+          }
+        },
+        "apply_window_based_work_area_offset": {
+          "description": "Whether the free space by number of windows counts here",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
+        "initial_workspace_rules": {
+          "description": "Programs that open here for the first time",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Rule"
+          }
+        },
+        "workspace_rules": {
+          "description": "Programs that always open here",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Rule"
+          }
+        },
+        "tile": {
+          "description": "Whether windows are arranged at all",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
+        "custom_layout": {
+          "description": "A file with an own layout",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PathBuf"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "deprecated": true
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "Wallpaper": {
+      "description": "A picture for the background",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "The picture",
+          "$ref": "#/$defs/PathBuf"
+        },
+        "generate_theme": {
+          "description": "Whether the theme takes its colours from it",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
+        "theme_options": {
+          "description": "How the theme is made",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "is_dark": {
+                  "description": "Whether it is dark",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Dark"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    "Monitor": {
+      "description": "One monitor and its workspaces",
+      "type": "object",
+      "properties": {
+        "workspaces": {
+          "description": "The workspaces from left to right",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Workspace"
+          }
+        },
+        "container_padding": {
+          "description": "The space around each window",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32"
+        },
+        "workspace_padding": {
+          "description": "The space around all windows",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32"
+        },
+        "work_area_offset": {
+          "description": "Space that windows leave free",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Edges"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "window_based_work_area_offset": {
+          "description": "Free space while there are few windows",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Edges"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "window_based_work_area_offset_limit": {
+          "description": "Up to how many windows that is",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int",
+          "default": 1
+        },
+        "wallpaper": {
+          "description": "The background",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Wallpaper"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "workspaces"
+      ]
+    },
+    "Hiding": {
+      "description": "How windows of other workspaces disappear",
+      "oneOf": [
+        {
+          "description": "They are hidden",
+          "type": "string",
+          "const": "Hide",
+          "deprecated": true
+        },
+        {
+          "description": "They are minimized",
+          "type": "string",
+          "const": "Minimize"
+        },
+        {
+          "description": "Windows cloaks them",
+          "type": "string",
+          "const": "Cloak"
+        }
+      ]
+    },
+    "Size": {
+      "description": "How wide a window is compared with its height",
+      "anyOf": [
+        {
+          "title": "Named",
+          "$ref": "#/$defs/NamedSize"
+        },
+        {
+          "title": "Own",
+          "description": "Width and height",
+          "type": "array",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "format": "int32"
+            },
+            {
+              "type": "integer",
+              "format": "int32"
+            }
+          ]
+        }
+      ]
+    },
+    "NamedSize": {
+      "description": "A usual size",
+      "oneOf": [
+        {
+          "description": "21 to 9",
+          "type": "string",
+          "const": "Ultrawide"
+        },
+        {
+          "description": "16 to 9",
+          "type": "string",
+          "const": "Widescreen"
+        },
+        {
+          "description": "4 to 3",
+          "type": "string",
+          "const": "Standard"
+        }
+      ]
+    },
+    "Paths": {
+      "description": "One path or several",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PathBuf"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathBuf"
+          }
+        }
+      ]
+    },
+    "Reach": {
+      "description": "Where a movement ends",
+      "oneOf": [
+        {
+          "description": "It goes on at the next monitor",
+          "type": "string",
+          "const": "Monitor"
+        },
+        {
+          "description": "It goes on at the next workspace",
+          "type": "string",
+          "const": "Workspace"
+        }
+      ]
+    }
+  }
+}

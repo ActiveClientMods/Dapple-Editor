@@ -89,8 +89,11 @@ mod tests {
     use std::fs;
     use std::sync::Arc;
 
-    use komorebi::{CommandRunner, FindError, Finished, Komorebi, Komorebic, RunError};
+    use komorebi::{
+        CommandRunner, DescribeError, FindError, Finished, Komorebi, Komorebic, RunError,
+    };
     use saving::WindowsFiles;
+    use schema::Setting;
     use tempfile::tempdir;
 
     use super::*;
@@ -101,6 +104,10 @@ mod tests {
     impl SettingsProgram for Finds {
         fn find(&self) -> Result<Option<PathBuf>, FindError> {
             Ok(self.0.clone())
+        }
+
+        fn describe(&self) -> Result<Vec<Setting>, DescribeError> {
+            Ok(Vec::new())
         }
     }
 

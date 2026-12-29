@@ -8,6 +8,8 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+schema = { path = "../schema" }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
 thiserror = "2.0.27"
 
 [lints]

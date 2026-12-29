@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use serde_json::Value;
+
 use crate::command_runner::{CommandRunner, RunError};
 
 /// How long a command may take. The slowest ones usually need less than a second.
@@ -38,6 +40,17 @@ impl Komorebic {
         let answer = self.ask("configuration", &["configuration"])?;
         let path = answer.trim();
         Ok((!path.is_empty()).then(|| path.into()))
+    }
+
+    /// The JSON schema of the settings file, as the installed version of komorebi reads it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when `komorebic` doesn't answer, or when its answer isn't JSON.
+    pub fn static_config_schema(&self) -> Result<Value, KomorebicError> {
+        let command = "static-config-schema";
+        let answer = self.ask(command, &[command])?;
+        serde_json::from_str(&answer).map_err(|_| KomorebicError::Unreadable { command })
     }
 
     /// Runs a command and returns what it prints.
