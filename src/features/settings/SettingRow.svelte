@@ -1,5 +1,6 @@
 <!-- One setting: its name and explanation, its field, and what komorebi uses without it. -->
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import type { Setting } from "../../backend/generated/Setting";
   import ChangeMark from "../../components/ChangeMark.svelte";
   import Fold from "../../components/Fold.svelte";
@@ -19,12 +20,14 @@
     path: SettingsPath;
     /** The setting. */
     setting: Setting;
+    /** A field instead of the usual one. It gets the id of the element with the name. */
+    own?: Snippet<[string]> | undefined;
   }
 
   /** Kinds whose field needs the whole width and can be closed. */
   const WIDE = ["list", "map", "group", "variants"];
 
-  const { editor, path, setting }: Props = $props();
+  const { editor, path, setting, own }: Props = $props();
   const id = $props.id();
   const target = getTarget();
   const isWide = $derived(WIDE.includes(setting.kind.kind));
@@ -62,12 +65,18 @@
 {/snippet}
 
 {#snippet about()}
-  {#if setting.description}<Explanation text={setting.description} />{/if}
+  {#if setting.description && setting.description !== toWords(setting.name)}<Explanation
+      text={setting.description}
+    />{/if}
   {#if setting.isOutdated}<Notice kind="warning" text="komorebi calls this setting outdated." />{/if}
 {/snippet}
 
 {#snippet field()}
-  <Field {editor} {path} kind={setting.kind} fallback={setting.default} labelledby={id} />
+  {#if own}
+    {@render own(id)}
+  {:else}
+    <Field {editor} {path} kind={setting.kind} fallback={setting.default} labelledby={id} />
+  {/if}
 {/snippet}
 
 {#if isWide}

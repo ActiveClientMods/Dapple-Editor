@@ -34,7 +34,7 @@ export class Editor {
    *
    * @returns The settings. There are none while the file can't be edited.
    */
-  get #current(): JsonValue {
+  get whole(): JsonValue {
     const content = this.#openFile.file?.content;
     return content?.kind === "editable" ? content.current : {};
   }
@@ -56,7 +56,7 @@ export class Editor {
    * @returns The value, or nothing if the file doesn't have it.
    */
   valueAt(path: SettingsPath): JsonValue | undefined {
-    return valueAt(this.#current, path);
+    return valueAt(this.whole, path);
   }
 
   /**
@@ -66,7 +66,7 @@ export class Editor {
    * @returns Whether saving would change it.
    */
   isChanged(path: SettingsPath): boolean {
-    return !isSame(valueAt(this.#current, path), valueAt(this.#saved, path));
+    return !isSame(valueAt(this.whole, path), valueAt(this.#saved, path));
   }
 
   /**
@@ -76,7 +76,7 @@ export class Editor {
    * @param value - The value.
    */
   set(path: SettingsPath, value: JsonValue): void {
-    this.#edit(() => completeEdit(this.#kind, this.#current, path, value));
+    this.#edit(() => completeEdit(this.#kind, this.whole, path, value));
   }
 
   /**
@@ -87,8 +87,8 @@ export class Editor {
    */
   add(path: SettingsPath, value: JsonValue): void {
     this.#edit(() => {
-      const list = valueAt(this.#current, path);
-      if (!Array.isArray(list)) return completeEdit(this.#kind, this.#current, path, [value]);
+      const list = valueAt(this.whole, path);
+      if (!Array.isArray(list)) return completeEdit(this.#kind, this.whole, path, [value]);
       return { kind: "insert", path: [...path, list.length], value };
     });
   }
