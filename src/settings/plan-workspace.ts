@@ -6,7 +6,7 @@
 import type { JsonValue } from "../backend/generated/serde_json/JsonValue";
 import type { Setting } from "../backend/generated/Setting";
 import { arrange, isKnownLayout } from "../layouts/arrange";
-import type { Flip } from "../layouts/flip";
+import { toFlip } from "../layouts/flip";
 import { type LayoutOptions, PLAIN_OPTIONS } from "../layouts/layout";
 import { inset, type Rectangle } from "../layouts/rectangle";
 import { isObject, type JsonObject, valueAt } from "./values";
@@ -69,9 +69,6 @@ const FIRST_LAYOUT = "BSP";
 
 /** Up to how many windows the work area offset by number of windows is used if the file doesn't say it. */
 const FIRST_LIMIT = 1;
-
-/** The ways to mirror a layout. */
-const FLIPS: readonly unknown[] = ["Horizontal", "Vertical", "HorizontalAndVertical"] satisfies Flip[];
 
 /**
  * Reads a number.
@@ -183,7 +180,6 @@ export function planWorkspace({ whole, known, monitor, workspace, workArea, coun
       ? 0
       : (toNumber(everywhere("border_width")) ?? 0) + (toNumber(everywhere("border_offset")) ?? 0);
 
-  const flip = valueAt(settings, ["layout_flip"]);
   const windows = arrange(
     layout,
     {
@@ -192,7 +188,7 @@ export function planWorkspace({ whole, known, monitor, workspace, workArea, coun
       focused: count - 1,
       options: toOptions(optionsFor(settings, valueAt(whole, ["layout_defaults", layout]), count)),
     },
-    FLIPS.includes(flip) ? (flip as Flip) : undefined,
+    toFlip(settings["layout_flip"]),
   );
   return {
     kind: "drawn",

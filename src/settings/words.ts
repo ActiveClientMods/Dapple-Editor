@@ -45,6 +45,28 @@ export function toText(value: JsonValue): string {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
+/**
+ * Tells whether the names in a group are numbers of windows, from which on a value counts.
+ *
+ * @param group - The name of the group in the settings file.
+ * @returns Whether they are. They could also be positions of monitors.
+ */
+export function countsWindows(group: string): boolean {
+  return group.endsWith("_rules");
+}
+
+/**
+ * Names an entry of a group whose names are numbers.
+ *
+ * @param group - The name of the group in the settings file.
+ * @param number - The name of the entry.
+ * @returns What it means, such as "From 3 windows on". Without a known meaning, it is just the number.
+ */
+export function nameEntry(group: string, number: string): string {
+  if (!countsWindows(group)) return number;
+  return number === "1" ? "From 1 window on" : `From ${number} windows on`;
+}
+
 /** A piece of an explanation. */
 export interface Piece {
   /** The text. */

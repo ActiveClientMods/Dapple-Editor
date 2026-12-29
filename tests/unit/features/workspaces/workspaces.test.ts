@@ -6,7 +6,7 @@ import type { JsonValue } from "../../../../src/backend/generated/serde_json/Jso
 import { Editor } from "../../../../src/state/editor.svelte";
 import { OpenFile } from "../../../../src/state/open-file.svelte";
 import { FakeBackend } from "../../support/fake-backend";
-import { describeSetting, LAYOUT } from "../../support/settings";
+import { describeSetting, LAYOUT, SHARE, WHOLE } from "../../support/settings";
 
 /** What a workspace can have. */
 const WORKSPACE: Extract<Kind, { kind: "group" }> = {
@@ -14,6 +14,15 @@ const WORKSPACE: Extract<Kind, { kind: "group" }> = {
   refusesOthers: false,
   settings: [
     describeSetting("layout", LAYOUT, { default: "BSP" }),
+    describeSetting("layout_flip", { kind: "text" }),
+    describeSetting("layout_options", {
+      kind: "group",
+      refusesOthers: false,
+      settings: [
+        describeSetting("column_ratios", { kind: "list", item: SHARE, fewest: null, most: 5 }),
+        describeSetting("scrolling", WHOLE),
+      ],
+    }),
     describeSetting("name", { kind: "text" }, { isRequired: true }),
   ],
 };
@@ -96,6 +105,46 @@ describe("Given two workspaces", () => {
       expect(screen.queryByRole("button", { name: "read" })).toBeNull();
     });
     expect(screen.getByRole("button", { name: /write/ }).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("Given a workspace with columns that share the space", () => {
+  // What is around the workspace in the file
+  const file = (workspace: JsonValue) => [{ workspaces: [workspace] }];
+
+  test("When it is mirrored and back again, Then nothing is left in the file", async () => {
+    const backend = await show([{ name: "a" }]);
+    await fireEvent.click(screen.getByRole("radio", { name: "Left and right" }));
+    await waitFor(() => {
+      expect(backend.current["monitors"]).toEqual(file({ name: "a", layout_flip: "Horizontal" }));
+    });
+    await fireEvent.click(screen.getByRole("radio", { name: "Not mirrored" }));
+    await waitFor(() => {
+      expect(backend.current["monitors"]).toEqual(file({ name: "a" }));
+    });
+  });
+
+  test("When the options are opened, Then only those that count for the layout are there", async () => {
+    await show([{ name: "a", layout_options: { column_ratios: [0.3] } }]);
+    await fireEvent.click(screen.getByRole("button", { name: /^Layout options/ }));
+    expect(screen.getByRole("button", { name: /^Column ratios/ })).toBeTruthy();
+    expect(screen.queryByText("scrolling")).toBeNull();
+  });
+
+  test("When the slider of a share is let go, Then the file has the new share", async () => {
+    const backend = await show([{ name: "a", layout_options: { column_ratios: [0.3] } }]);
+    await fireEvent.click(screen.getByRole("button", { name: /^Layout options/ }));
+    await fireEvent.click(screen.getByRole("button", { name: /^Column ratios/ }));
+    const slider = screen.getByRole<HTMLInputElement>("slider", { name: /Column ratios/ });
+
+    await fireEvent.input(slider, { target: { value: "0.7" } });
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: /Column ratios/ }).value).toBe("0.7");
+    expect(backend.current["monitors"]).toEqual(file({ name: "a", layout_options: { column_ratios: [0.3] } }));
+
+    await fireEvent.change(slider);
+    await waitFor(() => {
+      expect(backend.current["monitors"]).toEqual(file({ name: "a", layout_options: { column_ratios: [0.7] } }));
+    });
   });
 });
 

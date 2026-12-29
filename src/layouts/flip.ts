@@ -3,6 +3,19 @@ import type { Rectangle } from "./rectangle";
 /** How a finished layout is mirrored, in the words of the settings file. */
 export type Flip = "Horizontal" | "Vertical" | "HorizontalAndVertical";
 
+/** All ways to mirror a layout. */
+export const FLIPS: readonly Flip[] = ["Horizontal", "Vertical", "HorizontalAndVertical"];
+
+/**
+ * Reads the way to mirror a layout.
+ *
+ * @param value - A value from the settings file.
+ * @returns The way, or nothing if it is something else.
+ */
+export function toFlip(value: unknown): Flip | undefined {
+  return FLIPS.find((flip) => flip === value);
+}
+
 /**
  * Mirrors windows inside their area.
  *
