@@ -7,10 +7,12 @@
 mod command_runner;
 mod corrections;
 mod komorebic;
+mod restart;
+mod rules;
 mod settings_program;
 mod system_commands;
 
 pub use command_runner::{CommandRunner, Finished, RunError};
 pub use komorebic::{Komorebic, KomorebicError};
-pub use settings_program::{DescribeError, FindError, Komorebi, SettingsProgram};
+pub use settings_program::{CheckError, DescribeError, FindError, Komorebi, SettingsProgram};
 pub use system_commands::SystemCommands;

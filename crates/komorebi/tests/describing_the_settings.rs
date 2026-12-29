@@ -18,11 +18,12 @@ const SCHEMA: &str = include_str!("../../../tests/fixtures/schema.json");
 struct Prints(&'static str);
 
 impl CommandRunner for Prints {
-    fn run(&self, _: &OsStr, arguments: &[&str], _: Duration) -> Result<Finished, RunError> {
+    fn run(&self, _: &OsStr, arguments: &[&OsStr], _: Duration) -> Result<Finished, RunError> {
         assert_eq!(arguments, ["static-config-schema"]);
         Ok(Finished {
             is_success: true,
             output: self.0.into(),
+            errors: Vec::new(),
         })
     }
 }

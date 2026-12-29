@@ -1,13 +1,13 @@
 //! The command line of komorebi.
 
-use std::ffi::OsString;
-use std::path::PathBuf;
+use std::ffi::{OsStr, OsString};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::Value;
 
-use crate::command_runner::{CommandRunner, RunError};
+use crate::command_runner::{CommandRunner, Finished, RunError};
 
 /// How long a command may take. The slowest ones usually need less than a second.
 const LIMIT: Duration = Duration::from_secs(5);
@@ -37,7 +37,7 @@ impl Komorebic {
     ///
     /// Fails when `komorebic` doesn't answer, for example as `KOMOREBI_CONFIG_HOME` is wrong.
     pub fn configuration(&self) -> Result<Option<PathBuf>, KomorebicError> {
-        let answer = self.ask("configuration", &["configuration"])?;
+        let answer = self.ask("configuration")?;
         let path = answer.trim();
         Ok((!path.is_empty()).then(|| path.into()))
     }
@@ -49,25 +49,60 @@ impl Komorebic {
     /// Fails when `komorebic` doesn't answer, or when its answer isn't JSON.
     pub fn static_config_schema(&self) -> Result<Value, KomorebicError> {
         let command = "static-config-schema";
-        let answer = self.ask(command, &[command])?;
+        let answer = self.ask(command)?;
         serde_json::from_str(&answer).map_err(|_| KomorebicError::Unreadable { command })
     }
 
-    /// Runs a command and returns what it prints.
-    fn ask(&self, command: &'static str, arguments: &[&str]) -> Result<String, KomorebicError> {
-        let finished =
-            self.runner
-                .run(&self.program, arguments, LIMIT)
-                .map_err(|error| match error {
-                    RunError::NotFound => KomorebicError::Missing,
-                    RunError::TooSlow => KomorebicError::TooSlow { command },
-                    RunError::Failed(reason) => KomorebicError::NotRun { command, reason },
-                })?;
+    /// Lets komorebi read a settings file without using it. The answer is why it refuses the file, or
+    /// nothing if it doesn't.
+    ///
+    /// # Errors
+    ///
+    /// Fails when `komorebic` doesn't answer.
+    pub fn check(&self, file: &Path) -> Result<Option<String>, KomorebicError> {
+        let option = OsStr::new("--komorebi-config");
+        let finished = self.run("check", &[option, file.as_os_str()])?;
+        Ok((!finished.is_success).then(|| first_error(&finished.errors)))
+    }
+
+    /// Whether komorebi is running. Its answer has the titles of all windows and is thrown away.
+    ///
+    /// # Errors
+    ///
+    /// Fails when `komorebic` can't be asked.
+    pub fn is_running(&self) -> Result<bool, KomorebicError> {
+        self.run("state", &[]).map(|finished| finished.is_success)
+    }
+
+    /// Runs a command that has to end well, and returns what it prints.
+    fn ask(&self, command: &'static str) -> Result<String, KomorebicError> {
+        let finished = self.run(command, &[])?;
         if !finished.is_success {
             return Err(KomorebicError::Failed { command });
         }
         String::from_utf8(finished.output).map_err(|_| KomorebicError::Unreadable { command })
     }
+
+    /// Runs a command and waits until it ends.
+    fn run(&self, command: &'static str, options: &[&OsStr]) -> Result<Finished, KomorebicError> {
+        let arguments = [&[OsStr::new(command)], options].concat();
+        self.runner
+            .run(&self.program, &arguments, LIMIT)
+            .map_err(|error| match error {
+                RunError::NotFound => KomorebicError::Missing,
+                RunError::TooSlow => KomorebicError::TooSlow { command },
+                RunError::Failed(reason) => KomorebicError::NotRun { command, reason },
+            })
+    }
+}
+
+/// The first line that names an error, without the places in the code of komorebi below it.
+fn first_error(errors: &[u8]) -> String {
+    let errors = String::from_utf8_lossy(errors);
+    let line = errors
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("Error: "));
+    line.unwrap_or("It doesn't say why.").trim().to_owned()
 }
 
 /// Why `komorebic` gave no useful answer.

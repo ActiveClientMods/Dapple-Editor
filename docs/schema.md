@@ -24,6 +24,14 @@ In some places komorebi reads the file differently from what its schema says. `c
 - `null` is the same as leaving a setting out, but only where the schema allows it.
 - komorebi ignores names that it doesn't know. It says nothing about spelling mistakes.
 
+## Old values that stay
+
+komorebi reads the file again by itself when it changes, after about 2 seconds. New values count at once. But some old ones stay until komorebi is restarted. The app says so before and after saving, see `crates/komorebi/src/restart.rs`. All of this was measured with komorebi 0.1.41.
+
+- These settings don't go back to their default when they, or a part of them, are removed: `border`, `border_colours`, `border_offset`, `border_width`, `stackbar`, `transparency`, `transparency_alpha`, `window_hiding_behaviour`, `display_index_preferences`, `monitor_index_preferences`. The same is true for `work_area_offset` of a monitor, and for `layout` and `work_area_offset_rules` of a workspace.
+- Rules only add up. A rule that was removed or changed goes on in its old form, in `ignore_rules`, `manage_rules`, `layered_applications`, `object_name_change_applications`, `transparency_ignore_rules` and `tray_and_multi_window_applications`. For a workspace, `workspace_rules` follow the file.
+- Some settings don't show up in what `komorebic state` and `komorebic global-state` print, for example `floating_applications`, `animation` and `theme`. Nobody measured these.
+
 ## The invented schema
 
 `tests/fixtures/schema.json` is written for the tests. It has the names and the form of komorebi's schema, but other texts. The stand-in for `komorebic` prints it.

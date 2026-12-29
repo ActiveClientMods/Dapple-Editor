@@ -30,7 +30,12 @@ mod given_a_program {
         let finished = SystemCommands
             .run(
                 OsStr::new("cmd"),
-                &["/d", "/c", "type", file.to_str().unwrap()],
+                &[
+                    "/d".as_ref(),
+                    "/c".as_ref(),
+                    "type".as_ref(),
+                    file.as_os_str(),
+                ],
                 PLENTY,
             )
             .unwrap();
@@ -42,7 +47,7 @@ mod given_a_program {
     #[test]
     fn when_it_ends_with_a_failure_then_that_is_told() {
         let finished = SystemCommands
-            .run(OsStr::new(PROGRAM), &["unknown-command"], PLENTY)
+            .run(OsStr::new(PROGRAM), &["unknown-command".as_ref()], PLENTY)
             .unwrap();
         assert!(!finished.is_success);
     }
@@ -68,7 +73,7 @@ mod given_a_program_that_hangs {
         let start = Instant::now();
         let result = SystemCommands.run(
             OsStr::new("ping"),
-            &["-n", "30", "127.0.0.1"],
+            &["-n".as_ref(), "30".as_ref(), "127.0.0.1".as_ref()],
             Duration::from_millis(200),
         );
         assert!(matches!(result, Err(RunError::TooSlow)));
@@ -119,6 +124,31 @@ mod given_the_stand_in {
     #[test]
     fn when_the_folder_is_wrong_then_it_fails() {
         assert!(!configuration(Some(OsStr::new("C:\\no\\such\\folder"))).0);
+    }
+
+    #[test]
+    fn when_it_checks_a_file_then_a_refusal_comes_with_a_reason() {
+        let folder = tempdir().unwrap();
+        let file = folder.path().join("komorebi.json");
+        let check = || {
+            let arguments = [
+                "check".as_ref(),
+                "--komorebi-config".as_ref(),
+                file.as_os_str(),
+            ];
+            let finished = SystemCommands.run(OsStr::new(PROGRAM), &arguments, PLENTY);
+            let finished = finished.unwrap();
+            (
+                finished.is_success,
+                String::from_utf8(finished.errors).unwrap(),
+            )
+        };
+        fs::write(&file, "{}").unwrap();
+        assert_eq!(check(), (true, String::new()));
+        fs::write(&file, "{ \"a\": \"komorebi refuses this\" }").unwrap();
+        let (is_success, errors) = check();
+        assert!(!is_success);
+        assert!(errors.starts_with("Error: an invented reason"), "{errors}");
     }
 
     #[test]

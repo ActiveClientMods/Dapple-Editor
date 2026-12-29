@@ -12,7 +12,12 @@ use komorebi::{CommandRunner, Finished, Komorebi, Komorebic, RunError, SettingsP
 struct Answer(fn() -> Result<Finished, RunError>);
 
 impl CommandRunner for Answer {
-    fn run(&self, program: &OsStr, arguments: &[&str], _: Duration) -> Result<Finished, RunError> {
+    fn run(
+        &self,
+        program: &OsStr,
+        arguments: &[&OsStr],
+        _: Duration,
+    ) -> Result<Finished, RunError> {
         assert_eq!(program, "komorebic");
         assert_eq!(arguments, ["configuration"]);
         (self.0)()
@@ -37,6 +42,7 @@ fn printed(output: &[u8]) -> Result<Finished, RunError> {
     Ok(Finished {
         is_success: true,
         output: output.to_vec(),
+        errors: Vec::new(),
     })
 }
 
@@ -45,6 +51,7 @@ fn failed() -> Result<Finished, RunError> {
     Ok(Finished {
         is_success: false,
         output: Vec::new(),
+        errors: b"KOMOREBI_CONFIG_HOME is wrong".to_vec(),
     })
 }
 
