@@ -3,8 +3,9 @@
   import type { Backend } from "../../backend/backend";
   import type { Content } from "../../backend/generated/Content";
   import type { SettingsFile } from "../../backend/generated/SettingsFile";
-  import { BACKUPS, FILE, MORE, otherSettings, PAGE_GROUPS, REVIEW, settingsOf } from "../../settings/pages";
+  import { BACKUPS, FILE, MONITORS, MORE, otherSettings, PAGE_GROUPS, REVIEW, settingsOf } from "../../settings/pages";
   import { isObject } from "../../settings/values";
+  import type { ConnectedMonitors } from "../../state/connected-monitors.svelte";
   import type { Editor } from "../../state/editor.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
   import type { Place } from "../../state/place.svelte";
@@ -12,6 +13,7 @@
   import type { Saving } from "../../state/saving.svelte";
   import BackupsPage from "../backups/BackupsPage.svelte";
   import FilePage from "../file/FilePage.svelte";
+  import MonitorsPage from "../monitors/MonitorsPage.svelte";
   import Navigation from "../navigation/Navigation.svelte";
   import ReviewPage from "../review/ReviewPage.svelte";
   import SettingsPage from "./SettingsPage.svelte";
@@ -30,13 +32,15 @@
     openFile: OpenFile;
     /** Saves the file and restores earlier versions. */
     saving: Saving;
+    /** What is connected to this computer. */
+    monitors: ConnectedMonitors;
     /** The file that is open. */
     file: SettingsFile;
     /** Its settings. */
     content: Extract<Content, { kind: "editable" }>;
   }
 
-  const { backend, place, preview, editor, openFile, saving, file, content }: Props = $props();
+  const { backend, place, preview, editor, openFile, saving, monitors, file, content }: Props = $props();
 
   const pages = PAGE_GROUPS.flatMap((group) => group.pages);
   const page = $derived(pages.find(({ title }) => title === place.page));
@@ -76,7 +80,15 @@
   />
   {#key place.visit}
     <main>
-      {#if page}
+      {#if page?.title === MONITORS}
+        <MonitorsPage
+          {...page}
+          {editor}
+          {monitors}
+          settings={settingsOf(page, editor.settings)}
+          target={place.target}
+        />
+      {:else if page}
         <SettingsPage {...page} {editor} settings={settingsOf(page, editor.settings)} target={place.target} />
       {:else if place.page === MORE}
         <SettingsPage

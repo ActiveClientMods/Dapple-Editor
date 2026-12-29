@@ -18,13 +18,16 @@ export interface PageGroup {
   readonly pages: readonly PageDefinition[];
 }
 
+/** The title of the page with the monitors and their workspaces. */
+export const MONITORS = "Monitors";
+
 /** The pages for the settings that Dapple knows by name. All others are on the page "More". */
 export const PAGE_GROUPS: readonly PageGroup[] = [
   {
     title: "Desktop",
     pages: [
       {
-        title: "Monitors",
+        title: MONITORS,
         summary: "Monitors, their workspaces, and the space around windows.",
         names: [
           "monitors",

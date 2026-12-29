@@ -8,6 +8,7 @@
   import SaveButtons from "./features/saving/SaveButtons.svelte";
   import SettingsPages from "./features/settings/SettingsPages.svelte";
   import UndoButtons from "./features/undo/UndoButtons.svelte";
+  import type { ConnectedMonitors } from "./state/connected-monitors.svelte";
   import type { Descriptions } from "./state/descriptions.svelte";
   import { Editor } from "./state/editor.svelte";
   import type { OpenFile } from "./state/open-file.svelte";
@@ -27,11 +28,13 @@
     saving: Saving;
     /** Knows what saving would do. */
     preview: SavePreview;
+    /** What is connected to this computer. */
+    monitors: ConnectedMonitors;
     /** The page that is shown. */
     place: Place;
   }
 
-  const { backend, openFile, descriptions, saving, preview, place }: Props = $props();
+  const { backend, openFile, descriptions, saving, preview, monitors, place }: Props = $props();
   const editor = $derived(descriptions.settings && new Editor(openFile, descriptions.settings));
   const content = $derived(openFile.file?.content);
 </script>
@@ -42,7 +45,7 @@
 <div class="window">
   <DiskNotice {saving} />
   {#if editor && openFile.file && content?.kind === "editable"}
-    <SettingsPages {backend} {place} {preview} {editor} {openFile} {saving} file={openFile.file} {content} />
+    <SettingsPages {backend} {place} {preview} {editor} {openFile} {saving} {monitors} file={openFile.file} {content} />
   {:else}
     <main>
       {#if openFile.file}

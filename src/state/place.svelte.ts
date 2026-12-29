@@ -1,10 +1,10 @@
-import { FILE, pageOf } from "../settings/pages";
+import { FILE, MONITORS, pageOf } from "../settings/pages";
 import type { SettingsPath } from "../settings/values";
 
 /** Which page the window shows. */
 export class Place {
   /** The title of the page. */
-  page = $state("Monitors");
+  page = $state(MONITORS);
 
   /** The setting that the page should lead to. An empty way leads to none. */
   target = $state.raw<SettingsPath>([]);

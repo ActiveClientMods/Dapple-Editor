@@ -1,13 +1,11 @@
 <!-- A page with settings. A page with only one group shows what is in it. -->
 <script lang="ts">
-  import { untrack } from "svelte";
   import type { Setting } from "../../backend/generated/Setting";
-  import PageHeading from "../../components/PageHeading.svelte";
   import type { SettingsPath } from "../../settings/values";
   import type { Editor } from "../../state/editor.svelte";
+  import PageFrame from "./PageFrame.svelte";
   import SettingRow from "./SettingRow.svelte";
   import SettingRows from "./SettingRows.svelte";
-  import { reveal, setTarget } from "./target";
 
   /** What the page needs. */
   interface Props {
@@ -26,7 +24,6 @@
   }
 
   const { title, summary, editor, settings, unknown = [], target = [] }: Props = $props();
-  setTarget(untrack(() => target));
   const [only, ...others] = $derived(settings);
   const group = $derived(only?.kind.kind === "group" && others.length === 0 ? only.kind.settings : undefined);
 
@@ -49,14 +46,7 @@
   }
 </script>
 
-<section
-  {@attach (page: HTMLElement) => {
-    untrack(() => {
-      reveal(page, target);
-    });
-  }}
->
-  <PageHeading {title} {summary} />
+<PageFrame {title} {summary} {target}>
   {#if only && group}
     <SettingRows {editor} path={[only.name]} settings={group} />
   {:else}
@@ -71,17 +61,9 @@
       {/each}
     </div>
   {/if}
-</section>
+</PageFrame>
 
 <style>
-  section {
-    display: grid;
-    align-content: start;
-    gap: var(--space-6);
-    max-width: 56rem;
-    container: page / inline-size;
-  }
-
   h2 {
     font: var(--type-heading);
   }

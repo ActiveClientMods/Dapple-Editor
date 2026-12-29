@@ -1,5 +1,6 @@
 import { render } from "@testing-library/svelte";
 import App from "../../../src/App.svelte";
+import { ConnectedMonitors } from "../../../src/state/connected-monitors.svelte";
 import { Descriptions } from "../../../src/state/descriptions.svelte";
 import { OpenFile } from "../../../src/state/open-file.svelte";
 import { Place } from "../../../src/state/place.svelte";
@@ -18,6 +19,7 @@ export async function startApp(backend: FakeBackend): Promise<void> {
   const descriptions = new Descriptions(backend);
   const saving = new Saving(backend, openFile);
   const preview = new SavePreview(backend, openFile);
-  render(App, { backend, openFile, descriptions, saving, preview, place: new Place() });
+  const monitors = new ConnectedMonitors(backend);
+  render(App, { backend, openFile, descriptions, saving, preview, monitors, place: new Place() });
   await Promise.all([openFile.find(), descriptions.load()]);
 }
