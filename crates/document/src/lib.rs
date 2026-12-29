@@ -6,6 +6,7 @@
 //!
 //! This crate knows nothing about komorebi, about files on disk or about the window.
 
+mod change;
 mod container;
 mod document;
 mod draft;
@@ -14,13 +15,16 @@ mod guard;
 mod layout;
 mod node;
 mod path;
+mod rebase;
 mod render;
 mod splice;
 mod tree;
 mod trivia;
 mod write;
 
+pub use change::Change;
 pub use document::{Document, DocumentError};
 pub use draft::Draft;
 pub use edit::{Edit, EditError};
 pub use path::{Step, ValuePath};
+pub use rebase::Rebased;

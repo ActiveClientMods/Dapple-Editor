@@ -1,8 +1,10 @@
 //! The changes that are not saved yet.
 
+use crate::change::{Change, find_changes};
 use crate::document::Document;
 use crate::edit::{Edit, EditError};
 use crate::guard;
+use crate::rebase::{Rebased, rebase};
 use crate::render::render;
 use crate::tree::{NoSuchPlace, Tree};
 
@@ -25,6 +27,8 @@ pub struct Draft {
 /// The wanted values and their text.
 #[derive(Debug, Clone)]
 struct State {
+    /// The edit that led to it. The first state has none.
+    edit: Option<Edit>,
     /// The wanted values.
     tree: Tree,
     /// The text for them.
@@ -36,6 +40,7 @@ impl Draft {
     #[must_use]
     pub fn new(original: Document) -> Self {
         let current = State {
+            edit: None,
             tree: Tree::from_node(original.root()),
             document: original.clone(),
         };
@@ -65,6 +70,27 @@ impl Draft {
         self.current.document.text() != self.original.text()
     }
 
+    /// What differs from the original.
+    #[must_use]
+    pub fn changes(&self) -> Vec<Change> {
+        find_changes(&self.original.value(), &self.document().value())
+    }
+
+    /// All edits that are not undone, in their order.
+    pub(crate) fn edits(&self) -> impl Iterator<Item = &Edit> {
+        self.earlier
+            .iter()
+            .chain([&self.current])
+            .filter_map(|state| state.edit.as_ref())
+    }
+
+    /// Makes the same changes in a newer version of the file, as far as nobody else changed the same
+    /// places. Each of them can be undone there.
+    #[must_use]
+    pub fn rebase(&self, newer: Document) -> Rebased {
+        rebase(self, newer)
+    }
+
     /// Makes a change. One that changes nothing leaves no step to undo.
     ///
     /// # Errors
@@ -74,7 +100,7 @@ impl Draft {
     pub fn apply(&mut self, edit: Edit) -> Result<(), EditError> {
         let path = edit.path().clone();
         let mut tree = self.current.tree.clone();
-        let changed = match edit {
+        let changed = match edit.clone() {
             Edit::Set { path, value } => tree.set(path.steps(), value),
             Edit::Insert { path, value } => tree.insert(path.steps(), value),
             Edit::Remove { path } => tree.remove(path.steps(), Some(self.original.root())),
@@ -87,7 +113,12 @@ impl Draft {
         let document = guard::apply(&self.original, &tree, rendering)
             .map_err(|_| EditError::TouchesMore { path })?;
         if document.text() != self.current.document.text() {
-            let earlier = std::mem::replace(&mut self.current, State { tree, document });
+            let state = State {
+                edit: Some(edit),
+                tree,
+                document,
+            };
+            let earlier = std::mem::replace(&mut self.current, state);
             self.earlier.push(earlier);
             self.undone.clear();
         }
