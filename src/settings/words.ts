@@ -25,6 +25,26 @@ export function toWords(name: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/**
+ * Splits a name such as `VerticalStack` into its words.
+ *
+ * @param name - The name of a value in the settings file.
+ * @returns The words, such as "Vertical Stack".
+ */
+export function splitWords(name: string): string {
+  return name.replaceAll(/(?<=[a-z])(?=[A-Z])/g, " ");
+}
+
+/**
+ * Writes a single value as in the settings file, but a text without its quotes.
+ *
+ * @param value - The value.
+ * @returns The text.
+ */
+export function toText(value: JsonValue): string {
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
 /** A piece of an explanation. */
 export interface Piece {
   /** The text. */
