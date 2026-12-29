@@ -1,7 +1,7 @@
 <!-- The lines of the file that change, with a few lines around them. -->
 <script lang="ts">
-  import type { ComparedLine } from "../../backend/generated/ComparedLine";
-  import type { LineKind } from "../../backend/generated/LineKind";
+  import type { ComparedLine } from "../backend/generated/ComparedLine";
+  import type { LineKind } from "../backend/generated/LineKind";
 
   /** What it shows. */
   interface Props {
@@ -19,33 +19,23 @@
   const { parts }: Props = $props();
 </script>
 
-{#if parts.length > 0}
-  <div>
-    <h2>Lines in the file</h2>
-    <div class="lines" role="region" aria-label="Lines that change">
-      {#each parts as part, position (position)}
-        <div class="part">
-          {#each part as { kind, number, text } (`${kind}${number}`)}
-            <div class={kind}>
-              <span class="number" aria-hidden="true">{number}</span>
-              <span aria-hidden="true">{SIGNS[kind].sign}</span>
-              <span class="text">
-                {#if SIGNS[kind].word}<span class="unseen">{SIGNS[kind].word}</span>{/if}{text}
-              </span>
-            </div>
-          {/each}
+<div class="lines" role="region" aria-label="Lines that change">
+  {#each parts as part, position (position)}
+    <div class="part">
+      {#each part as { kind, number, text } (`${kind}${number}`)}
+        <div class={kind}>
+          <span class="number" aria-hidden="true">{number}</span>
+          <span aria-hidden="true">{SIGNS[kind].sign}</span>
+          <span class="text">
+            {#if SIGNS[kind].word}<span class="unseen">{SIGNS[kind].word}</span>{/if}{text}
+          </span>
         </div>
       {/each}
     </div>
-  </div>
-{/if}
+  {/each}
+</div>
 
 <style>
-  h2 {
-    margin-block-end: var(--space-2);
-    font: var(--type-heading);
-  }
-
   .lines {
     /* Text that is only for screen readers stays inside, so it can't make the window scroll */
     position: relative;

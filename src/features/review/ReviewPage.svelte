@@ -1,5 +1,6 @@
 <!-- Everything that saving would do: problems, each change with both values, and the exact lines. -->
 <script lang="ts">
+  import LineComparison from "../../components/LineComparison.svelte";
   import Notice from "../../components/Notice.svelte";
   import PageHeading from "../../components/PageHeading.svelte";
   import type { Editor } from "../../state/editor.svelte";
@@ -7,7 +8,6 @@
   import type { Place } from "../../state/place.svelte";
   import type { SavePreview } from "../../state/save-preview.svelte";
   import Changes from "./Changes.svelte";
-  import LineComparison from "./LineComparison.svelte";
   import Problems from "./Problems.svelte";
 
   /** What the page needs. */
@@ -39,7 +39,12 @@
     <p>No change waits to be saved.</p>
   {:else}
     <Changes {editor} {changes} keptUntilRestart={review?.keptUntilRestart ?? []} {place} />
-    {#if review}<LineComparison parts={review.lines} />{/if}
+    {#if review && review.lines.length > 0}
+      <div>
+        <h2>Lines in the file</h2>
+        <LineComparison parts={review.lines} />
+      </div>
+    {/if}
   {/if}
 </section>
 
@@ -50,6 +55,11 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
     max-width: 56rem;
+  }
+
+  h2 {
+    margin-block-end: var(--space-2);
+    font: var(--type-heading);
   }
 
   p {

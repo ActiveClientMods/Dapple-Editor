@@ -12,4 +12,8 @@ file: SettingsFile,
 /**
  * Sentences for the user: what komorebi does now, and what couldn't be tidied up.
  */
-messages: Array<string>, } | { "kind": "changedOnDisk" } | { "kind": "hasProblems" };
+messages: Array<string>, 
+/**
+ * The id of the version from before. Restoring it takes this back.
+ */
+previous: number, } | { "kind": "changedOnDisk" } | { "kind": "hasProblems" };

@@ -1,4 +1,6 @@
 import type { Backend } from "../../../src/backend/backend";
+import type { ComparedLine } from "../../../src/backend/generated/ComparedLine";
+import type { EarlierVersion } from "../../../src/backend/generated/EarlierVersion";
 import type { FileOnDisk } from "../../../src/backend/generated/FileOnDisk";
 import type { FoundProblem } from "../../../src/backend/generated/FoundProblem";
 import type { Reapplied } from "../../../src/backend/generated/Reapplied";
@@ -24,6 +26,9 @@ export class FakeBackend implements Backend {
 
   /** The settings with all changes. */
   current: JsonObject;
+
+  /** The versions from before each save, the oldest one first. Their positions are their ids. */
+  readonly versions: JsonObject[] = [];
 
   /** What the installed komorebi knows. */
   readonly #settings: readonly Setting[];
@@ -196,9 +201,37 @@ export class FakeBackend implements Backend {
   saveSettings(): Promise<SaveOutcome> {
     if (this.problems.some(({ isNew }) => isNew)) return Promise.resolve({ kind: "hasProblems" });
     if (!isSame(this.disk, this.saved)) return Promise.resolve({ kind: "changedOnDisk" });
-    this.disk = this.current;
-    this.#load();
-    return Promise.resolve({ kind: "saved", file: this.view(), messages: ["Saved."] });
+    return Promise.resolve(this.#write(this.current, "Saved."));
+  }
+
+  /**
+   * Lists the versions from before each save.
+   *
+   * @returns The versions, the newest one first.
+   */
+  listBackups(): Promise<EarlierVersion[]> {
+    return Promise.resolve(this.versions.map((_, id) => ({ id, isFirst: id === 0 })).toReversed());
+  }
+
+  /**
+   * Shows a version as one line.
+   *
+   * @param id - The version.
+   * @returns The line.
+   */
+  compareWithBackup(id: number): Promise<ComparedLine[][]> {
+    return Promise.resolve([[{ kind: "added", number: 1, text: JSON.stringify(this.versions[id]) }]]);
+  }
+
+  /**
+   * Writes a version to the pretended disk. It never asks.
+   *
+   * @param id - The version.
+   * @returns How it ended.
+   */
+  restoreBackup(id: number): Promise<SaveOutcome | null> {
+    if (!isSame(this.disk, this.saved)) return Promise.resolve({ kind: "changedOnDisk" });
+    return Promise.resolve(this.#write(this.versions[id] ?? {}, "Restored."));
   }
 
   /**
@@ -226,6 +259,20 @@ export class FakeBackend implements Backend {
       change(this.current, after === null ? { kind: "remove", path } : { kind: "set", path, value: after }, this.saved);
     }
     return Promise.resolve({ file: this.view(), lost: changes.filter((_, index) => !fits[index]) });
+  }
+
+  /**
+   * Writes to the pretended disk and keeps the version from before.
+   *
+   * @param settings - The new settings.
+   * @param message - What to tell the user.
+   * @returns How it ended.
+   */
+  #write(settings: JsonObject, message: string): SaveOutcome {
+    const previous = this.versions.push(this.saved) - 1;
+    this.disk = settings;
+    this.#load();
+    return { kind: "saved", file: this.view(), messages: [message], previous };
   }
 
   /**

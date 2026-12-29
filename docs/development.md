@@ -80,6 +80,8 @@ The Rust part keeps the text of the file as it was read, and the changes. The wi
 
 The window also compares the file with the disk when it gets the focus. Without changes it just shows the new content. With changes the user chooses. Two windows would get in each other's way, so a second start only brings the first window to the front.
 
+Restoring a backup goes the same way, but without asking komorebi. People must always get their old file back.
+
 komorebi notices the new file by itself. Some settings keep their old value until it is restarted, see [schema.md](schema.md).
 
 ## Comments

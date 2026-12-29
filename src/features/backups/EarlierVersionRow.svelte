@@ -1,0 +1,101 @@
+<!-- One earlier version: when it was replaced, how it differs, and a button that restores it. -->
+<script lang="ts">
+  import type { Backend } from "../../backend/backend";
+  import { describeFailure } from "../../backend/describe-failure";
+  import type { EarlierVersion } from "../../backend/generated/EarlierVersion";
+  import Button from "../../components/Button.svelte";
+  import Fold from "../../components/Fold.svelte";
+  import LineComparison from "../../components/LineComparison.svelte";
+  import Notice from "../../components/Notice.svelte";
+  import type { Saving } from "../../state/saving.svelte";
+
+  /** What the row needs. */
+  interface Props {
+    /** Compares versions. */
+    backend: Pick<Backend, "compareWithBackup">;
+    /** Restores the version. */
+    saving: Saving;
+    /** The version. */
+    version: EarlierVersion;
+  }
+
+  const { backend, saving, version }: Props = $props();
+  const time = $derived(
+    new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "medium" }).format(version.id),
+  );
+</script>
+
+<div class="row">
+  <div class="about">
+    <Fold>
+      {#snippet title()}
+        <span class="title">
+          <span class="time">Until {time}</span>
+          {#if version.isFirst}<span class="first">Before the first change</span>{/if}
+        </span>
+      {/snippet}
+      {#await backend.compareWithBackup(version.id) then parts}
+        {#if parts.length === 0}
+          <p>Your file has the same content.</p>
+        {:else}
+          <p>What restoring it changes in your file:</p>
+          <LineComparison {parts} />
+        {/if}
+      {:catch failure}
+        <Notice text={describeFailure(failure)} />
+      {/await}
+    </Fold>
+  </div>
+  <div class="restore">
+    <Button label={`Restore: until ${time}`} onclick={() => void saving.restore(version.id)}>Restore</Button>
+  </div>
+</div>
+
+<style>
+  .row {
+    position: relative;
+  }
+
+  .about {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 2.375rem;
+  }
+
+  .about > :global(button) {
+    max-width: calc(100% - 7rem);
+  }
+
+  .about > :global(div) {
+    justify-self: stretch;
+    margin-block-start: var(--space-3);
+  }
+
+  /* The button stays on the line with the time, also when the comparison is open */
+  .restore {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+
+  .title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+  }
+
+  .time {
+    font: var(--type-control);
+  }
+
+  .first,
+  p {
+    color: var(--text-muted);
+  }
+
+  p {
+    margin-block-end: var(--space-2);
+  }
+</style>

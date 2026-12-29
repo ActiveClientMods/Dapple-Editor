@@ -6,6 +6,8 @@
  *
  * @packageDocumentation
  */
+import type { ComparedLine } from "./generated/ComparedLine";
+import type { EarlierVersion } from "./generated/EarlierVersion";
 import type { FileOnDisk } from "./generated/FileOnDisk";
 import type { Reapplied } from "./generated/Reapplied";
 import type { Review } from "./generated/Review";
@@ -117,4 +119,27 @@ export interface Backend {
    * @returns The file, and the changes that don't fit any more.
    */
   reapplyChanges(): Promise<Reapplied>;
+
+  /**
+   * Lists the earlier versions of the open file.
+   *
+   * @returns The versions, the newest one first.
+   */
+  listBackups(): Promise<EarlierVersion[]>;
+
+  /**
+   * Shows which lines change when an earlier version is restored.
+   *
+   * @param id - The version.
+   * @returns The lines, in parts that belong together.
+   */
+  compareWithBackup(id: number): Promise<ComparedLine[][]>;
+
+  /**
+   * Replaces the file by an earlier version. If changes would be lost, it asks first.
+   *
+   * @param id - The version.
+   * @returns How it ended, or nothing if the user keeps the changes.
+   */
+  restoreBackup(id: number): Promise<SaveOutcome | null>;
 }

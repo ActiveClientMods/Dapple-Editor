@@ -4,6 +4,7 @@ pub mod commands;
 mod comparison;
 mod only_inside;
 mod opened_file;
+mod restore;
 mod review;
 mod save;
 mod settings_edit;
@@ -94,7 +95,7 @@ impl Settings {
     ///
     /// Fails with a sentence for the user when the file can't be read.
     fn read(&self, path: &Path) -> Result<saving::OpenedFile, String> {
-        let backups = Backups::new(&*self.files, self.backup_folder.clone());
+        let backups = self.backup_store();
         let opened = SafeSave::new(&*self.files, &backups).open(path);
         opened.map_err(|error| match error {
             SaveError::Unreadable(reason) => {
@@ -180,6 +181,11 @@ impl Settings {
         let draft = opened.draft().ok_or(HAS_MISTAKE)?;
         change(draft)?;
         Ok(opened.view())
+    }
+
+    /// The earlier versions of all files.
+    fn backup_store(&self) -> Backups<'_> {
+        Backups::new(&*self.files, self.backup_folder.clone())
     }
 
     /// The open file. Nobody else can use it until the result is dropped.

@@ -7,10 +7,23 @@ import type { SettingsFile } from "../backend/generated/SettingsFile";
 import type { OpenFile } from "./open-file.svelte";
 
 /** The parts of the backend that save and compare. */
-type SavingBackend = Pick<Backend, "saveSettings" | "compareWithDisk" | "reapplyChanges" | "readSettingsAgain">;
+type SavingBackend = Pick<
+  Backend,
+  "saveSettings" | "restoreBackup" | "compareWithDisk" | "reapplyChanges" | "readSettingsAgain"
+>;
 
 /** What happened to the file on the disk while it was open. */
 export type Conflict = Exclude<FileOnDisk, "same">;
+
+/** Something that just happened to a file. */
+interface News {
+  /** The file in the state that it is about. */
+  readonly file: SettingsFile;
+  /** What to tell about it, as sentences for the user. */
+  readonly messages: readonly string[];
+  /** The version from before, if this can be taken back. */
+  readonly previous?: number;
+}
 
 /** What the user reads when the file was read again without asking. */
 const READ_AGAIN = "Another program changed the file. Dapple shows its new content.";
@@ -30,7 +43,7 @@ export class Saving {
   #lost = $state.raw<{ readonly reading: number; readonly changes: readonly SettingChange[] }>();
 
   /** What to tell about which state of the file. */
-  #news = $state.raw<{ readonly file: SettingsFile; readonly messages: readonly string[] }>();
+  #news = $state.raw<News>();
 
   /** Whether the file is being saved now. */
   isSaving = $state(false);
@@ -74,7 +87,25 @@ export class Saving {
    * @returns The sentences. They are gone with the next change.
    */
   get messages(): readonly string[] {
-    return this.#news?.file === this.#openFile.file ? (this.#news?.messages ?? []) : [];
+    return this.#current?.messages ?? [];
+  }
+
+  /**
+   * Whether the last save can be taken back.
+   *
+   * @returns True until something else happens to the file.
+   */
+  get canTakeBack(): boolean {
+    return this.#current?.previous !== undefined;
+  }
+
+  /**
+   * What just happened to the file.
+   *
+   * @returns It, or nothing if the file was changed since.
+   */
+  get #current(): News | undefined {
+    return this.#news?.file === this.#openFile.file ? this.#news : undefined;
   }
 
   /**
@@ -90,13 +121,35 @@ export class Saving {
       try {
         const outcome = await this.#backend.saveSettings();
         ending = outcome.kind;
-        if (outcome.kind === "saved") this.#load(outcome.file, outcome.messages);
-        if (outcome.kind === "changedOnDisk") this.#notice("changed", false);
+        await this.#finish(outcome);
       } finally {
         this.isSaving = false;
       }
     });
     return ending;
+  }
+
+  /**
+   * Replaces the file by an earlier version, unless the user wants to keep their changes.
+   *
+   * @param version - The version.
+   * @returns A promise that is done when it is there or the reason is known.
+   */
+  restore(version: number): Promise<void> {
+    return this.#openFile.steps.run(async () => {
+      const outcome = await this.#backend.restoreBackup(version);
+      if (outcome) await this.#finish(outcome);
+    });
+  }
+
+  /**
+   * Brings back the version from before the last save.
+   *
+   * @returns A promise that is done when it is there or the reason is known.
+   */
+  async takeBack(): Promise<void> {
+    const previous = this.#current?.previous;
+    if (previous !== undefined) await this.restore(previous);
   }
 
   /**
@@ -145,34 +198,38 @@ export class Saving {
     this.#lost = undefined;
   }
 
+  /**
+   * Shows how writing to the disk ended.
+   *
+   * @param outcome - How it ended.
+   */
+  async #finish(outcome: SaveOutcome): Promise<void> {
+    if (outcome.kind === "saved") {
+      this.#load(outcome.file, outcome.messages, outcome.previous);
+    } else if (outcome.kind === "changedOnDisk") {
+      this.#found = undefined;
+      await this.#compare();
+    }
+  }
+
   /** Compares the file with the disk and does what follows from it. */
   async #compare(): Promise<void> {
     if (!this.#openFile.file) return;
     const found = await this.#backend.compareWithDisk();
     if (found === "same") this.#found = undefined;
     else if (found === "changed" && this.#openFile.changes.length === 0) await this.#readAgain([READ_AGAIN]);
-    else this.#notice(found, this.#isAccepted(found));
+    else this.#notice(found);
   }
 
   /**
-   * Tells whether the user already goes on in spite of a conflict.
-   *
-   * @param conflict - What happened on the disk.
-   * @returns Whether they know about it.
-   */
-  #isAccepted(conflict: Conflict): boolean {
-    const found = this.#found;
-    return found?.reading === this.#openFile.readings && found.conflict === conflict && found.isAccepted;
-  }
-
-  /**
-   * Remembers what happened on the disk.
+   * Remembers what happened on the disk. If the user already goes on in spite of it, they aren't asked again.
    *
    * @param conflict - What happened.
-   * @param isAccepted - Whether the user goes on anyway.
    */
-  #notice(conflict: Conflict, isAccepted: boolean): void {
-    this.#found = { reading: this.#openFile.readings, conflict, isAccepted };
+  #notice(conflict: Conflict): void {
+    const reading = this.#openFile.readings;
+    const isKnown = this.#found?.reading === reading && this.#found.conflict === conflict;
+    if (!isKnown) this.#found = { reading, conflict, isAccepted: false };
   }
 
   /**
@@ -190,9 +247,10 @@ export class Saving {
    *
    * @param file - The file.
    * @param messages - What to tell about it.
+   * @param previous - The version from before, if this can be taken back.
    */
-  #load(file: SettingsFile, messages: readonly string[]): void {
+  #load(file: SettingsFile, messages: readonly string[], previous?: number): void {
     this.#openFile.load(file);
-    this.#news = { file, messages };
+    this.#news = previous === undefined ? { file, messages } : { file, messages, previous };
   }
 }

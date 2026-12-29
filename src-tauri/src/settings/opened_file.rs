@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use document::{Change, Document, Draft};
+use serde_json::Value;
 
 use super::settings_file::SettingsFile;
 
@@ -62,6 +63,14 @@ impl OpenedFile {
     /// The file as it was read.
     pub fn file(&self) -> &saving::OpenedFile {
         &self.file
+    }
+
+    /// The settings as they are on the disk, unless the file has to be corrected first.
+    pub fn settings_on_disk(&self) -> Option<Value> {
+        match &self.state {
+            State::Editable(draft) => Some(draft.original().value()),
+            State::Broken(_) => None,
+        }
     }
 
     /// The settings with their changes, unless the file has to be corrected first.
