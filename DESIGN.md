@@ -70,6 +70,8 @@ The monitors are drawn to scale, as they stand on the desk, with a strip where t
 
 A preview stands next to the settings it shows and stays there while they scroll by. In a narrow window it stands above them. Choices that have a shape, such as layouts, are chosen by their picture.
 
+A rule is a sentence, such as "Program is player.exe". It opens to change its parts. A new one only gets into the file when it has a text, because an empty one could fit every window.
+
 ## Motion
 
 Motion shows where something came from. In the layout preview, windows glide to their new place, as this is what komorebi will do. It takes 120, 180 or 240 ms with `cubic-bezier(0.4, 0, 0.2, 1)`, can be interrupted and never makes anyone wait. With reduced motion it takes no time.
@@ -80,7 +82,7 @@ The preview of an animation is the exception. It lasts as long as the setting sa
 
 ## Keyboard and screen readers
 
-Everything works with the keyboard, also what can be dragged. When a button goes away with what it did, the focus moves to the next one like it. A way to a setting opens everything around it and puts the focus into its field. The focus is a 2 px green line with a gap of 2 px. A problem is announced when it appears.
+Everything works with the keyboard, also what can be dragged. When a button goes away with what it did, the focus moves to what is closest to it, if possible to a button like it. A way to a setting opens everything around it and puts the focus into its field. The focus is a 2 px green line with a gap of 2 px. A problem is announced when it appears.
 
 ## Words
 

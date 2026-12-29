@@ -12,9 +12,11 @@
   import TextField from "../../components/TextField.svelte";
   import { toHex } from "../../settings/colours";
   import { toShare } from "../../settings/kinds";
+  import { readChoices } from "../../settings/rules";
   import { isSame, type SettingsPath } from "../../settings/values";
   import { toText } from "../../settings/words";
   import type { Editor } from "../../state/editor.svelte";
+  import RuleList from "../rules/RuleList.svelte";
   import ListField from "./ListField.svelte";
   import MapField from "./MapField.svelte";
   import SettingRows from "./SettingRows.svelte";
@@ -36,6 +38,7 @@
 
   const { editor, path, kind, fallback, labelledby }: Props = $props();
   const share = $derived(toShare(kind));
+  const conditionChoices = $derived(kind.kind === "list" ? readChoices(kind.item) : undefined);
   const value = $derived(editor.valueAt(path) ?? fallback ?? undefined);
 
   /**
@@ -89,6 +92,8 @@
       if (choice) set(choice.value);
     }}
   />
+{:else if kind.kind === "list" && conditionChoices}
+  <RuleList {editor} {path} item={kind.item} choices={conditionChoices} {labelledby} />
 {:else if kind.kind === "list"}
   <ListField {editor} {path} {kind} {labelledby} />
 {:else if kind.kind === "map"}

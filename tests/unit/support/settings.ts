@@ -69,3 +69,33 @@ export const THEME: Kind = {
     },
   })),
 };
+
+/**
+ * Describes texts to choose from.
+ *
+ * @param values - The texts.
+ * @returns The kind.
+ */
+function choiceOf(values: readonly string[]): Kind {
+  return { kind: "choice", choices: values.map((value) => ({ value, description: null, isOutdated: false })) };
+}
+
+/** One thing that has to be true for a window. */
+const CONDITION: Kind = {
+  kind: "group",
+  refusesOthers: false,
+  settings: [
+    describeSetting("kind", choiceOf(["Exe", "Title"]), { isRequired: true, acceptsNull: false }),
+    describeSetting("id", { kind: "text" }, { isRequired: true, acceptsNull: false }),
+    describeSetting("matching_strategy", choiceOf(["Legacy", "Equals", "Contains"])),
+  ],
+};
+
+/** A rule for windows: one condition, or several in a list. */
+export const RULE: Kind = {
+  kind: "variants",
+  variants: [
+    { title: null, description: null, kind: CONDITION },
+    { title: null, description: null, kind: { kind: "list", item: CONDITION, fewest: null, most: null } },
+  ],
+};
