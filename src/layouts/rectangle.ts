@@ -11,6 +11,23 @@ export interface Rectangle {
 }
 
 /**
+ * Finds the smallest rectangle around others.
+ *
+ * @param rectangles - The rectangles, at least one.
+ * @returns The one around them.
+ */
+export function surround(rectangles: readonly Rectangle[]): Rectangle {
+  const left = Math.min(...rectangles.map((one) => one.left));
+  const top = Math.min(...rectangles.map((one) => one.top));
+  return {
+    left,
+    top,
+    width: Math.max(...rectangles.map((one) => one.left + one.width)) - left,
+    height: Math.max(...rectangles.map((one) => one.top + one.height)) - top,
+  };
+}
+
+/**
  * Moves all four edges of a rectangle inwards.
  *
  * @param rectangle - The rectangle.

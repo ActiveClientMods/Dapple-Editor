@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Backend } from "./backend";
 import type { ComparedLine } from "./generated/ComparedLine";
+import type { Desktop } from "./generated/Desktop";
 import type { EarlierVersion } from "./generated/EarlierVersion";
 import type { FileOnDisk } from "./generated/FileOnDisk";
 import type { Reapplied } from "./generated/Reapplied";
@@ -76,6 +77,15 @@ export class TauriBackend implements Backend {
    */
   describeSettings(): Promise<Setting[]> {
     return invoke("describe_settings");
+  }
+
+  /**
+   * Lists the connected monitors.
+   *
+   * @returns The monitors, and whether komorebi named them.
+   */
+  describeDesktop(): Promise<Desktop> {
+    return invoke("describe_desktop");
   }
 
   /**

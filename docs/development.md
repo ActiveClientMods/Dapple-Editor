@@ -24,6 +24,7 @@ src/                  the window, in Svelte. It never touches files itself
   state/              what the window knows
   styles/             the design tokens, see DESIGN.md, and plain elements
 src-tauri/            the app, in Rust
+  src/desktop.rs      which monitors are connected, from komorebi or else from Windows
   src/log/            writes the log file, see logging.md
   src/settings/       the settings file that is open: editing, reviewing and saving it
   src/unsaved.rs      asks before changes are lost
