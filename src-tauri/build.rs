@@ -7,6 +7,7 @@ const COMMANDS: &[&str] = &[
     "choose_settings",
     "compare_with_backup",
     "compare_with_disk",
+    "describe_desktop",
     "describe_settings",
     "edit_settings",
     "find_settings",

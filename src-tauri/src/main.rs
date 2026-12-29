@@ -3,6 +3,7 @@
 // A release build opens no console window next to the app.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod desktop;
 mod log;
 mod settings;
 mod unsaved;
@@ -31,6 +32,7 @@ fn main() -> tauri::Result<()> {
         }))
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
+            desktop::describe_desktop,
             log::open_log,
             log::window_entry::write_log,
             settings::commands::choose_settings,

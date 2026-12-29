@@ -66,6 +66,8 @@ When another program changed the file, a strip above everything says so and asks
 
 A page of settings is a list of lines. Each has the name of the setting on the left, with its explanation below, and the field on the right. All fields of a page start at the same place, so the eye can follow them down. A changed setting has a dot in the ink before its name. Next to it, the default is named and can be set again.
 
+The monitors are drawn to scale, as they stand on the desk, with a strip where the taskbar is. Choosing one shows its settings below. Settings of a monitor that isn't connected have a button next to the drawing.
+
 A preview stands above the settings it shows and stays there while they scroll by.
 
 ## Motion

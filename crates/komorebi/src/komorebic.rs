@@ -8,6 +8,7 @@ use std::time::Duration;
 use serde_json::Value;
 
 use crate::command_runner::{CommandRunner, Finished, RunError};
+use crate::monitor::{Monitor, State};
 
 /// How long a command may take. The slowest ones usually need less than a second.
 const LIMIT: Duration = Duration::from_secs(5);
@@ -72,6 +73,22 @@ impl Komorebic {
     /// Fails when `komorebic` can't be asked.
     pub fn is_running(&self) -> Result<bool, KomorebicError> {
         self.run("state", &[]).map(|finished| finished.is_success)
+    }
+
+    /// The connected monitors in the order in which komorebi counts them, or nothing if it isn't running.
+    ///
+    /// # Errors
+    ///
+    /// Fails when `komorebic` can't be asked, or when its answer has another form.
+    pub fn monitors(&self) -> Result<Option<Vec<Monitor>>, KomorebicError> {
+        let command = "state";
+        let finished = self.run(command, &[])?;
+        if !finished.is_success {
+            return Ok(None);
+        }
+        let state: State = serde_json::from_slice(&finished.output)
+            .map_err(|_| KomorebicError::Unreadable { command })?;
+        Ok(Some(state.into_monitors()))
     }
 
     /// Runs a command that has to end well, and returns what it prints.

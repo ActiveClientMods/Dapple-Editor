@@ -37,6 +37,19 @@ A flip mirrors the finished layout. It doesn't change Scrolling.
 - Rules by number of windows start at their number. The highest one that fits counts and replaces the setting completely.
 - `layout_defaults` only counts for a workspace without `layout_options`. The two are never mixed.
 
+## Which monitor uses which settings
+
+`komorebic state` lists the connected monitors, and the file has a list of settings for monitors. The two orders can differ:
+
+- `display_index_preferences` keeps a position in the file for a monitor. It has to name the `device_id` or, as it seems, the serial number. The short name in `device` doesn't work.
+- Every other monitor takes the first position that isn't kept for another one, in the order of the list. A position stays free while its monitor isn't connected.
+- `monitor_index_preferences` made no difference here.
+- `monitor_usr_idx_map` in the state looks like the answer, but it is wrong when a position is kept for a monitor that isn't connected.
+
+This was measured with one monitor and seven different files. Several monitors at once, and serial numbers, were not measured. `src/settings/monitors.ts` holds these rules.
+
+In the state, areas have `right` and `bottom`, but these are the width and the height.
+
 ## Values that break komorebi
 
 - With `0` rows in a grid, it crashes, and again at each start.

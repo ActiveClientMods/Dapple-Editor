@@ -7,6 +7,7 @@
  * @packageDocumentation
  */
 import type { ComparedLine } from "./generated/ComparedLine";
+import type { Desktop } from "./generated/Desktop";
 import type { EarlierVersion } from "./generated/EarlierVersion";
 import type { FileOnDisk } from "./generated/FileOnDisk";
 import type { Reapplied } from "./generated/Reapplied";
@@ -69,6 +70,13 @@ export interface Backend {
    * @returns The descriptions.
    */
   describeSettings(): Promise<Setting[]>;
+
+  /**
+   * Lists the connected monitors.
+   *
+   * @returns The monitors, and whether komorebi named them.
+   */
+  describeDesktop(): Promise<Desktop>;
 
   /**
    * Changes one setting. Nothing is saved yet.

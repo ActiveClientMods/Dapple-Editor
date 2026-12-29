@@ -1,6 +1,7 @@
 <!-- One setting: its name and explanation, its field, and what komorebi uses without it. -->
 <script lang="ts">
   import type { Setting } from "../../backend/generated/Setting";
+  import ChangeMark from "../../components/ChangeMark.svelte";
   import Fold from "../../components/Fold.svelte";
   import Notice from "../../components/Notice.svelte";
   import type { SettingsPath } from "../../settings/values";
@@ -33,7 +34,7 @@
 
 {#snippet name()}
   <span class="name">
-    {#if isChanged}<span class="mark"></span><span class="unseen">Changed:</span>{/if}
+    {#if isChanged}<ChangeMark />{/if}
     <span {id}>{toWords(setting.name)}</span>
     <code>{setting.name}</code>
   </span>
@@ -150,15 +151,6 @@
 
   .name code {
     color: var(--text-muted);
-  }
-
-  .mark {
-    flex-shrink: 0;
-    align-self: center;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--action);
   }
 
   .fallback {

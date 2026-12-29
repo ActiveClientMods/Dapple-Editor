@@ -1,5 +1,6 @@
 import type { Backend } from "../../../src/backend/backend";
 import type { ComparedLine } from "../../../src/backend/generated/ComparedLine";
+import type { Desktop } from "../../../src/backend/generated/Desktop";
 import type { EarlierVersion } from "../../../src/backend/generated/EarlierVersion";
 import type { FileOnDisk } from "../../../src/backend/generated/FileOnDisk";
 import type { FoundProblem } from "../../../src/backend/generated/FoundProblem";
@@ -23,6 +24,9 @@ export class FakeBackend implements Backend {
 
   /** What the review finds. */
   problems: FoundProblem[] = [];
+
+  /** What is connected. A test can plug something in or out. */
+  desktop: Desktop = { monitors: [], isCertain: true };
 
   /** The settings with all changes. */
   current: JsonObject;
@@ -135,6 +139,15 @@ export class FakeBackend implements Backend {
    */
   describeSettings(): Promise<Setting[]> {
     return Promise.resolve([...this.#settings]);
+  }
+
+  /**
+   * Lists the pretended monitors.
+   *
+   * @returns The monitors.
+   */
+  describeDesktop(): Promise<Desktop> {
+    return Promise.resolve(this.desktop);
   }
 
   /**

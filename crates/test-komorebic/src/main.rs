@@ -9,6 +9,9 @@ use std::process::ExitCode;
 /// An invented schema. The one of komorebi must not be part of this repository.
 const SCHEMA: &str = include_str!("../../../tests/fixtures/schema.json");
 
+/// An invented state with two monitors, and titles that must never leave the Rust part.
+const STATE: &str = include_str!("../../../tests/fixtures/state.json");
+
 /// A text that makes `check` refuse a file.
 const REFUSED: &str = "komorebi refuses this";
 
@@ -22,7 +25,10 @@ fn main() -> ExitCode {
         }
         Some("check") => check(),
         // It pretends that komorebi runs
-        Some("state") => ExitCode::SUCCESS,
+        Some("state") => {
+            println!("{STATE}");
+            ExitCode::SUCCESS
+        }
         _ => ExitCode::from(2),
     }
 }
