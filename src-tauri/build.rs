@@ -3,7 +3,14 @@
 use tauri_build::{AppManifest, Attributes};
 
 /// The commands that the window can call. Each also needs a permission in `capabilities`.
-const COMMANDS: &[&str] = &["open_log", "write_log"];
+const COMMANDS: &[&str] = &[
+    "choose_settings",
+    "find_settings",
+    "open_in_editor",
+    "open_log",
+    "read_settings_again",
+    "write_log",
+];
 
 /// Runs the build step of Tauri.
 ///

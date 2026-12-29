@@ -2,3 +2,5 @@
 *.png binary
 *.ico binary
 *.bmp binary
+# Their line endings are part of the tests
+tests/fixtures/* -text

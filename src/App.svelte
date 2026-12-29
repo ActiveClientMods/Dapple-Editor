@@ -1,23 +1,33 @@
 <!-- The whole window: the page, and the lower edge with what is needed on every page. -->
 <script lang="ts">
   import type { Backend } from "./backend/backend";
-  import PageHeading from "./components/PageHeading.svelte";
+  import FilePage from "./features/file/FilePage.svelte";
+  import FilePath from "./features/file/FilePath.svelte";
+  import NoFile from "./features/file/NoFile.svelte";
   import OpenLog from "./features/log/OpenLog.svelte";
+  import type { OpenFile } from "./state/open-file.svelte";
 
   /** What the window needs. */
   interface Props {
     /** The Rust part of the app. */
     backend: Backend;
+    /** The state of the settings file. */
+    openFile: OpenFile;
   }
 
-  const { backend }: Props = $props();
+  const { backend, openFile }: Props = $props();
 </script>
 
 <div class="window">
   <main>
-    <PageHeading title="Dapple" summary="A visual settings editor for komorebi." />
+    {#if openFile.file}
+      <FilePage {openFile} file={openFile.file} />
+    {:else if !openFile.isBusy}
+      <NoFile {openFile} />
+    {/if}
   </main>
   <footer>
+    <FilePath {openFile} />
     <OpenLog openLog={() => backend.openLog()} />
   </footer>
 </div>

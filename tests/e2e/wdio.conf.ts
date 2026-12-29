@@ -4,12 +4,15 @@
  *
  * @packageDocumentation
  */
-import { mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { browser } from "@wdio/globals";
-import { OUTPUT, PROGRAM } from "./support/paths";
+import { OUTPUT, PROGRAM, SAMPLE, SETTINGS, SETTINGS_FILE } from "./support/paths";
 
-mkdirSync(OUTPUT, { recursive: true });
+mkdirSync(SETTINGS, { recursive: true });
+
+// The app inherits this. Next to it is the stand-in for komorebic, which looks nowhere else
+process.env["KOMOREBI_CONFIG_HOME"] = SETTINGS;
 
 /** The settings of the test runner. */
 export const config: WebdriverIO.Config = {
@@ -29,6 +32,7 @@ export const config: WebdriverIO.Config = {
   // and waits five seconds for it before each lookup of an element
   before: async () => {
     await browser.switchToWindow("main");
+    copyFileSync(SAMPLE, SETTINGS_FILE);
     // All test files share one app. Loading the window again gives each one a fresh start
     await browser.refresh();
   },

@@ -1,0 +1,38 @@
+{
+	// Invented settings for development and tests. Nobody uses them.
+	"$schema": "./schema.json",
+	"app_specific_configuration_path": "$Env:KOMOREBI_CONFIG_HOME/applications.json",
+	"default_workspace_padding": 8,
+	"default_container_padding": 6,
+	"border": true,
+	"border_width": 4,
+	"border_offset": 0,
+	"border_colours": {
+		"single": "#5c8a64",
+		"stack": "#8a6d5c",
+		"unfocused": "#808080" /* a quiet grey */
+	},
+    "transparency": true,
+    "transparency_alpha": 210,
+	"animation": { "enabled": true, "duration": 180, "style": "EaseOutCubic" },
+	"a_setting_that_nobody_knows": [1, 2.50, 1e3],
+	"ignore_rules": [
+		{ "kind": "Exe", "id": "invented-player.exe", "matching_strategy": "Equals" },
+		[
+			{ "kind": "Class", "id": "InventedDialog", "matching_strategy": "Equals" },
+			{ "kind": "Title", "id": "^Settings", "matching_strategy": "Regex" }
+		]
+	],
+	"monitors": [
+		{
+			"workspaces": [
+				{ "name": "write", "layout": "BSP" },
+				{ "name": "read", "layout": "VerticalStack", "layout_options": { "column_ratios": [0.6] } },
+				{ "name": "talk", "layout": "Columns" },
+			]
+		},
+		{
+			"workspaces": [{ "name": "side", "layout": "Rows" }]
+		}
+	]
+}

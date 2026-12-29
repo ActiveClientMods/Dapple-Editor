@@ -3,5 +3,12 @@
   "identifier": "main",
   "description": "What the main window may use. It gets no access to files, the network or the shell.",
   "windows": ["main"],
-  "permissions": ["allow-open-log", "allow-write-log"]
+  "permissions": [
+    "allow-choose-settings",
+    "allow-find-settings",
+    "allow-open-in-editor",
+    "allow-open-log",
+    "allow-read-settings-again",
+    "allow-write-log"
+  ]
 }

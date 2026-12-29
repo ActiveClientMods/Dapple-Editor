@@ -7,6 +7,7 @@ The file is `%LOCALAPPDATA%\io.github.activeclientmods.dapple\logs\dapple.log`. 
 ## What is in it
 
 - When the app started, and its version
+- When a settings file was opened, its size, and the line of a mistake in it
 - Mistakes of the app, with the place in the code
 
 ## What is never in it

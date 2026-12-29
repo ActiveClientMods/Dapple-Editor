@@ -154,6 +154,19 @@ pub enum DocumentError {
     },
 }
 
+impl DocumentError {
+    /// The line with the mistake, counted from 1. An empty file has none.
+    #[must_use]
+    pub fn line(&self) -> Option<usize> {
+        match self {
+            Self::Empty => None,
+            Self::NotUtf8 { line } | Self::Syntax { line, .. } | Self::NumberTooLarge { line } => {
+                Some(*line)
+            }
+        }
+    }
+}
+
 /// Allows JSON with comments and trailing commas, and none of the other extensions of the parser.
 fn parse_options() -> ParseOptions {
     ParseOptions {
