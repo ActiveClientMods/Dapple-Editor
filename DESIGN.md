@@ -1,0 +1,81 @@
+# Design
+
+Dapple shows how a desktop is divided, so it is drawn like a plan: quiet paper, thin lines, one ink. People open it to change one thing and see what that does. They should find the setting at once, see its effect before they save, and know what will change in their file.
+
+It is a relative of [Share Check](https://github.com/ActiveClientMods/Share-Check). Both have the same type, spacing and lines. The ink is different: a muted leaf green.
+
+The values are in `src/styles/tokens.css`. Components use only these tokens and never their own numbers. A new value needs a token first.
+
+## Principles
+
+1. **Show it, then explain it.** A layout, a border or a curve is drawn. The words next to it are short.
+2. **Changes are always visible.** A changed setting has a mark, its page in the navigation has a number, and the lower edge says how many changes wait. Nothing is saved without the person asking for it.
+3. **The file belongs to the person.** Its path is always in view. "Review" shows the exact lines that change.
+4. **Lines before boxes.** Space and thin lines separate things. A box is only there when it groups something, and never lies in another box.
+5. **One ink.** Green marks what can be done, what is chosen and what was changed. Nothing else uses it.
+6. **Say where the app guesses.** If komorebi doesn't run or has another version, the preview says so.
+
+## Colours
+
+Each colour is a pair in OKLCH, written once with `light-dark()`. The window follows Windows. The greys lean a little towards the green, so both belong together.
+
+| Role | Token | Used for |
+| --- | --- | --- |
+| Background | `--paper` | The page |
+| | `--side` | The navigation and the lower edge |
+| | `--raised` | Things that float |
+| | `--hover`, `--selected` | Rows under the pointer, and the chosen one |
+| Lines | `--rule` | Between rows and parts |
+| | `--control-rule` | The edge of buttons and fields |
+| Text | `--text` | Headings, names of settings |
+| | `--text-muted` | Explanations, defaults, labels |
+| Ink | `--action`, `--action-hover`, `--on-action` | The main button, focus, the chosen page, the mark of a change |
+| Problem | `--danger` | Something can't be saved or done |
+| Warning | `--warning` | Something works, but not as expected |
+
+Problems and warnings always come with an icon and a sentence, so nobody needs to tell colours apart. Text has a contrast of at least 4.5 to 1 on every surface, the edge of a control 3 to 1. A unit test checks each pair in both modes.
+
+The colours of someone's borders and theme are content. They appear only in previews and in the fields that set them, always with a thin line around them, so that a colour close to the background can still be seen.
+
+## Type
+
+Segoe UI Variable, the font of Windows 11. Cascadia Mono only for text from the settings file, such as names, values and paths, so it is never taken for a text of the app.
+
+| Token | Size and line | Used for |
+| --- | --- | --- |
+| `--type-title` | 22 / 28 px | The title of a page |
+| `--type-heading` | 16 / 22 px | Groups of settings |
+| `--type-body` | 14 / 20 px | Everything else |
+| `--type-control` | 14 / 20 px, bold | Buttons, names of settings |
+| `--type-file` | 13 / 20 px | Text from the settings file |
+| `--type-small` | 12 / 16 px | Labels, the lower edge |
+
+Sizes are in `rem`, so they follow the text size of the user.
+
+## Space and shape
+
+- Distances are multiples of 4 px, from `--space-1` to `--space-12`. The space between groups is at least twice the space inside one.
+- Corners have 8 px. An inner corner is the outer one minus the distance between them, but at least 4 px.
+- Only things that float have a shadow.
+
+## Layout
+
+The navigation is on the left, the page on the right. The lower edge has the path of the file, the changes that wait, and the buttons to review and save them. In a narrow window the navigation moves above the page.
+
+A page of settings is a list of lines. Each has the name of the setting on the left, with its explanation below, and the field on the right. All fields of a page start at the same place, so the eye can follow them down. A changed setting has a dot in the ink before its name. Next to it, the default is named and can be set again.
+
+A preview stands above the settings it shows and stays there while they scroll by.
+
+## Motion
+
+Motion shows where something came from. In the layout preview, windows glide to their new place, as this is what komorebi will do. It takes 120, 180 or 240 ms with `cubic-bezier(0.4, 0, 0.2, 1)`, changes only `transform` and `opacity`, can be interrupted and never makes anyone wait. With reduced motion it takes no time.
+
+The preview of an animation is the exception. It lasts as long as the setting says, and it only plays when someone asks for it.
+
+## Keyboard and screen readers
+
+Everything works with the keyboard, also what can be dragged. The focus is a 2 px green line with a gap of 2 px. A problem is announced when it appears.
+
+## Words
+
+Short and plain. A setting has a readable name and, in Cascadia Mono, the name it has in the file. A message about a problem says what happened and what to do next. The app never promises more than it knows: "Saved" means the file is written, and only komorebi can say that it uses the file.

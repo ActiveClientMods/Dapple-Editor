@@ -1,5 +1,51 @@
 /* How plain elements look before a component says otherwise. */
-:root {
-  color-scheme: light dark;
-  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  font: var(--type-body);
+  /* The window is no web page. Only what comes from the settings file can be selected */
+  cursor: default;
+  user-select: none;
+}
+
+* {
+  scrollbar-color: var(--control-rule) transparent;
+  scrollbar-width: thin;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+button,
+select,
+summary {
+  cursor: pointer;
+}
+
+button {
+  font: var(--type-control);
+}
+
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
 }
