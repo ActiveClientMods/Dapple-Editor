@@ -7,6 +7,26 @@ import { isObject, isSame } from "./values";
 /** A colour that is neither light nor dark, to start with. */
 const FIRST_COLOUR = "#808080";
 
+/** A number that is a part of a whole. */
+interface Share {
+  /** The smallest part. */
+  readonly smallest: number;
+  /** The largest part. */
+  readonly largest: number;
+}
+
+/**
+ * Finds out whether a number is a part of a whole, such as the share of a column.
+ *
+ * @param kind - What the value has to be.
+ * @returns The limits of the part, or nothing if it is something else.
+ */
+export function toShare(kind: Kind): Share | undefined {
+  if (kind.kind !== "number" || kind.isWhole) return undefined;
+  const { smallest, largest } = kind;
+  return smallest !== null && largest !== null && smallest >= 0 && largest <= 1 ? { smallest, largest } : undefined;
+}
+
 /**
  * Makes a value to start with. It fits its kind, so komorebi accepts it.
  *
@@ -17,8 +37,12 @@ export function startingValue(kind: Kind): JsonValue {
   switch (kind.kind) {
     case "switch":
       return false;
-    case "number":
+    case "number": {
+      // With the smallest part, there would hardly be anything to see
+      const share = toShare(kind);
+      if (share) return (share.smallest + share.largest) / 2;
       return Math.min(Math.max(0, kind.smallest ?? 0), kind.largest ?? Infinity);
+    }
     case "text":
     case "path":
       return "";

@@ -7,9 +7,11 @@
   import JsonField from "../../components/JsonField.svelte";
   import NumberField from "../../components/NumberField.svelte";
   import Select from "../../components/Select.svelte";
+  import ShareField from "../../components/ShareField.svelte";
   import Switch from "../../components/Switch.svelte";
   import TextField from "../../components/TextField.svelte";
   import { toHex } from "../../settings/colours";
+  import { toShare } from "../../settings/kinds";
   import { isSame, type SettingsPath } from "../../settings/values";
   import { toText } from "../../settings/words";
   import type { Editor } from "../../state/editor.svelte";
@@ -33,18 +35,21 @@
   }
 
   const { editor, path, kind, fallback, labelledby }: Props = $props();
+  const share = $derived(toShare(kind));
   const value = $derived(editor.valueAt(path) ?? fallback ?? undefined);
 
   /**
    * Describes a choice for the menu.
    *
    * @param choice - The choice.
-   * @returns Its text, and what it means unless that only repeats the text.
+   * @returns Its text, and what it means. A meaning is left out if it only repeats the text, or if it is
+   * a drawing made of characters, which needs a fixed width.
    */
   function describeChoice(choice: Choice): { text: string; description: string | undefined } {
     const text = toText(choice.value);
-    const isRepeated = choice.description?.toLowerCase() === text.toLowerCase();
-    return { text, description: isRepeated ? undefined : (choice.description ?? undefined) };
+    const description = choice.description ?? "";
+    const isUseless = description.toLowerCase() === text.toLowerCase() || description.includes("```");
+    return { text, description: isUseless ? undefined : description };
   }
 
   /**
@@ -59,6 +64,8 @@
 
 {#if kind.kind === "switch"}
   <Switch isOn={typeof value === "boolean" ? value : undefined} {labelledby} onchange={set} />
+{:else if share}
+  <ShareField {...share} value={typeof value === "number" ? value : undefined} {labelledby} onchange={set} />
 {:else if kind.kind === "number"}
   <NumberField {...kind} value={typeof value === "number" ? value : undefined} {labelledby} onchange={set} />
 {:else if kind.kind === "text" || kind.kind === "path"}

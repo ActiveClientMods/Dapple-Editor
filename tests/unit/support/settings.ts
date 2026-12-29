@@ -4,6 +4,9 @@ import type { Setting } from "../../../src/backend/generated/Setting";
 /** A number without a decimal point. */
 export const WHOLE: Kind = { kind: "number", isWhole: true, smallest: -1000, largest: 1000 };
 
+/** A part of a whole. */
+export const SHARE: Kind = { kind: "number", isWhole: false, smallest: 0.1, largest: 0.9 };
+
 /** One of the given values. */
 export const LAYOUT: Kind = {
   kind: "choice",

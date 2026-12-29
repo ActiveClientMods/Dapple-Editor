@@ -1,5 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { mention, nameVariant, splitWords, toPieces, toText, toWords } from "../../../src/settings/words";
+import {
+  countsWindows,
+  mention,
+  nameEntry,
+  nameVariant,
+  splitWords,
+  toPieces,
+  toText,
+  toWords,
+} from "../../../src/settings/words";
 import { WHOLE } from "../support/settings";
 
 describe("Given the name of a setting", () => {
@@ -19,6 +28,17 @@ describe("Given a value", () => {
       expect(splitWords("BSP")).toBe("BSP");
       expect(toText("Rows")).toBe("Rows");
       expect(toText({ a: "b" })).toBe('{"a":"b"}');
+    });
+  });
+});
+
+describe("Given a group whose names are numbers", () => {
+  describe("When its entries are shown", () => {
+    test("Then rules say that the numbers count windows, and all others stay numbers", () => {
+      expect(countsWindows("layout_rules")).toBe(true);
+      expect(nameEntry("layout_rules", "1")).toBe("From 1 window on");
+      expect(nameEntry("layout_rules", "4")).toBe("From 4 windows on");
+      expect(nameEntry("display_index_preferences", "4")).toBe("4");
     });
   });
 });

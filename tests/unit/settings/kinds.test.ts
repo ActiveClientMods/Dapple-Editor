@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Kind } from "../../../src/backend/generated/Kind";
-import { hasForm, kindInside, startingValue, variantOf } from "../../../src/settings/kinds";
-import { EDGES, LAYOUT, THEME, WHOLE } from "../support/settings";
+import { hasForm, kindInside, startingValue, toShare, variantOf } from "../../../src/settings/kinds";
+import { EDGES, LAYOUT, SHARE, THEME, WHOLE } from "../support/settings";
 
 describe("Given a kind of setting", () => {
   describe("When a value to start with is needed", () => {
@@ -15,6 +15,18 @@ describe("Given a kind of setting", () => {
     test("Then a number is inside of its limits", () => {
       expect(startingValue({ kind: "number", isWhole: true, smallest: 1, largest: null })).toBe(1);
       expect(startingValue({ kind: "number", isWhole: true, smallest: null, largest: -5 })).toBe(-5);
+      expect(startingValue(SHARE)).toBe(0.5);
+    });
+  });
+});
+
+describe("Given a number", () => {
+  describe("When it lies between 0 and 1", () => {
+    test("Then it is a part of a whole, and any other number is not", () => {
+      expect(toShare(SHARE)).toEqual({ smallest: 0.1, largest: 0.9 });
+      expect(toShare(WHOLE)).toBeUndefined();
+      expect(toShare({ kind: "number", isWhole: false, smallest: 0, largest: 2 })).toBeUndefined();
+      expect(toShare({ kind: "number", isWhole: false, smallest: null, largest: 1 })).toBeUndefined();
     });
   });
 });
