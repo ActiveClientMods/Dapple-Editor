@@ -1,15 +1,19 @@
 <!-- The page with the text of the settings file. If the file has a mistake, it leads to it. -->
 <script lang="ts">
+  import type { Backend } from "../../backend/backend";
   import type { SettingsFile } from "../../backend/generated/SettingsFile";
   import Button from "../../components/Button.svelte";
   import Notice from "../../components/Notice.svelte";
   import PageHeading from "../../components/PageHeading.svelte";
   import type { Descriptions } from "../../state/descriptions.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
+  import OpenLog from "../log/OpenLog.svelte";
   import FileText from "./FileText.svelte";
 
   /** What it needs. */
   interface Props {
+    /** The Rust part of the app. */
+    backend: Pick<Backend, "openLog">;
     /** The state of the settings file. */
     openFile: OpenFile;
     /** The file that is open. */
@@ -18,7 +22,7 @@
     descriptions?: Descriptions;
   }
 
-  const { openFile, file, descriptions }: Props = $props();
+  const { backend, openFile, file, descriptions }: Props = $props();
   const mistake = $derived(file.content.kind === "broken" ? file.content : undefined);
 </script>
 
@@ -39,6 +43,8 @@
   <div class="actions">
     <Button look={mistake ? "primary" : "plain"} onclick={() => void openFile.openInEditor()}>Open in editor</Button>
     <Button onclick={() => void openFile.readAgain()}>Read again</Button>
+    <Button onclick={() => void openFile.choose()}>Choose another file</Button>
+    <OpenLog openLog={() => backend.openLog()} />
   </div>
   <FileText text={file.text} marked={mistake?.line} />
 </section>

@@ -1,10 +1,13 @@
 <!-- A page with settings. A page with only one group shows what is in it. -->
 <script lang="ts">
+  import { untrack } from "svelte";
   import type { Setting } from "../../backend/generated/Setting";
   import PageHeading from "../../components/PageHeading.svelte";
+  import type { SettingsPath } from "../../settings/values";
   import type { Editor } from "../../state/editor.svelte";
   import SettingRow from "./SettingRow.svelte";
   import SettingRows from "./SettingRows.svelte";
+  import { reveal, setTarget } from "./target";
 
   /** What the page needs. */
   interface Props {
@@ -18,9 +21,12 @@
     settings: readonly Setting[];
     /** Names in the file that komorebi doesn't know. */
     unknown?: readonly string[];
+    /** The way to the setting that the page leads to when it appears. */
+    target?: SettingsPath;
   }
 
-  const { title, summary, editor, settings, unknown = [] }: Props = $props();
+  const { title, summary, editor, settings, unknown = [], target = [] }: Props = $props();
+  setTarget(untrack(() => target));
   const [only, ...others] = $derived(settings);
   const group = $derived(only?.kind.kind === "group" && others.length === 0 ? only.kind.settings : undefined);
 
@@ -43,7 +49,13 @@
   }
 </script>
 
-<section>
+<section
+  {@attach (page: HTMLElement) => {
+    untrack(() => {
+      reveal(page, target);
+    });
+  }}
+>
   <PageHeading {title} {summary} />
   {#if only && group}
     <SettingRows {editor} path={[only.name]} settings={group} />

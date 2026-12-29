@@ -1,30 +1,35 @@
-<!-- The path of the open file, a button to choose another one, and why the last step failed. -->
+<!-- The path of the open file, what just happened to it, and why the last step failed. -->
 <script lang="ts">
-  import Button from "../../components/Button.svelte";
   import Notice from "../../components/Notice.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
+  import type { Saving } from "../../state/saving.svelte";
 
   /** What it needs. */
   interface Props {
     /** The state of the settings file. */
     openFile: OpenFile;
+    /** Knows what just happened. */
+    saving: Saving;
   }
 
-  const { openFile }: Props = $props();
+  const { openFile, saving }: Props = $props();
 </script>
 
 {#if openFile.file}
   <div class="path">
-    {#if openFile.failure}<Notice text={openFile.failure} />{/if}
+    {#if openFile.steps.failure}<Notice text={openFile.steps.failure} />{/if}
+    <!-- It is always there, as screen readers only read what appears in something they already know -->
+    <div role="status">
+      {#each saving.messages as message (message)}<p>{message}</p>{/each}
+    </div>
     <span class="file">{openFile.file.path}</span>
   </div>
-  <Button onclick={() => void openFile.choose()}>Choose another file</Button>
 {/if}
 
 <style>
   .path {
     display: grid;
-    flex: 1 1 12rem;
+    flex: 1 1 14rem;
     gap: var(--space-1);
     min-width: 0;
   }

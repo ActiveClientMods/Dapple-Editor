@@ -1,7 +1,8 @@
 import type { Backend } from "../backend/backend";
-import { describeFailure } from "../backend/describe-failure";
+import type { SettingChange } from "../backend/generated/SettingChange";
 import type { SettingsEdit } from "../backend/generated/SettingsEdit";
 import type { SettingsFile } from "../backend/generated/SettingsFile";
+import { Steps } from "./steps.svelte";
 
 /** The parts of the backend that open and change files. */
 type FileBackend = Pick<
@@ -14,17 +15,14 @@ export class OpenFile {
   /** Opens and changes the files. */
   readonly #backend: FileBackend;
 
-  /** The end of the last step. The next one waits for it, so that no change overtakes another. */
-  #lastStep: Promise<void> = Promise.resolve();
+  /** Everything that happens to the file, one after the other. */
+  readonly steps = new Steps();
 
-  /** How many steps are running or waiting. */
-  #steps = $state(0);
+  /** How often a file was read from the disk or written to it. What was known about it before is old then. */
+  readings = $state(0);
 
   /** The file. While there is none, nothing can be edited. */
   file = $state.raw<SettingsFile>();
-
-  /** Why the last step failed, as a sentence for the user. */
-  failure = $state<string>();
 
   /**
    * Starts without a file.
@@ -36,12 +34,12 @@ export class OpenFile {
   }
 
   /**
-   * Whether something is still going on.
+   * What differs from the file on the disk.
    *
-   * @returns True until the last step is over.
+   * @returns The changes. There are none while the file can't be edited.
    */
-  get isBusy(): boolean {
-    return this.#steps > 0;
+  get changes(): readonly SettingChange[] {
+    return this.file?.content.kind === "editable" ? this.file.content.changes : [];
   }
 
   /**
@@ -68,25 +66,25 @@ export class OpenFile {
    * @returns A promise that is done when it is open or the reason is known.
    */
   find(): Promise<void> {
-    return this.#replaceBy(() => this.#backend.findSettings());
+    return this.#loadBy(() => this.#backend.findSettings());
   }
 
   /**
-   * Lets the user choose a file. If they choose none, the one from before stays.
+   * Lets the user choose a file. If they choose none, or keep their changes, the one from before stays.
    *
    * @returns A promise that is done when it is open or the reason is known.
    */
   choose(): Promise<void> {
-    return this.#replaceBy(() => this.#backend.chooseSettings());
+    return this.#loadBy(() => this.#backend.chooseSettings());
   }
 
   /**
-   * Reads the file again.
+   * Reads the file again, unless the user wants to keep their changes.
    *
    * @returns A promise that is done when it is open or the reason is known.
    */
   readAgain(): Promise<void> {
-    return this.#replaceBy(() => this.#backend.readSettingsAgain());
+    return this.#loadBy(() => this.#backend.readSettingsAgain(false));
   }
 
   /**
@@ -95,7 +93,7 @@ export class OpenFile {
    * @returns A promise that is done when the program starts or the reason is known.
    */
   openInEditor(): Promise<void> {
-    return this.#run(() => this.#backend.openInEditor());
+    return this.steps.run(() => this.#backend.openInEditor());
   }
 
   /**
@@ -127,35 +125,37 @@ export class OpenFile {
   }
 
   /**
-   * Shows another file, or another state of it, if there is one.
+   * Shows a file as it was just read from the disk or written to it.
    *
-   * @param open - Opens or changes it.
+   * @param file - The file.
+   */
+  load(file: SettingsFile): void {
+    this.file = file;
+    this.readings++;
+  }
+
+  /**
+   * Reads a file, if there is one.
+   *
+   * @param read - Reads it.
    * @returns A promise that is done when it is there or the reason is known.
    */
-  #replaceBy(open: () => Promise<SettingsFile | null>): Promise<void> {
-    return this.#run(async () => {
-      this.file = (await open()) ?? this.file;
+  #loadBy(read: () => Promise<SettingsFile | null>): Promise<void> {
+    return this.steps.run(async () => {
+      const file = await read();
+      if (file) this.load(file);
     });
   }
 
   /**
-   * Runs a step after all earlier ones, and keeps the reason when it fails.
+   * Shows another state of the file, if there is one.
    *
-   * @param step - The step.
-   * @returns A promise that is done when the step is over.
+   * @param change - Changes it.
+   * @returns A promise that is done when it is there or the reason is known.
    */
-  #run(step: () => Promise<void>): Promise<void> {
-    this.#steps++;
-    this.#lastStep = this.#lastStep.then(async () => {
-      this.failure = undefined;
-      try {
-        await step();
-      } catch (error) {
-        this.failure = describeFailure(error);
-      } finally {
-        this.#steps--;
-      }
+  #replaceBy(change: () => Promise<SettingsFile | null>): Promise<void> {
+    return this.steps.run(async () => {
+      this.file = (await change()) ?? this.file;
     });
-    return this.#lastStep;
   }
 }

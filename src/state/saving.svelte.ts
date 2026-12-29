@@ -1,0 +1,198 @@
+import type { Backend } from "../backend/backend";
+import { describeFailure } from "../backend/describe-failure";
+import type { FileOnDisk } from "../backend/generated/FileOnDisk";
+import type { SaveOutcome } from "../backend/generated/SaveOutcome";
+import type { SettingChange } from "../backend/generated/SettingChange";
+import type { SettingsFile } from "../backend/generated/SettingsFile";
+import type { OpenFile } from "./open-file.svelte";
+
+/** The parts of the backend that save and compare. */
+type SavingBackend = Pick<Backend, "saveSettings" | "compareWithDisk" | "reapplyChanges" | "readSettingsAgain">;
+
+/** What happened to the file on the disk while it was open. */
+export type Conflict = Exclude<FileOnDisk, "same">;
+
+/** What the user reads when the file was read again without asking. */
+const READ_AGAIN = "Another program changed the file. Dapple shows its new content.";
+
+/** Brings the changes to the disk, and notices when another program changed the file there. */
+export class Saving {
+  /** Saves and compares. */
+  readonly #backend: SavingBackend;
+
+  /** The file with the changes. */
+  readonly #openFile: OpenFile;
+
+  /** What happened on the disk since which reading, and whether the user goes on anyway. */
+  #found = $state.raw<{ readonly reading: number; readonly conflict: Conflict; readonly isAccepted: boolean }>();
+
+  /** The changes that didn't fit any more in which reading. */
+  #lost = $state.raw<{ readonly reading: number; readonly changes: readonly SettingChange[] }>();
+
+  /** What to tell about which state of the file. */
+  #news = $state.raw<{ readonly file: SettingsFile; readonly messages: readonly string[] }>();
+
+  /** Whether the file is being saved now. */
+  isSaving = $state(false);
+
+  /** Why the file can't be compared with the disk, as a sentence for the user. */
+  failure = $state<string>();
+
+  /**
+   * Saves a file.
+   *
+   * @param backend - Saves and compares.
+   * @param openFile - The file.
+   */
+  constructor(backend: SavingBackend, openFile: OpenFile) {
+    this.#backend = backend;
+    this.#openFile = openFile;
+  }
+
+  /**
+   * What the user has to decide about, as their changes and the disk don't fit together.
+   *
+   * @returns What happened, or nothing if all is well or the user goes on editing.
+   */
+  get conflict(): Conflict | undefined {
+    const found = this.#found;
+    return found?.reading === this.#openFile.readings && !found.isAccepted ? found.conflict : undefined;
+  }
+
+  /**
+   * The changes that couldn't be made again in the newer file.
+   *
+   * @returns The changes, until the user has read them or the file is saved.
+   */
+  get lost(): readonly SettingChange[] {
+    return this.#lost?.reading === this.#openFile.readings ? this.#lost.changes : [];
+  }
+
+  /**
+   * What just happened, as sentences for the user.
+   *
+   * @returns The sentences. They are gone with the next change.
+   */
+  get messages(): readonly string[] {
+    return this.#news?.file === this.#openFile.file ? (this.#news?.messages ?? []) : [];
+  }
+
+  /**
+   * Saves all changes that are there when the earlier steps are done.
+   *
+   * @returns How it ended, or nothing if there was nothing to save or the reason of a failure is known.
+   */
+  async save(): Promise<SaveOutcome["kind"] | undefined> {
+    let ending: SaveOutcome["kind"] | undefined;
+    await this.#openFile.steps.run(async () => {
+      if (this.#openFile.changes.length === 0) return;
+      this.isSaving = true;
+      try {
+        const outcome = await this.#backend.saveSettings();
+        ending = outcome.kind;
+        if (outcome.kind === "saved") this.#load(outcome.file, outcome.messages);
+        if (outcome.kind === "changedOnDisk") this.#notice("changed", false);
+      } finally {
+        this.isSaving = false;
+      }
+    });
+    return ending;
+  }
+
+  /**
+   * Looks whether another program changed the file. Without own changes, the new content is just shown.
+   *
+   * @returns A promise that is done when it is known.
+   */
+  async look(): Promise<void> {
+    try {
+      await this.#openFile.steps.queue(() => this.#compare());
+      this.failure = undefined;
+    } catch (error) {
+      this.failure = describeFailure(error);
+    }
+  }
+
+  /**
+   * Reads the newer file and makes the changes in it once more.
+   *
+   * @returns A promise that is done when they are there or the reason is known.
+   */
+  reapply(): Promise<void> {
+    return this.#openFile.steps.run(async () => {
+      const { file, lost } = await this.#backend.reapplyChanges();
+      this.#load(file, lost.length === 0 ? ["Your changes are in the new content now. They are not saved yet."] : []);
+      this.#lost = { reading: this.#openFile.readings, changes: lost };
+    });
+  }
+
+  /**
+   * Reads the newer file and gives the changes up.
+   *
+   * @returns A promise that is done when it is there or the reason is known.
+   */
+  drop(): Promise<void> {
+    return this.#openFile.steps.run(() => this.#readAgain([]));
+  }
+
+  /** Goes on with the changes as they are. Saving asks once more. */
+  keepEditing(): void {
+    if (this.#found) this.#found = { ...this.#found, isAccepted: true };
+  }
+
+  /** Puts the list of lost changes away. */
+  forgetLost(): void {
+    this.#lost = undefined;
+  }
+
+  /** Compares the file with the disk and does what follows from it. */
+  async #compare(): Promise<void> {
+    if (!this.#openFile.file) return;
+    const found = await this.#backend.compareWithDisk();
+    if (found === "same") this.#found = undefined;
+    else if (found === "changed" && this.#openFile.changes.length === 0) await this.#readAgain([READ_AGAIN]);
+    else this.#notice(found, this.#isAccepted(found));
+  }
+
+  /**
+   * Tells whether the user already goes on in spite of a conflict.
+   *
+   * @param conflict - What happened on the disk.
+   * @returns Whether they know about it.
+   */
+  #isAccepted(conflict: Conflict): boolean {
+    const found = this.#found;
+    return found?.reading === this.#openFile.readings && found.conflict === conflict && found.isAccepted;
+  }
+
+  /**
+   * Remembers what happened on the disk.
+   *
+   * @param conflict - What happened.
+   * @param isAccepted - Whether the user goes on anyway.
+   */
+  #notice(conflict: Conflict, isAccepted: boolean): void {
+    this.#found = { reading: this.#openFile.readings, conflict, isAccepted };
+  }
+
+  /**
+   * Reads the file again without its changes.
+   *
+   * @param messages - What to tell about it.
+   */
+  async #readAgain(messages: readonly string[]): Promise<void> {
+    const file = await this.#backend.readSettingsAgain(true);
+    if (file) this.#load(file, messages);
+  }
+
+  /**
+   * Shows a file as it is on the disk now.
+   *
+   * @param file - The file.
+   * @param messages - What to tell about it.
+   */
+  #load(file: SettingsFile, messages: readonly string[]): void {
+    this.#openFile.load(file);
+    this.#news = { file, messages };
+  }
+}

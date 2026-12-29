@@ -8,6 +8,7 @@
   import { isObject, type SettingsPath } from "../../settings/values";
   import type { Editor } from "../../state/editor.svelte";
   import Field from "./Field.svelte";
+  import { rowId } from "./target";
 
   /** What the field needs. */
   interface Props {
@@ -41,7 +42,7 @@
 
 <div class="map" role="group" aria-labelledby={labelledby}>
   {#each names as name (name)}
-    <div class="item">
+    <div class="item" id={rowId([...path, name])}>
       <code id={`${id}-${name}`}>{name}</code>
       <div class="field">
         <Field {editor} path={[...path, name]} kind={kind.item} labelledby={`${labelledby} ${id}-${name}`} />

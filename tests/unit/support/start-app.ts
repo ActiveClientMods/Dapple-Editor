@@ -1,0 +1,23 @@
+import { render } from "@testing-library/svelte";
+import App from "../../../src/App.svelte";
+import { Descriptions } from "../../../src/state/descriptions.svelte";
+import { OpenFile } from "../../../src/state/open-file.svelte";
+import { Place } from "../../../src/state/place.svelte";
+import { SavePreview } from "../../../src/state/save-preview.svelte";
+import { Saving } from "../../../src/state/saving.svelte";
+import type { FakeBackend } from "./fake-backend";
+
+/**
+ * Shows the whole window as it is after the start.
+ *
+ * @param backend - Stands in for the Rust part.
+ * @returns A promise that is done when the file is open and described.
+ */
+export async function startApp(backend: FakeBackend): Promise<void> {
+  const openFile = new OpenFile(backend);
+  const descriptions = new Descriptions(backend);
+  const saving = new Saving(backend, openFile);
+  const preview = new SavePreview(backend, openFile);
+  render(App, { backend, openFile, descriptions, saving, preview, place: new Place() });
+  await Promise.all([openFile.find(), descriptions.load()]);
+}

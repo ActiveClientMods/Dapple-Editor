@@ -11,6 +11,7 @@
   import { mention } from "../../settings/words";
   import type { Editor } from "../../state/editor.svelte";
   import Field from "./Field.svelte";
+  import { getTarget, isAround, rowId } from "./target";
 
   /** What the field needs. */
   interface Props {
@@ -29,6 +30,7 @@
 
   const { editor, path, kind, labelledby }: Props = $props();
   const id = $props.id();
+  const target = getTarget();
   const value = $derived(editor.valueAt(path));
   const values = $derived(Array.isArray(value) ? value : []);
   const isShort = $derived(SHORT.includes(kind.item.kind));
@@ -36,13 +38,13 @@
 
 <div class="list" role="group" aria-labelledby={labelledby}>
   {#each values as value, index (index)}
-    <div class="item">
+    <div class="item" id={rowId([...path, index])}>
       <span class="unseen" id={`${id}-${index}`}>{`Number ${index + 1}`}</span>
       <div class="field">
         {#if isShort}
           <Field {editor} path={[...path, index]} kind={kind.item} labelledby={`${labelledby} ${id}-${index}`} />
         {:else}
-          <Fold>
+          <Fold isOpen={isAround([...path, index], target)}>
             {#snippet title()}<span class="title">{index + 1}. {mention(value)}</span>{/snippet}
             <Field {editor} path={[...path, index]} kind={kind.item} labelledby={`${labelledby} ${id}-${index}`} />
           </Fold>

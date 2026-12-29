@@ -102,6 +102,25 @@ export const PAGE_GROUPS: readonly PageGroup[] = [
   },
 ];
 
+/** The title of the page with everything that has no place on another one. */
+export const MORE = "More";
+
+/** The title of the page with the text of the file. */
+export const FILE = "Settings file";
+
+/** The title of the page that shows what saving would do. The navigation doesn't have it. */
+export const REVIEW = "Review";
+
+/**
+ * Finds the page of a setting.
+ *
+ * @param name - The name of the outermost setting.
+ * @returns The title of the page.
+ */
+export function pageOf(name: string): string {
+  return PAGE_GROUPS.flatMap(({ pages }) => pages).find(({ names }) => names.includes(name))?.title ?? MORE;
+}
+
 /** The names of all settings that have a place on one of the pages. */
 const PLACED = new Set(PAGE_GROUPS.flatMap(({ pages }) => pages).flatMap(({ names }) => names));
 

@@ -1,18 +1,27 @@
 <!-- The navigation and the page that is chosen in it. -->
 <script lang="ts">
+  import type { Backend } from "../../backend/backend";
   import type { Content } from "../../backend/generated/Content";
   import type { SettingsFile } from "../../backend/generated/SettingsFile";
-  import { findChanges } from "../../settings/changes";
-  import { otherSettings, PAGE_GROUPS, settingsOf } from "../../settings/pages";
+  import { FILE, MORE, otherSettings, PAGE_GROUPS, REVIEW, settingsOf } from "../../settings/pages";
   import { isObject } from "../../settings/values";
   import type { Editor } from "../../state/editor.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
+  import type { Place } from "../../state/place.svelte";
+  import type { SavePreview } from "../../state/save-preview.svelte";
   import FilePage from "../file/FilePage.svelte";
   import Navigation from "../navigation/Navigation.svelte";
+  import ReviewPage from "../review/ReviewPage.svelte";
   import SettingsPage from "./SettingsPage.svelte";
 
   /** What the pages need. */
   interface Props {
+    /** The Rust part of the app. */
+    backend: Backend;
+    /** The page that is shown. */
+    place: Place;
+    /** Knows what saving would do. */
+    preview: SavePreview;
     /** Changes the settings. */
     editor: Editor;
     /** The state of the settings file. */
@@ -23,21 +32,15 @@
     content: Extract<Content, { kind: "editable" }>;
   }
 
-  /** The title of the page with everything that has no place on another one. */
-  const MORE = "More";
-  /** The title of the page with the text of the file. */
-  const FILE = "Settings file";
-
-  const { editor, openFile, file, content }: Props = $props();
-  let current = $state("Monitors");
+  const { backend, place, preview, editor, openFile, file, content }: Props = $props();
 
   const pages = PAGE_GROUPS.flatMap((group) => group.pages);
-  const page = $derived(pages.find(({ title }) => title === current));
+  const page = $derived(pages.find(({ title }) => title === place.page));
   const others = $derived(
     otherSettings(editor.settings, isObject(content.current) ? Object.keys(content.current) : []),
   );
   /** For each changed setting, the name of the outermost one that it belongs to. */
-  const changed = $derived(findChanges(content.saved, content.current).map(({ path }) => path[0]));
+  const changed = $derived(content.changes.map(({ path }) => path[0]));
   const placed = new Set<unknown>(pages.flatMap(({ names }) => names));
 
   const groups = $derived([
@@ -61,19 +64,27 @@
 <div>
   <Navigation
     {groups}
-    {current}
+    current={place.page}
     onselect={(title: string) => {
-      current = title;
+      place.open(title);
     }}
   />
-  {#key current}
+  {#key place.visit}
     <main>
       {#if page}
-        <SettingsPage {...page} {editor} settings={settingsOf(page, editor.settings)} />
-      {:else if current === MORE}
-        <SettingsPage title={MORE} summary="Settings that have no place on another page." {editor} {...others} />
+        <SettingsPage {...page} {editor} settings={settingsOf(page, editor.settings)} target={place.target} />
+      {:else if place.page === MORE}
+        <SettingsPage
+          title={MORE}
+          summary="Settings that have no place on another page."
+          {editor}
+          {...others}
+          target={place.target}
+        />
+      {:else if place.page === REVIEW}
+        <ReviewPage {editor} {openFile} {preview} {place} />
       {:else}
-        <FilePage {openFile} {file} />
+        <FilePage {backend} {openFile} {file} />
       {/if}
     </main>
   {/key}
