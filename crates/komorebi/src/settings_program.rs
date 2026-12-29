@@ -3,6 +3,9 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+use schema::Setting;
+
+use crate::corrections::correct;
 use crate::komorebic::{Komorebic, KomorebicError};
 
 /// A program with a settings file. The app knows nothing else about it.
@@ -13,6 +16,13 @@ pub trait SettingsProgram: Send + Sync {
     ///
     /// Fails with a sentence for the user when the program can't tell.
     fn find(&self) -> Result<Option<PathBuf>, FindError>;
+
+    /// Describes all settings that the installed version of the program knows.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when the program can't tell.
+    fn describe(&self) -> Result<Vec<Setting>, DescribeError>;
 }
 
 /// Why the settings file can't be found.
@@ -28,6 +38,11 @@ pub enum FindError {
     #[error("{0} You can also choose the settings file yourself.")]
     Komorebic(#[from] KomorebicError),
 }
+
+/// Why the settings can't be described.
+#[derive(Debug, thiserror::Error)]
+#[error("Dapple can't show the settings, as komorebi doesn't say which ones it has. {0}")]
+pub struct DescribeError(#[from] KomorebicError);
 
 /// The window manager komorebi.
 pub struct Komorebi {
@@ -56,5 +71,11 @@ impl SettingsProgram for Komorebi {
                 (KomorebicError::Failed { .. }, Some(folder)) => FindError::Folder(folder.clone()),
                 _ => error.into(),
             })
+    }
+
+    fn describe(&self) -> Result<Vec<Setting>, DescribeError> {
+        let mut schema = self.komorebic.static_config_schema()?;
+        correct(&mut schema);
+        Ok(schema::read(&schema))
     }
 }

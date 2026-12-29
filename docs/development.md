@@ -32,6 +32,7 @@ src-tauri/            the app, in Rust
 crates/document/      changes single values in a JSON file and keeps the rest of its text
 crates/komorebi/      everything that knows komorebi, behind one small interface
 crates/saving/        replaces files safely and keeps backups
+crates/schema/        describes settings from a JSON schema and checks values, see schema.md
 crates/test-komorebic/ stands in for komorebic, with invented answers
 scripts/              starts the app for development
 tests/fixtures/       invented settings
