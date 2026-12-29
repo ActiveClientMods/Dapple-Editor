@@ -3,5 +3,6 @@ target/
 tests/out/
 src-tauri/gen/
 src-tauri/permissions/
+src/backend/generated/
 bun.lock
 *.md

@@ -79,6 +79,8 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      # The tests write the types that the window shares with Rust
+      - run: git diff --exit-code --stat -- src/backend/generated
 
   e2e:
     needs: changes

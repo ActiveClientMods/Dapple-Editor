@@ -11,7 +11,7 @@ const TSDOC_TAGS = ["remarks", "packageDocumentation", "typeParam", "defaultValu
 
 export default defineConfig(
   {
-    ignores: ["dist/", "target/", "node_modules/", "tests/out/", "src-tauri/gen/"],
+    ignores: ["dist/", "target/", "node_modules/", "tests/out/", "src-tauri/gen/", "src/backend/generated/"],
   },
   {
     files: ["**/*.ts", "**/*.svelte"],
