@@ -1,0 +1,5 @@
+/* How plain elements look before a component says otherwise. */
+:root {
+  color-scheme: light dark;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
