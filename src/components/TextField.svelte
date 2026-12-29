@@ -16,6 +16,8 @@
     step?: number | "any";
     /** Says why a text isn't allowed. */
     check?: (text: string) => string | undefined;
+    /** Called with the text while it is written, also when it isn't allowed. */
+    oninput?: (text: string) => void;
     /** Called with a new text when the field is left or Enter is pressed. */
     onchange: (text: string) => void;
   }
@@ -28,6 +30,7 @@
     type = "text",
     step,
     check = () => undefined,
+    oninput,
     onchange,
   }: Props = $props();
   const id = $props.id();
@@ -61,6 +64,7 @@
     aria-labelledby={labelledby}
     aria-invalid={reason !== undefined}
     aria-describedby={reason === undefined ? undefined : id}
+    oninput={(event) => oninput?.(event.currentTarget.value)}
     onchange={(event) => {
       take(event.currentTarget.value);
     }}
