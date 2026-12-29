@@ -153,3 +153,63 @@ describe("Given a list of rules", () => {
     });
   });
 });
+
+describe("Given open windows", () => {
+  const windows = [
+    { title: "Song", exe: "player.exe", class: "Main" },
+    { title: "", exe: "notes.exe", class: "Dialog" },
+  ];
+  const text = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Text" });
+
+  /**
+   * Chooses what a new rule compares.
+   *
+   * @param position - The position of the choice.
+   */
+  async function compare(position: string): Promise<void> {
+    await fireEvent.change(screen.getByRole("combobox", { name: "What is compared" }), { target: { value: position } });
+  }
+
+  describe("When one of them is picked for a rule", () => {
+    test("Then its text is there and follows what is compared", async () => {
+      const page = await showRules([]);
+      page.backend.windows = windows;
+      await click("Add rule");
+      await click("Pick a window");
+      expect(await screen.findByRole("button", { name: /^No title/ })).toBeTruthy();
+      await click(/^Song/);
+
+      expect(text().value).toBe("player.exe");
+      expect(document.activeElement).toBe(text());
+      expect(screen.queryByRole("list", { name: "Open windows" })).toBeNull();
+      await compare("1");
+      expect(text().value).toBe("Song");
+      await click("Add");
+      await expectRules(page, [{ kind: "Title", id: "Song", matching_strategy: "Equals" }]);
+    });
+
+    test("Then a text that the user writes instead stays", async () => {
+      const page = await showRules([]);
+      page.backend.windows = windows;
+      await click("Add rule");
+      await click("Pick a window");
+      await click(/^Song/);
+      await writeText("mine");
+      await compare("1");
+      expect(text().value).toBe("mine");
+    });
+  });
+
+  describe("When there are none, or komorebi isn't running", () => {
+    test("Then a sentence says so", async () => {
+      const page = await showRules([]);
+      await click("Add rule");
+      await click("Pick a window");
+      expect(await screen.findByText("komorebi arranges no window at the moment.")).toBeTruthy();
+      await click("Pick a window");
+      page.backend.windows = undefined;
+      await click("Pick a window");
+      expect((await screen.findByRole("alert")).textContent).toContain("komorebi isn't running.");
+    });
+  });
+});

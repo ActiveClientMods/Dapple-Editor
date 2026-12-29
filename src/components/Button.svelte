@@ -12,13 +12,15 @@
     label?: string;
     /** Whether it can't be used now. */
     isDisabled?: boolean;
+    /** Whether the part that it opens and closes is open. Only needed if there is one. */
+    isOpen?: boolean;
     /** Called on a click, with the element of the button. */
     onclick: (button: HTMLElement) => void;
     /** The text. */
     children: Snippet;
   }
 
-  const { look = "plain", icon: Icon, label, isDisabled = false, onclick, children }: Props = $props();
+  const { look = "plain", icon: Icon, label, isDisabled = false, isOpen, onclick, children }: Props = $props();
 </script>
 
 <!-- A button that is really disabled would lose the focus, for example after saving -->
@@ -27,6 +29,7 @@
   class={look}
   aria-label={label}
   aria-disabled={isDisabled}
+  aria-expanded={isOpen}
   onclick={({ currentTarget }) => {
     if (!isDisabled) onclick(currentTarget);
   }}

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { $, browser, expect } from "@wdio/globals";
 import { expectReview } from "../support/fields";
-import { SAMPLE, SETTINGS_FILE } from "../support/paths";
+import { LOG, SAMPLE, SETTINGS_FILE } from "../support/paths";
 
 /** The last lines of the rules in the invented settings. */
 const END = '"matching_strategy": "Regex" }\r\n\t\t]';
@@ -23,6 +23,27 @@ describe("Given the settings that the app has opened", () => {
 
       const rule = '{ "kind": "Exe", "id": "invented-notes.exe", "matching_strategy": "Equals" }';
       expect(readFileSync(SETTINGS_FILE, "utf8")).toBe(original.replace(END, `${END},\r\n\t\t${rule}`));
+    });
+  });
+
+  describe("When an open window is picked for a rule", () => {
+    it("Then the rule has the name of its program", async () => {
+      const list = $("//li[.//code='ignore_rules']");
+      await list.$("button=Add rule").click();
+      await list.$("button=Pick a window").click();
+      await list.$("button*=Another secret title").click();
+      await browser.keys("Enter");
+      await expectReview("Review 1 change");
+      await $("button=Save").click();
+
+      const rule = '{ "kind": "Exe", "id": "invented-player.exe", "matching_strategy": "Equals" }';
+      await browser.waitUntil(() => readFileSync(SETTINGS_FILE, "utf8").split(rule).length === 3);
+    });
+
+    it("Then the log knows neither the window nor its program", () => {
+      const log = readFileSync(LOG, "utf8");
+      expect(log).toContain("Dapple started");
+      expect(log).not.toMatch(/secret|invented-player/);
     });
   });
 });

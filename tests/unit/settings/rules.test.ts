@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { nameComparison, nameKind, readChoices, readRule, writeCondition } from "../../../src/settings/rules";
+import { nameComparison, nameKind, readChoices, readRule, textOf, writeCondition } from "../../../src/settings/rules";
 import { LAYOUT, RULE, THEME } from "../support/settings";
 
 describe("Given the elements of a list", () => {
@@ -52,6 +52,20 @@ describe("Given a name that Dapple has no words for", () => {
     test("Then it is split into its words", () => {
       expect(nameKind("ParentClass")).toBe("Parent Class");
       expect(nameComparison("SoundsLike")).toBe("sounds like");
+    });
+  });
+});
+
+describe("Given an open window", () => {
+  describe("When a rule compares its path", () => {
+    test("Then the text is unknown, as komorebi doesn't tell it", () => {
+      const window = { title: "Song", exe: "player.exe", class: "Main" };
+      expect(["Exe", "Class", "Title", "Path"].map((kind) => textOf(window, kind))).toEqual([
+        "player.exe",
+        "Main",
+        "Song",
+        undefined,
+      ]);
     });
   });
 });

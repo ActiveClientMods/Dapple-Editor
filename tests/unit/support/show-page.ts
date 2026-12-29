@@ -1,8 +1,10 @@
 import { render } from "@testing-library/svelte";
 import type { Setting } from "../../../src/backend/generated/Setting";
+import { WINDOWS } from "../../../src/features/rules/windows";
 import SettingsPage from "../../../src/features/settings/SettingsPage.svelte";
 import type { JsonObject } from "../../../src/settings/values";
 import { Editor } from "../../../src/state/editor.svelte";
+import { OpenWindows } from "../../../src/state/open-windows.svelte";
 import { OpenFile } from "../../../src/state/open-file.svelte";
 import { FakeBackend } from "./fake-backend";
 
@@ -25,6 +27,7 @@ export async function showPage(settings: readonly Setting[], saved: JsonObject =
   const backend = new FakeBackend(saved, settings);
   const openFile = new OpenFile(backend);
   await openFile.find();
-  render(SettingsPage, { title: "Page", summary: "About it.", editor: new Editor(openFile, settings), settings });
+  const props = { title: "Page", summary: "About it.", editor: new Editor(openFile, settings), settings };
+  render(SettingsPage, { props, context: new Map([[WINDOWS, new OpenWindows(backend)]]) });
   return { backend, openFile };
 }
