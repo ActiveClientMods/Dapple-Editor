@@ -9,6 +9,7 @@ use serde_json::Value;
 
 use crate::corrections::correct;
 use crate::komorebic::{Komorebic, KomorebicError};
+use crate::monitor::Monitor;
 use crate::restart::is_kept;
 use crate::rules::find_wrong_patterns;
 
@@ -51,6 +52,14 @@ pub trait SettingsProgram: Send + Sync {
     ///
     /// Fails with a sentence for the user when nobody can tell.
     fn is_running(&self) -> Result<bool, KomorebicError>;
+
+    /// The connected monitors in the order in which the program counts them, or nothing if it isn't
+    /// running.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when nobody can tell.
+    fn monitors(&self) -> Result<Option<Vec<Monitor>>, KomorebicError>;
 }
 
 /// Why the settings file can't be found.
@@ -141,5 +150,9 @@ impl SettingsProgram for Komorebi {
 
     fn is_running(&self) -> Result<bool, KomorebicError> {
         self.komorebic.is_running()
+    }
+
+    fn monitors(&self) -> Result<Option<Vec<Monitor>>, KomorebicError> {
+        self.komorebic.monitors()
     }
 }

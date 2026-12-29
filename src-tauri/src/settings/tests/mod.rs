@@ -58,6 +58,10 @@ impl SettingsProgram for FakeProgram {
     fn is_running(&self) -> Result<bool, KomorebicError> {
         Ok(self.is_running)
     }
+
+    fn monitors(&self) -> Result<Option<Vec<Monitor>>, KomorebicError> {
+        Ok(None)
+    }
 }
 
 /// A folder with a settings file that the program uses.

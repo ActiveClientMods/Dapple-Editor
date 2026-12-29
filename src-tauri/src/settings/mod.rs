@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use document::Draft;
-use komorebi::SettingsProgram;
+use komorebi::{Monitor, SettingsProgram};
 use saving::{Backups, FileSystem, SafeSave, SaveError};
 use schema::Setting;
 use tracing::{info, warn};
@@ -125,6 +125,18 @@ impl Settings {
     fn describe(&self) -> Result<Vec<Setting>, String> {
         self.program.describe().map_err(|error| {
             warn!("The settings can't be described");
+            error.to_string()
+        })
+    }
+
+    /// The connected monitors as the program counts them, or nothing if it isn't running.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when the program can't be asked.
+    pub fn monitors(&self) -> Result<Option<Vec<Monitor>>, String> {
+        self.program.monitors().map_err(|error| {
+            warn!("The monitors can't be listed");
             error.to_string()
         })
     }

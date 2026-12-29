@@ -1,0 +1,98 @@
+{
+  "monitors": {
+    "elements": [
+      {
+        "id": 20,
+        "name": "DISPLAY1",
+        "device": "INV0001",
+        "device_id": "INV0001-1&invented&0",
+        "serial_number_id": "SERIAL1",
+        "size": {
+          "left": 0,
+          "top": 0,
+          "right": 2560,
+          "bottom": 1440
+        },
+        "work_area_size": {
+          "left": 0,
+          "top": 0,
+          "right": 2560,
+          "bottom": 1392
+        },
+        "workspaces": {
+          "elements": [
+            {
+              "containers": {
+                "elements": [
+                  {
+                    "windows": {
+                      "elements": [
+                        {
+                          "title": "A secret invented title",
+                          "exe": "invented-player.exe",
+                          "class": "InventedWindow"
+                        }
+                      ],
+                      "focused": 0
+                    }
+                  }
+                ],
+                "focused": 0
+              }
+            }
+          ],
+          "focused": 0
+        }
+      },
+      {
+        "id": 20,
+        "name": "DISPLAY2",
+        "device": "INV0002",
+        "device_id": "INV0002-2&invented&0",
+        "serial_number_id": null,
+        "size": {
+          "left": -1920,
+          "top": 180,
+          "right": 1920,
+          "bottom": 1080
+        },
+        "work_area_size": {
+          "left": -1920,
+          "top": 180,
+          "right": 1920,
+          "bottom": 1032
+        },
+        "workspaces": {
+          "elements": [
+            {
+              "containers": {
+                "elements": [
+                  {
+                    "windows": {
+                      "elements": [
+                        {
+                          "title": "Another secret title",
+                          "exe": "invented-player.exe",
+                          "class": "InventedWindow"
+                        }
+                      ],
+                      "focused": 0
+                    }
+                  }
+                ],
+                "focused": 0
+              }
+            }
+          ],
+          "focused": 0
+        }
+      }
+    ],
+    "focused": 0
+  },
+  "monitor_usr_idx_map": {
+    "0": 0,
+    "1": 1
+  },
+  "is_paused": false
+}
