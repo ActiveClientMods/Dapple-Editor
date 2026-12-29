@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Backend } from "./backend";
+import type { SettingsFile } from "./generated/SettingsFile";
 import type { WindowEntry } from "./generated/WindowEntry";
 
 /** Talks to the Rust part through Tauri. */
@@ -21,5 +22,41 @@ export class TauriBackend implements Backend {
    */
   openLog(): Promise<void> {
     return invoke("open_log");
+  }
+
+  /**
+   * Opens the settings file that komorebi uses.
+   *
+   * @returns The file, or nothing if there is none yet.
+   */
+  findSettings(): Promise<SettingsFile | null> {
+    return invoke("find_settings");
+  }
+
+  /**
+   * Lets the user choose a settings file and opens it.
+   *
+   * @returns The file, or nothing if the user chose none.
+   */
+  chooseSettings(): Promise<SettingsFile | null> {
+    return invoke("choose_settings");
+  }
+
+  /**
+   * Reads the open file again.
+   *
+   * @returns The file as it is now.
+   */
+  readSettingsAgain(): Promise<SettingsFile> {
+    return invoke("read_settings_again");
+  }
+
+  /**
+   * Opens the settings file in the program that Windows uses for it.
+   *
+   * @returns A promise that is done when the program starts.
+   */
+  openInEditor(): Promise<void> {
+    return invoke("open_in_editor");
   }
 }
