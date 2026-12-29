@@ -1,7 +1,11 @@
 //! The settings file that is open in the window.
 
 pub mod commands;
+mod comparison;
+mod only_inside;
 mod opened_file;
+mod review;
+mod save;
 mod settings_edit;
 mod settings_file;
 
@@ -10,10 +14,11 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use document::Draft;
 use komorebi::SettingsProgram;
-use saving::{FileSystem, Reason};
+use saving::{Backups, FileSystem, SafeSave, SaveError};
 use schema::Setting;
 use tracing::{info, warn};
 
+pub use self::only_inside::OnlyInside;
 use self::opened_file::OpenedFile;
 use self::settings_edit::SettingsEdit;
 use self::settings_file::{Content, SettingsFile};
@@ -21,22 +26,32 @@ use self::settings_file::{Content, SettingsFile};
 /// The sentence for a step that needs an open file.
 const NOTHING_OPEN: &str = "No settings file is open. Choose one first.";
 
+/// The sentence for a step that needs settings without a mistake.
+const HAS_MISTAKE: &str = "The settings file has a mistake. Correct it first.";
+
 /// Finds and reads the settings file, and keeps the one that is open with its changes.
 pub struct Settings {
     /// The program that uses the settings.
     program: Box<dyn SettingsProgram>,
-    /// Reads the file.
+    /// Reads and writes the file.
     files: Box<dyn FileSystem>,
+    /// Where earlier versions of the file go.
+    backup_folder: PathBuf,
     /// The file that is open.
     opened: Mutex<Option<OpenedFile>>,
 }
 
 impl Settings {
-    /// Starts without an open file.
-    pub fn new(program: Box<dyn SettingsProgram>, files: Box<dyn FileSystem>) -> Self {
+    /// Starts without an open file. Backups go to `backup_folder`, which doesn't have to exist yet.
+    pub fn new(
+        program: Box<dyn SettingsProgram>,
+        files: Box<dyn FileSystem>,
+        backup_folder: PathBuf,
+    ) -> Self {
         Self {
             program,
             files,
+            backup_folder,
             opened: Mutex::new(None),
         }
     }
@@ -60,23 +75,34 @@ impl Settings {
     ///
     /// Fails with a sentence for the user when the file can't be read.
     fn open(&self, path: &Path) -> Result<SettingsFile, String> {
-        let content = self.files.read(path).map_err(|error| {
-            warn!(kind = %error.kind(), "The settings file can't be read");
-            format!(
-                "\"{}\" can't be read. {}",
-                path.display(),
-                Reason::from(error)
-            )
-        })?;
-        let opened = OpenedFile::new(path, &content);
+        let file = self.read(path)?;
+        let bytes = file.content().len();
+        let opened = OpenedFile::new(file);
         let view = opened.view();
         info!(
-            bytes = content.len(),
+            bytes,
             is_editable = matches!(view.content, Content::Editable { .. }),
             "Opened the settings file"
         );
         *self.lock() = Some(opened);
         Ok(view)
+    }
+
+    /// Reads a file and remembers its content.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when the file can't be read.
+    fn read(&self, path: &Path) -> Result<saving::OpenedFile, String> {
+        let backups = Backups::new(&*self.files, self.backup_folder.clone());
+        let opened = SafeSave::new(&*self.files, &backups).open(path);
+        opened.map_err(|error| match error {
+            SaveError::Unreadable(reason) => {
+                warn!(kind = %reason.error().kind(), "The settings file can't be read");
+                format!("\"{}\" can't be read. {reason}", path.display())
+            }
+            other => other.to_string(),
+        })
     }
 
     /// The path of the open file.
@@ -151,9 +177,7 @@ impl Settings {
     ) -> Result<SettingsFile, String> {
         let mut opened = self.lock();
         let opened = opened.as_mut().ok_or(NOTHING_OPEN)?;
-        let draft = opened
-            .draft()
-            .ok_or("The settings file has a mistake. Correct it first.")?;
+        let draft = opened.draft().ok_or(HAS_MISTAKE)?;
         change(draft)?;
         Ok(opened.view())
     }
@@ -165,172 +189,4 @@ impl Settings {
 }
 
 #[cfg(test)]
-mod tests {
-    //! Tests which file is open, with invented files.
-
-    use std::fs;
-    use std::sync::Arc;
-
-    use komorebi::{
-        CommandRunner, DescribeError, FindError, Finished, Komorebi, Komorebic, RunError,
-    };
-    use saving::WindowsFiles;
-    use tempfile::tempdir;
-
-    use super::*;
-
-    /// Always finds the same.
-    struct Finds(Option<PathBuf>);
-
-    impl SettingsProgram for Finds {
-        fn find(&self) -> Result<Option<PathBuf>, FindError> {
-            Ok(self.0.clone())
-        }
-
-        fn describe(&self) -> Result<Vec<Setting>, DescribeError> {
-            Ok(Vec::new())
-        }
-    }
-
-    /// Finds no program to run.
-    struct NoPrograms;
-
-    impl CommandRunner for NoPrograms {
-        fn run(
-            &self,
-            _: &std::ffi::OsStr,
-            _: &[&str],
-            _: std::time::Duration,
-        ) -> Result<Finished, RunError> {
-            Err(RunError::NotFound)
-        }
-    }
-
-    /// The settings of a program that finds `path`, read from the real disk.
-    fn settings(path: Option<PathBuf>) -> Settings {
-        Settings::new(Box::new(Finds(path)), Box::new(WindowsFiles))
-    }
-
-    /// komorebi knows its file.
-    mod given_a_file {
-        use super::*;
-
-        #[test]
-        fn when_it_is_found_then_it_is_open_and_unchanged() {
-            let folder = tempdir().unwrap();
-            let path = folder.path().join("komorebi.json");
-            fs::write(&path, "{\r\n\t\"border\": true\r\n}").unwrap();
-            let settings = settings(Some(path.clone()));
-
-            let file = settings.find().unwrap().unwrap();
-
-            assert_eq!(file.text, "{\r\n\t\"border\": true\r\n}");
-            assert!(matches!(file.content, Content::Editable { .. }));
-            assert_eq!(settings.path(), Ok(path.clone()));
-            assert_eq!(fs::read(&path).unwrap(), b"{\r\n\t\"border\": true\r\n}");
-        }
-
-        #[test]
-        fn when_another_one_cannot_be_read_then_it_stays_open() {
-            let folder = tempdir().unwrap();
-            let path = folder.path().join("komorebi.json");
-            fs::write(&path, "{}").unwrap();
-            let settings = settings(Some(path.clone()));
-            settings.find().unwrap();
-
-            let sentence = settings.open(&folder.path().join("gone.json")).unwrap_err();
-
-            assert!(
-                sentence.contains("gone.json\" can't be read."),
-                "{sentence}"
-            );
-            assert_eq!(settings.path(), Ok(path));
-        }
-    }
-
-    /// A file with settings, and changes to them.
-    mod given_an_open_file {
-        use serde_json::json;
-
-        use super::*;
-        use crate::settings::settings_edit::PathStep;
-
-        /// Changes the width of the border.
-        fn set_width(settings: &Settings, width: u32) -> SettingsFile {
-            let edit = SettingsEdit::Set {
-                path: vec![PathStep::Name("border_width".to_owned())],
-                value: json!(width),
-            };
-            settings.edit(edit).unwrap()
-        }
-
-        #[test]
-        fn when_a_setting_changes_then_only_the_window_knows_about_it() {
-            let folder = tempdir().unwrap();
-            let path = folder.path().join("komorebi.json");
-            fs::write(&path, "{ \"border_width\": 4 } // mine").unwrap();
-            let settings = settings(Some(path.clone()));
-            settings.find().unwrap();
-
-            let file = set_width(&settings, 6);
-
-            assert_eq!(file.text, "{ \"border_width\": 6 } // mine");
-            assert_eq!(
-                file.content,
-                Content::Editable {
-                    current: json!({ "border_width": 6 }),
-                    saved: json!({ "border_width": 4 }),
-                    can_undo: true,
-                    can_redo: false,
-                }
-            );
-            assert_eq!(fs::read(&path).unwrap(), b"{ \"border_width\": 4 } // mine");
-        }
-
-        #[test]
-        fn when_a_change_is_undone_then_it_can_be_brought_back() {
-            let folder = tempdir().unwrap();
-            let path = folder.path().join("komorebi.json");
-            fs::write(&path, "{}").unwrap();
-            let settings = settings(Some(path));
-            settings.find().unwrap();
-            let changed = set_width(&settings, 6);
-
-            assert_eq!(settings.undo().unwrap().text, "{}");
-            assert_eq!(settings.redo().unwrap(), changed);
-        }
-
-        #[test]
-        fn when_it_has_a_mistake_then_nothing_can_be_changed() {
-            let folder = tempdir().unwrap();
-            let path = folder.path().join("komorebi.json");
-            fs::write(&path, "{").unwrap();
-            let settings = settings(Some(path));
-            settings.find().unwrap();
-
-            let sentence = settings.edit(SettingsEdit::Remove { path: vec![] });
-
-            assert!(sentence.unwrap_err().contains("Correct it first"));
-        }
-    }
-
-    /// komorebi has no file yet, or can't tell.
-    mod given_no_file {
-        use super::*;
-
-        #[test]
-        fn when_it_is_looked_for_then_nothing_is_open() {
-            let settings = settings(None);
-            assert!(settings.find().unwrap().is_none());
-            assert!(settings.path().unwrap_err().contains("Choose one"));
-        }
-
-        #[test]
-        fn when_komorebi_is_missing_then_the_user_hears_about_it() {
-            let komorebic = Komorebic::new("komorebic", Arc::new(NoPrograms));
-            let program = Komorebi::new(komorebic, None);
-            let settings = Settings::new(Box::new(program), Box::new(WindowsFiles));
-            assert!(settings.find().unwrap_err().contains("Install komorebi"));
-        }
-    }
-}
+mod tests;

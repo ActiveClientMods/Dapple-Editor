@@ -4,7 +4,8 @@
 use std::path::Path;
 use std::sync::mpsc;
 
-use tauri::{App, Manager, WebviewWindowBuilder};
+use tauri::{App, AppHandle, Manager, WebviewWindowBuilder};
+use tracing::error;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2Environment,
     ICoreWebView2EnvironmentOptions,
@@ -45,6 +46,15 @@ pub fn open(app: &App) -> Result<(), Box<dyn std::error::Error>> {
             .build()?;
     }
     Ok(())
+}
+
+/// Brings the window to the front, for example when the app is started a second time.
+pub fn show(app: &AppHandle) {
+    for window in app.webview_windows().values() {
+        if let Err(cause) = window.unminimize().and_then(|()| window.set_focus()) {
+            error!(%cause, "The window can't be brought to the front");
+        }
+    }
 }
 
 /// Starts `WebView2`, which keeps its data in `folder`. Tauri can't turn off its crash reports, and they

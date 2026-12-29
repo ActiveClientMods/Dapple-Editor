@@ -1,5 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Backend } from "./backend";
+import type { FileOnDisk } from "./generated/FileOnDisk";
+import type { Reapplied } from "./generated/Reapplied";
+import type { Review } from "./generated/Review";
+import type { SaveOutcome } from "./generated/SaveOutcome";
 import type { Setting } from "./generated/Setting";
 import type { SettingsEdit } from "./generated/SettingsEdit";
 import type { SettingsFile } from "./generated/SettingsFile";
@@ -36,21 +40,22 @@ export class TauriBackend implements Backend {
   }
 
   /**
-   * Lets the user choose a settings file and opens it.
+   * Lets the user choose a settings file and opens it. If changes would be lost, it asks first.
    *
-   * @returns The file, or nothing if the user chose none.
+   * @returns The file, or nothing if the user chose none or keeps the changes.
    */
   chooseSettings(): Promise<SettingsFile | null> {
     return invoke("choose_settings");
   }
 
   /**
-   * Reads the open file again.
+   * Reads the open file again. Its changes are gone then.
    *
-   * @returns The file as it is now.
+   * @param dropsChanges - Whether the user already agreed to that. Otherwise they are asked first.
+   * @returns The file as it is now, or nothing if the user keeps the changes.
    */
-  readSettingsAgain(): Promise<SettingsFile> {
-    return invoke("read_settings_again");
+  readSettingsAgain(dropsChanges: boolean): Promise<SettingsFile | null> {
+    return invoke("read_settings_again", { dropsChanges });
   }
 
   /**
@@ -97,5 +102,41 @@ export class TauriBackend implements Backend {
    */
   redoEdit(): Promise<SettingsFile> {
     return invoke("redo_edit");
+  }
+
+  /**
+   * Shows what saving would do.
+   *
+   * @returns Problems, warnings and the lines that change.
+   */
+  reviewSettings(): Promise<Review> {
+    return invoke("review_settings");
+  }
+
+  /**
+   * Saves all changes.
+   *
+   * @returns How it ended.
+   */
+  saveSettings(): Promise<SaveOutcome> {
+    return invoke("save_settings");
+  }
+
+  /**
+   * Looks whether another program changed the open file.
+   *
+   * @returns How the file on the disk compares with the one that was opened.
+   */
+  compareWithDisk(): Promise<FileOnDisk> {
+    return invoke("compare_with_disk");
+  }
+
+  /**
+   * Reads the open file again and makes the changes in it once more.
+   *
+   * @returns The file, and the changes that don't fit any more.
+   */
+  reapplyChanges(): Promise<Reapplied> {
+    return invoke("reapply_changes");
   }
 }

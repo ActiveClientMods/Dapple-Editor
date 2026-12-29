@@ -5,13 +5,17 @@ use tauri_build::{AppManifest, Attributes};
 /// The commands that the window can call. Each also needs a permission in `capabilities`.
 const COMMANDS: &[&str] = &[
     "choose_settings",
+    "compare_with_disk",
     "describe_settings",
     "edit_settings",
     "find_settings",
     "open_in_editor",
     "open_log",
     "read_settings_again",
+    "reapply_changes",
     "redo_edit",
+    "review_settings",
+    "save_settings",
     "undo_edit",
     "write_log",
 ];

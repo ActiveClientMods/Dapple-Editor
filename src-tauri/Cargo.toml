@@ -20,9 +20,11 @@ saving = { path = "../crates/saving" }
 schema = { path = "../crates/schema" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
+similar = "3.3.0"
 tauri = { version = "2.13.1", features = [] }
 tauri-plugin-dialog = "2.9.0"
 tauri-plugin-opener = "2.7.3"
+tauri-plugin-single-instance = "2.5.5"
 tauri-plugin-wdio-webdriver = { version = "2.0.0", optional = true }
 tracing = "0.1.45"
 tracing-subscriber = "0.3.24"

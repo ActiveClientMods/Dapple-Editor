@@ -1,0 +1,117 @@
+//! Tests with invented files on the real disk, and an invented program.
+
+mod editing;
+mod keeping_changes;
+mod saving_changes;
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use document::{Change, ValuePath};
+use komorebi::{CheckError, DescribeError, FindError, KomorebicError, SettingsProgram};
+use saving::WindowsFiles;
+use schema::{Problem, Setting};
+use serde_json::{Value, json};
+use tempfile::{TempDir, tempdir};
+
+use super::settings_edit::PathStep;
+use super::*;
+
+/// An invented program. It has a problem with a negative width, and refuses a file with "refuse me".
+struct FakeProgram {
+    /// The file that it uses.
+    used: Option<PathBuf>,
+    /// Whether it runs.
+    is_running: bool,
+}
+
+impl SettingsProgram for FakeProgram {
+    fn find(&self) -> Result<Option<PathBuf>, FindError> {
+        Ok(self.used.clone())
+    }
+
+    fn describe(&self) -> Result<Vec<Setting>, DescribeError> {
+        Ok(Vec::new())
+    }
+
+    fn find_problems(&self, settings: &Value) -> Result<Vec<Problem>, DescribeError> {
+        let is_wrong = settings["border_width"].as_i64().is_some_and(|it| it < 0);
+        let problem = Problem {
+            path: ValuePath::new(vec!["border_width".into()]),
+            message: "Too small.".to_owned(),
+        };
+        Ok(is_wrong.then_some(problem).into_iter().collect())
+    }
+
+    fn check_file(&self, file: &Path) -> Result<(), CheckError> {
+        if fs::read_to_string(file).unwrap().contains("refuse me") {
+            return Err(CheckError::Refused("I said so".to_owned()));
+        }
+        Ok(())
+    }
+
+    fn keeps_until_restart(&self, change: &Change) -> bool {
+        change.after.is_none()
+    }
+
+    fn is_running(&self) -> Result<bool, KomorebicError> {
+        Ok(self.is_running)
+    }
+}
+
+/// A folder with a settings file that the program uses.
+struct Place {
+    /// The folder. It is removed at the end of the test.
+    folder: TempDir,
+    /// The file.
+    path: PathBuf,
+}
+
+impl Place {
+    /// Writes the file.
+    fn with(text: &str) -> Self {
+        let folder = tempdir().unwrap();
+        let path = folder.path().join("komorebi.json");
+        fs::write(&path, text).unwrap();
+        Self { folder, path }
+    }
+
+    /// Opens the file. The program uses it and runs.
+    fn open(&self) -> Settings {
+        let settings = self.settings(Some(self.path.clone()), true);
+        settings.open(&self.path).unwrap();
+        settings
+    }
+
+    /// Settings without an open file.
+    fn settings(&self, used: Option<PathBuf>, is_running: bool) -> Settings {
+        let program = FakeProgram { used, is_running };
+        let backups = self.folder.path().join("backups");
+        Settings::new(Box::new(program), Box::new(WindowsFiles), backups)
+    }
+
+    /// What is in the file now.
+    fn text(&self) -> String {
+        fs::read_to_string(&self.path).unwrap()
+    }
+
+    /// Lets somebody else write to the file.
+    fn overwrite(&self, text: &str) {
+        fs::write(&self.path, text).unwrap();
+    }
+
+    /// The names of the files next to the settings file.
+    fn neighbours(&self) -> Vec<String> {
+        fs::read_dir(self.folder.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .filter(|name| name != "komorebi.json" && name != "backups")
+            .collect()
+    }
+}
+
+/// Gives a setting at the top of the file a value.
+fn set(settings: &Settings, name: &str, value: Value) -> SettingsFile {
+    let path = vec![PathStep::Name(name.to_owned())];
+    settings.edit(SettingsEdit::Set { path, value }).unwrap()
+}
