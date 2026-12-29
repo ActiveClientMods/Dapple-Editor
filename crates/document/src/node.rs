@@ -5,6 +5,8 @@ use std::ops::Range;
 use jsonc_parser::ast;
 use serde_json::{Map, Value};
 
+use crate::path::Step;
+
 /// A value and its place in the text.
 #[derive(Debug, Clone)]
 pub struct Node {
@@ -99,6 +101,14 @@ impl Node {
                 .map(|property| &property.value),
             _ => None,
         }
+    }
+
+    /// The value at the end of a way.
+    pub fn find(&self, steps: &[Step]) -> Option<&Self> {
+        steps.iter().try_fold(self, |node, step| match step {
+            Step::Name(name) => node.property(name),
+            Step::Index(index) => node.element(*index),
+        })
     }
 
     /// The element at this position of a list.

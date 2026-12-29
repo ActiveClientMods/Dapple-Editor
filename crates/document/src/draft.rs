@@ -104,6 +104,7 @@ impl Draft {
             Edit::Set { path, value } => tree.set(path.steps(), value),
             Edit::Insert { path, value } => tree.insert(path.steps(), value),
             Edit::Remove { path } => tree.remove(path.steps(), Some(self.original.root())),
+            Edit::Restore { path } => tree.restore(path.steps(), self.original.root()),
         };
         if changed == Err(NoSuchPlace) {
             return Err(EditError::NoSuchPlace { path });
