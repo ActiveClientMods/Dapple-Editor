@@ -49,6 +49,10 @@
 
   setPreferences(untrack(() => preferences));
 
+  $effect.pre(() => {
+    document.documentElement.dataset["theme"] = preferences.chosen.theme;
+  });
+
   $effect(() => {
     // Each change of the file or the preferences makes a new object, and a new file can need a way back
     const now = { file: openFile.file, preferences: preferences.chosen };
