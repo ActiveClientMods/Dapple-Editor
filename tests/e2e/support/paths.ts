@@ -18,6 +18,12 @@ export const SETTINGS = resolve(OUTPUT, "settings");
 /** The settings file of the app under test. */
 export const SETTINGS_FILE = resolve(SETTINGS, "komorebi.json");
 
+/** The invented script with hotkeys from which every test file starts. */
+export const SAMPLE_SCRIPT = resolve(ROOT, "tests/fixtures/hotkeys.ahk");
+
+/** The script of the app under test. */
+export const SCRIPT = resolve(SETTINGS, "komorebi.ahk");
+
 /** The commands that the stand-in for komorebic got. */
 export const SENT_COMMANDS = resolve(OUTPUT, "sent-commands.txt");
 

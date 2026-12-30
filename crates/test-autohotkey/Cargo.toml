@@ -1,0 +1,15 @@
+[package]
+name = "test-autohotkey"
+description = "Stands in for AutoHotkey while Dapple is developed and tested. Never part of a release."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "AutoHotkey64"
+path = "src/main.rs"
+
+[lints]
+workspace = true

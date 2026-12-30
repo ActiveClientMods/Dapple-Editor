@@ -7,7 +7,17 @@
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { browser } from "@wdio/globals";
-import { OUTPUT, PREFERENCES, PROGRAM, SAMPLE, SENT_COMMANDS, SETTINGS, SETTINGS_FILE } from "./support/paths";
+import {
+  OUTPUT,
+  PREFERENCES,
+  PROGRAM,
+  SAMPLE,
+  SAMPLE_SCRIPT,
+  SCRIPT,
+  SENT_COMMANDS,
+  SETTINGS,
+  SETTINGS_FILE,
+} from "./support/paths";
 
 mkdirSync(SETTINGS, { recursive: true });
 // The app starts as after its installation
@@ -39,6 +49,7 @@ export const config: WebdriverIO.Config = {
   before: async () => {
     await browser.switchToWindow("main");
     copyFileSync(SAMPLE, SETTINGS_FILE);
+    copyFileSync(SAMPLE_SCRIPT, SCRIPT);
     // All test files share one app. Loading the window again gives each one a fresh start
     await browser.refresh();
   },

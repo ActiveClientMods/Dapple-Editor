@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "bun scripts/dev.ts",
     "build": "bun run licenses && tauri build --config src-tauri/tauri.installer.conf.json",
-    "build:e2e": "cargo build --package test-komorebic --locked && tauri build --debug --no-bundle --features e2e --config src-tauri/tauri.e2e.conf.json",
+    "build:e2e": "cargo build --package test-komorebic --package test-autohotkey --locked && tauri build --debug --no-bundle --features e2e --config src-tauri/tauri.e2e.conf.json",
     "build:web": "bun --bun vite build",
     "dev:web": "bun --bun vite",
     "icon": "bun scripts/icon.ts",

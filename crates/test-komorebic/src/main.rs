@@ -16,6 +16,29 @@ const STATE: &str = include_str!("../../../tests/fixtures/state.json");
 /// Invented settings that the invented komorebi uses.
 const GLOBAL_STATE: &str = include_str!("../../../tests/fixtures/global-state.json");
 
+/// Invented words about some commands.
+const HELP: &str = "An invented program
+
+Usage: komorebic.exe <COMMAND>
+
+Commands:
+  close                 End the window with the focus
+  cycle-layout          Go on to another layout
+  focus                 Go to the window on one side
+  focus-workspace       Go to a workspace of this monitor
+  minimize              Hide the window with the focus
+  move                  Take the window along to one side
+  move-to-workspace     Take the window along to a workspace
+  resize-axis           Make the window larger or smaller
+  retile                Put all windows in their place again
+  stop                  End komorebi
+  toggle-float          Let the window float, or put it back
+  toggle-monocle        Show only one window
+
+Options:
+  -h, --help     Print help
+";
+
 /// The variable with a file for the commands that would change something. Tests read it.
 const SENT: &str = "DAPPLE_SENT_COMMANDS";
 
@@ -54,6 +77,11 @@ fn main() -> ExitCode {
             println!("komorebic 0.1.41\ntag:invented");
             ExitCode::SUCCESS
         }
+        Some("--help") => {
+            println!("{HELP}");
+            ExitCode::SUCCESS
+        }
+        Some("help") => help(&env::args().nth(2).unwrap_or_default()),
         Some("check") => check(),
         // It pretends that komorebi runs
         Some("state") => {
@@ -67,6 +95,28 @@ fn main() -> ExitCode {
         Some(name) if CHANGING.contains(&name) => write_down(),
         _ => ExitCode::from(2),
     }
+}
+
+/// Says what a command needs. The words are invented, and the form is the one of the real program.
+fn help(name: &str) -> ExitCode {
+    let arguments = match name {
+        "focus" | "move" => "  <OPERATION_DIRECTION>  [possible values: left, right, up, down]",
+        "focus-workspace" | "move-to-workspace" => {
+            "  <TARGET>  The number of the workspace, from 0"
+        }
+        "cycle-layout" => "  <CYCLE_DIRECTION>  [possible values: previous, next]",
+        "resize-axis" => {
+            "  <AXIS>    [possible values: horizontal, vertical, horizontal-and-vertical]\n  <SIZING>  [possible values: increase, decrease]"
+        }
+        _ => "",
+    };
+    let title = if arguments.is_empty() {
+        ""
+    } else {
+        "Arguments:"
+    };
+    println!("Invented words\n\nUsage: komorebic.exe {name}\n\n{title}\n{arguments}");
+    ExitCode::SUCCESS
 }
 
 /// Adds this command to the file for tests, if there is one.
