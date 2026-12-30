@@ -45,6 +45,7 @@ The first backup stays, however often you save. You can delete each one, or all 
 "Preferences" at the lower left has what isn't about komorebi:
 
 - **Light or dark** follows Windows, unless you choose one.
+- **Theme** changes the colours of Dapple. Plain has only greys. Others are Blue, Leaf, Everforest, Tokyo Night, Catppuccin, Gruvbox, Nord and Rosé Pine, each with a light and a dark side.
 - **Show changes in komorebi** lets you see changes before you save.
 - **Names in the file** hides names such as `border_width` next to the settings.
 - **File at the start** is komorebi's file or the one that was open last.

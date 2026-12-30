@@ -27,6 +27,7 @@
 - **Animations:** play them before you save, or draw your own curve
 - **Rules:** read them as sentences, and pick an open window instead of typing its name
 - **Everything else:** the other settings come from the komorebi that you have installed, so a newer version brings its new ones along
+- **Themes for Dapple itself,** from plain greys to Tokyo Night, each light and dark
 - **Search** all settings with Ctrl+F, and undo every step with Ctrl+Z
 
 ## What it does with your file
@@ -51,3 +52,5 @@ Dapple is not made by the author of komorebi and contains nothing of it. It need
 ## License
 
 [MIT](LICENSE). It only covers Dapple and not komorebi. The icons are from [Lucide](https://lucide.dev) ([ISC](https://lucide.dev/license)).
+
+Six themes use colours of others, adjusted where a text was hard to read: [Everforest](https://github.com/sainnhe/everforest), [Tokyo Night](https://github.com/folke/tokyonight.nvim), [Catppuccin](https://github.com/catppuccin/catppuccin), [Gruvbox](https://github.com/morhetz/gruvbox), [Nord](https://github.com/nordtheme/nord) and [Rosé Pine](https://github.com/rose-pine/rose-pine-theme). None of them made or checked these themes.
