@@ -33,6 +33,7 @@
         value={value?.[index]}
         labelledby={`${id}-${index}`}
         isWhole={false}
+        step={0.01}
         {...limits}
         onchange={(next: number) => {
           onchange((value ?? [0, 0, 1, 1]).map((old, position) => (position === index ? next : old)));
@@ -46,8 +47,8 @@
 <style>
   .numbers {
     display: grid;
-    grid-template-columns: repeat(2, max-content);
-    gap: var(--space-3) var(--space-4);
+    grid-template-columns: repeat(2, minmax(0, var(--field)));
+    gap: var(--space-3) var(--space-6);
   }
 
   .numbers div {
@@ -63,7 +64,7 @@
 
   p {
     grid-column: 1 / -1;
-    max-width: 24rem;
+    max-width: var(--line-length);
     color: var(--text-muted);
     font: var(--type-small);
   }

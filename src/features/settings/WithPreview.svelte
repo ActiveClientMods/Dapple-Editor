@@ -21,9 +21,9 @@
 <style>
   .both {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 24rem;
+    grid-template-columns: minmax(0, 1fr) var(--preview);
     align-items: start;
-    gap: var(--space-4) var(--space-8);
+    gap: var(--space-6);
   }
 
   .preview {
@@ -35,11 +35,11 @@
   .settings {
     display: grid;
     justify-items: start;
-    gap: var(--space-2);
+    gap: var(--space-4);
     container: page / inline-size;
   }
 
-  .settings > :global(ul) {
+  .settings > :global(div) {
     justify-self: stretch;
   }
 

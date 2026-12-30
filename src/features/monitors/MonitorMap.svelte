@@ -50,6 +50,7 @@
   ul {
     position: relative;
     width: min(100%, 14rem * var(--ratio));
+    margin-inline: auto;
     aspect-ratio: var(--ratio);
   }
 

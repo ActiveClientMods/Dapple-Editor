@@ -56,6 +56,7 @@
   }
 
   textarea {
+    width: 100%;
     font: var(--type-file);
     resize: vertical;
   }

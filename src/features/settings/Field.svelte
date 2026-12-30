@@ -12,7 +12,7 @@
   import TextField from "../../components/TextField.svelte";
   import { toHex } from "../../settings/colours";
   import { isOwnCurve, toHandles } from "../../settings/curves";
-  import { toShare } from "../../settings/kinds";
+  import { stepOf, toShare } from "../../settings/kinds";
   import { readChoices } from "../../settings/rules";
   import { isSame, type SettingsPath } from "../../settings/values";
   import { toText } from "../../settings/words";
@@ -72,7 +72,13 @@
 {:else if share}
   <ShareField {...share} value={typeof value === "number" ? value : undefined} {labelledby} onchange={set} />
 {:else if kind.kind === "number"}
-  <NumberField {...kind} value={typeof value === "number" ? value : undefined} {labelledby} onchange={set} />
+  <NumberField
+    {...kind}
+    {...kind.isWhole && { step: stepOf(path) }}
+    value={typeof value === "number" ? value : undefined}
+    {labelledby}
+    onchange={set}
+  />
 {:else if kind.kind === "text" || kind.kind === "path"}
   <TextField
     value={typeof value === "string" ? value : undefined}

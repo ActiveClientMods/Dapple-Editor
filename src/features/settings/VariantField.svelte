@@ -2,12 +2,11 @@
 <script lang="ts">
   import type { JsonValue } from "../../backend/generated/serde_json/JsonValue";
   import type { Variant } from "../../backend/generated/Variant";
-  import Select from "../../components/Select.svelte";
-  import { convertValue, variantOf } from "../../settings/kinds";
+  import { variantOf } from "../../settings/kinds";
   import type { SettingsPath } from "../../settings/values";
-  import { nameVariants } from "../../settings/words";
   import type { Editor } from "../../state/editor.svelte";
   import Field from "./Field.svelte";
+  import VariantSelect from "./VariantSelect.svelte";
 
   /** What the field needs. */
   interface Props {
@@ -25,21 +24,11 @@
 
   const { editor, path, variants, fallback, labelledby }: Props = $props();
   const value = $derived(editor.valueAt(path) ?? fallback ?? undefined);
-  const names = $derived(nameVariants(variants));
   const variant = $derived(value === undefined ? undefined : variantOf(variants, value));
 </script>
 
 <div>
-  <Select
-    options={variants.map((one, index) => ({ text: names[index] ?? "", description: one.description ?? undefined }))}
-    chosen={variant ? variants.indexOf(variant) : -1}
-    otherwise={value === undefined ? "Not set" : "Something else"}
-    {labelledby}
-    onchange={(position: number) => {
-      const other = variants[position];
-      if (other) editor.set(path, convertValue(other.kind, value));
-    }}
-  />
+  <VariantSelect {editor} {path} {variants} {fallback} {labelledby} />
   {#if variant}
     {#key variant}<Field {editor} {path} kind={variant.kind} {fallback} {labelledby} />{/key}
   {/if}
@@ -47,14 +36,18 @@
 
 <style>
   div {
-    display: grid;
-    justify-items: start;
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
-    padding-block: var(--space-2);
   }
 
-  div > :global(ul),
-  div > :global([role="group"]) {
-    justify-self: stretch;
+  div > :global(*) {
+    flex: 1 0 100%;
+    min-width: 0;
+  }
+
+  /* The kind and a value that fits on one line stand side by side */
+  div > :global(.field) {
+    flex: 0 1 var(--field);
   }
 </style>

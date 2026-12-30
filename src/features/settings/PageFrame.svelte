@@ -39,7 +39,8 @@
     display: grid;
     align-content: start;
     gap: var(--space-6);
-    max-width: 56rem;
+    max-width: var(--page);
+    margin-inline: auto;
     container: page / inline-size;
   }
 </style>

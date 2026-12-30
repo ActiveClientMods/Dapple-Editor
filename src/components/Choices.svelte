@@ -12,6 +12,8 @@
   interface Props {
     /** What is chosen here. */
     legend: string;
+    /** Whether only screen readers get `legend`, as the text beside it says the same. */
+    isLegendHidden?: boolean;
     /** The choices. */
     choices: readonly Choice[];
     /** The chosen one. */
@@ -20,35 +22,38 @@
     onchange: (name: Name) => void;
   }
 
-  const { legend, choices, chosen, onchange }: Props = $props();
+  const { legend, isLegendHidden = false, choices, chosen, onchange }: Props = $props();
   const id = $props.id();
 </script>
 
 <fieldset>
-  <legend>{legend}</legend>
-  {#each choices as { name, text } (name)}
-    <label>
-      <input
-        class="unseen"
-        type="radio"
-        name={id}
-        value={name}
-        checked={name === chosen}
-        onchange={() => {
-          onchange(name);
-        }}
-      />
-      {text}
-    </label>
-  {/each}
+  <legend class={{ unseen: isLegendHidden }}>{legend}</legend>
+  <div>
+    {#each choices as { name, text } (name)}
+      <label>
+        <input
+          class="unseen"
+          type="radio"
+          name={id}
+          value={name}
+          checked={name === chosen}
+          onchange={() => {
+            onchange(name);
+          }}
+        />
+        {text}
+      </label>
+    {/each}
+  </div>
 </fieldset>
 
 <style>
   fieldset {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
+    min-width: 0;
     margin: 0;
     padding: 0;
     border: 0;
@@ -57,25 +62,38 @@
   legend {
     float: inline-start;
     padding: 0;
-    padding-inline-end: var(--space-2);
+    padding-inline-end: var(--space-3);
     color: var(--text-muted);
+  }
+
+  /* One groove, in which the chosen part lies on top */
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 1px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--hover);
   }
 
   label {
     position: relative;
-    padding: var(--space-1) var(--space-2);
+    padding: 0.1875rem var(--space-3);
     border: 1px solid transparent;
-    border-radius: var(--radius);
+    border-radius: 6px;
+    color: var(--text-muted);
     cursor: pointer;
   }
 
   label:hover {
-    background: var(--hover);
+    color: var(--text);
   }
 
   label:has(:checked) {
     border-color: var(--action);
-    background: var(--selected);
+    background: var(--raised);
+    box-shadow: var(--shadow-small);
+    color: var(--text);
   }
 
   label:has(:focus-visible) {

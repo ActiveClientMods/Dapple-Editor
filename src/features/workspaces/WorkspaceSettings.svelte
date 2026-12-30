@@ -5,6 +5,7 @@
   import type { JsonValue } from "../../backend/generated/serde_json/JsonValue";
   import type { Setting } from "../../backend/generated/Setting";
   import Button from "../../components/Button.svelte";
+  import Sheet from "../../components/Sheet.svelte";
   import { isKnownLayout } from "../../layouts/arrange";
   import { type Flip, toFlip } from "../../layouts/flip";
   import { optionsOf } from "../../settings/layout-options";
@@ -114,7 +115,7 @@
     {#snippet preview()}
       <WorkspacePreview {monitor} plan={plan(count)} layout={layoutName} bind:count />
     {/snippet}
-    <SettingRows {editor} {path} settings={ordered} {fields} />
+    <Sheet><SettingRows {editor} {path} settings={ordered} {fields} /></Sheet>
     <Button
       icon={X}
       onclick={() => {

@@ -33,6 +33,7 @@
     align-content: start;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
-    max-width: 56rem;
+    max-width: var(--page);
+    margin-inline: auto;
   }
 </style>

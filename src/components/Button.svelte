@@ -4,8 +4,8 @@
 
   /** What the button needs. */
   interface Props {
-    /** The most important action of the window is `primary`. All others are `plain`. */
-    look?: "primary" | "plain";
+    /** The most important action of the window is `primary`, and `danger` can't be undone. All others are `plain`. */
+    look?: "primary" | "plain" | "danger";
     /** The icon in front of the text. */
     icon?: Component<{ size: string }>;
     /** What it does, for screen readers. It starts with the text. Only needed if others have the same text. */
@@ -45,10 +45,11 @@
     flex-shrink: 0;
     justify-content: center;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
+    min-height: var(--control);
+    padding: 0 var(--space-3);
     border: 1px solid var(--control-rule);
     border-radius: var(--radius);
-    background: var(--paper);
+    background: var(--sheet);
     color: var(--text);
     transition: transform var(--fast) var(--ease);
   }
@@ -70,6 +71,14 @@
   .primary:hover {
     border-color: var(--action-hover);
     background: var(--action-hover);
+  }
+
+  .danger {
+    color: var(--danger);
+  }
+
+  .danger:hover {
+    border-color: var(--danger);
   }
 
   button[aria-disabled="true"] {

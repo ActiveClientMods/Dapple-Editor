@@ -3,6 +3,7 @@
   import { onMount, untrack } from "svelte";
   import type { Setting } from "../../backend/generated/Setting";
   import Notice from "../../components/Notice.svelte";
+  import Sheet from "../../components/Sheet.svelte";
   import { startingValue } from "../../settings/kinds";
   import { placeMonitors } from "../../settings/monitors";
   import type { SettingsPath } from "../../settings/values";
@@ -80,7 +81,9 @@
   {#if kind && (value === undefined || Array.isArray(value))}
     <div class="choice">
       {#if placed.length > 0}
-        <MonitorMap monitors={placed} chosen={shown} {isChanged} onchoose={choose} />
+        <Sheet>
+          <div class="desk"><MonitorMap monitors={placed} chosen={shown} {isChanged} onchoose={choose} /></div>
+        </Sheet>
       {/if}
       <OtherMonitors indexes={unused} chosen={shown} {isChanged} onchoose={choose} />
       {#if desktop && !desktop.isCertain}
@@ -113,10 +116,10 @@
     {/if}
     <section class="all">
       <h2>All monitors</h2>
-      <SettingRows {editor} path={[]} settings={settings.filter(({ name }) => name !== "monitors")} />
+      <Sheet><SettingRows {editor} path={[]} settings={settings.filter(({ name }) => name !== "monitors")} /></Sheet>
     </section>
   {:else}
-    <SettingRows {editor} path={[]} {settings} />
+    <Sheet><SettingRows {editor} path={[]} {settings} /></Sheet>
   {/if}
 </PageFrame>
 
@@ -125,6 +128,10 @@
   section {
     display: grid;
     gap: var(--space-3);
+  }
+
+  .desk {
+    padding: var(--space-6) var(--space-4);
   }
 
   .all {

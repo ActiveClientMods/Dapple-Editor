@@ -27,7 +27,7 @@
     if (!isDisabled) onclick();
   }}
 >
-  <Icon size="1.125rem" />
+  <Icon size="1rem" />
 </button>
 
 <style>
@@ -35,15 +35,18 @@
     display: grid;
     flex-shrink: 0;
     place-items: center;
-    padding: var(--space-2);
+    width: var(--control);
+    height: var(--control);
+    padding: 0;
     border: 0;
     border-radius: var(--radius);
     background: none;
-    color: var(--text);
+    color: var(--text-muted);
   }
 
   button:hover {
     background: var(--hover);
+    color: var(--text);
   }
 
   button[aria-disabled="true"] {

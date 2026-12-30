@@ -3,7 +3,7 @@ import type { PathStep } from "../backend/generated/PathStep";
 import type { JsonValue } from "../backend/generated/serde_json/JsonValue";
 import type { Variant } from "../backend/generated/Variant";
 import { isOwnCurve, startingHandles } from "./curves";
-import { isObject, isSame } from "./values";
+import { isObject, isSame, type SettingsPath } from "./values";
 
 /** A colour that is neither light nor dark, to start with. */
 const FIRST_COLOUR = "#808080";
@@ -26,6 +26,34 @@ export function toShare(kind: Kind): Share | undefined {
   if (kind.kind !== "number" || kind.isWhole) return undefined;
   const { smallest, largest } = kind;
   return smallest !== null && largest !== null && smallest >= 0 && largest <= 1 ? { smallest, largest } : undefined;
+}
+
+/** Kinds whose field fits on one line. */
+const SHORT: readonly Kind["kind"][] = ["switch", "number", "text", "path", "colour", "choice"];
+
+/**
+ * Tells whether the field for a value fits on one line.
+ *
+ * @param kind - What the value has to be.
+ * @returns Whether it does.
+ */
+export function isShort({ kind }: Kind): boolean {
+  return SHORT.includes(kind);
+}
+
+/** Numbers where a step of 1 makes no difference that anybody could notice. */
+const COARSE: ReadonlySet<PathStep | undefined> = new Set(["resize_delta", "slow_application_compensation_time"]);
+
+/**
+ * Chooses how far one step of a field for a whole number goes.
+ *
+ * @param path - The way to the number.
+ * @returns The step.
+ */
+export function stepOf(path: SettingsPath): number {
+  // Each kind of animation can have its own duration
+  const isDuration = path.at(-1) === "duration" || path.at(-2) === "duration";
+  return isDuration || COARSE.has(path.at(-1)) ? 10 : 1;
 }
 
 /**

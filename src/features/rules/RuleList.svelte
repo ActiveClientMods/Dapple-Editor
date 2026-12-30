@@ -70,13 +70,13 @@
 <style>
   div[role="group"] {
     display: grid;
-    gap: var(--space-2);
-    padding-block: var(--space-2);
+    gap: var(--space-3);
   }
 
   li {
     display: flex;
     align-items: start;
+    padding-block: var(--space-1);
     gap: var(--space-2);
   }
 
@@ -88,8 +88,9 @@
     display: grid;
     flex: 1 1 auto;
     justify-items: start;
+    align-content: center;
     min-width: 0;
-    padding-block: var(--space-1);
+    min-height: var(--control);
   }
 
   .rule > :global(div) {
