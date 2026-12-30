@@ -18,12 +18,16 @@ import type { SettingChange } from "./generated/SettingChange";
 import type { SettingsEdit } from "./generated/SettingsEdit";
 import type { SettingsFile } from "./generated/SettingsFile";
 import type { HotkeyBackend } from "./hotkey-backend";
+import type { ProfileBackend } from "./profile-backend";
 import type { WindowEntry } from "./generated/WindowEntry";
 
 /** The Rust part of the app, as the window sees it. */
 export interface Backend extends FileBackend<SettingsFile, SettingsEdit, SettingChange> {
   /** The same for the script with the hotkeys. */
   readonly hotkeys: HotkeyBackend;
+
+  /** Settings files that are kept under a name. */
+  readonly profiles: ProfileBackend;
 
   /**
    * Writes an entry to the log file. It must not hold settings or titles of windows.

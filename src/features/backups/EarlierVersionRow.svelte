@@ -66,14 +66,14 @@
 
   .about {
     display: grid;
-    align-content: center;
     justify-items: start;
     grid-template-columns: minmax(0, 1fr);
-    min-height: var(--control);
   }
 
   .about > :global(button) {
     max-width: calc(100% - 8.5rem);
+    /* As high as the buttons next to it, so that it stays where it is when the comparison opens */
+    min-height: var(--control);
   }
 
   .about > :global(div) {

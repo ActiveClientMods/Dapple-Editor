@@ -144,8 +144,18 @@ export class Saving<File extends EditableFile = SettingsFile> {
    * @returns A promise that is done when it is there or the reason is known.
    */
   restore(version: number): Promise<void> {
+    return this.replace(() => this.#backend.restoreBackup(version));
+  }
+
+  /**
+   * Gives the file another content from somewhere else, unless the user wants to keep their changes.
+   *
+   * @param write - Writes it, and returns how it ended or nothing if the user keeps the changes.
+   * @returns A promise that is done when it is there or the reason is known.
+   */
+  replace(write: () => Promise<SaveOutcome<File> | null>): Promise<void> {
     return this.#openFile.steps.run(async () => {
-      const outcome = await this.#backend.restoreBackup(version);
+      const outcome = await write();
       if (outcome) await this.#finish(outcome);
     });
   }
