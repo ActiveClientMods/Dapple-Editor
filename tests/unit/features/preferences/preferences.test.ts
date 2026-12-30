@@ -30,6 +30,17 @@ describe("Given the page for Dapple itself", () => {
     });
   });
 
+  describe("When another theme is chosen", () => {
+    test("Then the window has it at once, and the settings file has no change", async () => {
+      const backend = await openPage();
+      expect(document.documentElement.dataset["theme"]).toBe("plain");
+      await fireEvent.click(screen.getByRole("radio", { name: "Tokyo Night" }));
+      expect(document.documentElement.dataset["theme"]).toBe("tokyoNight");
+      expect(backend.preferences).toMatchObject({ theme: "tokyoNight", appearance: "windows" });
+      expect(backend.view().content).toMatchObject({ changes: [] });
+    });
+  });
+
   describe("When the names in the file are turned off", () => {
     test("Then no setting shows them any more", async () => {
       await openPage();

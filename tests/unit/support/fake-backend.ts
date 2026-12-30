@@ -42,6 +42,7 @@ export class FakeBackend implements Backend {
   /** What the user chose for Dapple itself. */
   preferences: Preferences = {
     appearance: "windows",
+    theme: "plain",
     showsChanges: true,
     showsNames: true,
     startFile: "komorebi",

@@ -6,6 +6,7 @@ import { Steps } from "./steps.svelte";
 /** What counts until the Rust part has told what the user chose. */
 const USUAL: Preferences = {
   appearance: "windows",
+  theme: "plain",
   showsChanges: true,
   showsNames: true,
   startFile: "komorebi",

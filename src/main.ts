@@ -15,6 +15,7 @@ import { Place } from "./state/place.svelte";
 import { PreferenceState } from "./state/preferences.svelte";
 import { AboutFile } from "./state/about-file.svelte";
 import { Saving } from "./state/saving.svelte";
+import "./styles/themes.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 

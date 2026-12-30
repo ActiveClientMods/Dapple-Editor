@@ -170,7 +170,7 @@ mod tests {
     use tempfile::{TempDir, tempdir};
 
     use super::*;
-    use crate::preferences::Appearance;
+    use crate::preferences::{Appearance, ColourTheme};
 
     /// Opens the preferences in a folder, as after a start.
     fn open(folder: &TempDir) -> PreferenceStore {
@@ -187,6 +187,7 @@ mod tests {
     fn others() -> Preferences {
         Preferences {
             appearance: Appearance::Dark,
+            theme: ColourTheme::Nord,
             shows_changes: false,
             shows_names: false,
             start_file: StartFile::Last,

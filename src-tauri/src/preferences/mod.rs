@@ -40,6 +40,32 @@ impl Appearance {
     }
 }
 
+/// The colours of the window. Each one has a light and a dark side.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum ColourTheme {
+    /// Black, white and greys.
+    #[default]
+    Plain,
+    /// Greys with a blue ink.
+    Blue,
+    /// The green of the logo.
+    Leaf,
+    /// Everforest.
+    Everforest,
+    /// Tokyo Night.
+    TokyoNight,
+    /// Catppuccin, Latte and Mocha.
+    Catppuccin,
+    /// Gruvbox.
+    Gruvbox,
+    /// Nord.
+    Nord,
+    /// Rosé Pine.
+    RosePine,
+}
+
 /// Which file is open after the start.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -59,6 +85,8 @@ pub enum StartFile {
 pub struct Preferences {
     /// Light or dark.
     pub appearance: Appearance,
+    /// The colours of the window.
+    pub theme: ColourTheme,
     /// Whether komorebi shows changes before they are saved.
     pub shows_changes: bool,
     /// Whether settings also show their names in the file.
@@ -73,6 +101,7 @@ impl Default for Preferences {
     fn default() -> Self {
         Self {
             appearance: Appearance::default(),
+            theme: ColourTheme::default(),
             shows_changes: true,
             shows_names: true,
             start_file: StartFile::default(),

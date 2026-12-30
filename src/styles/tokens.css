@@ -1,40 +1,9 @@
 /*
- * Every colour, size, distance and time of the interface. Components use only these, see DESIGN.md.
- * A pair of colours holds the light one first. tests/unit/styles checks their contrast.
+ * Every size, distance and time of the interface. The colours are in themes.css. Components use only these, see
+ * DESIGN.md.
  */
 :root {
   color-scheme: light dark;
-
-  /* Surfaces */
-  --paper: light-dark(oklch(97.6% 0.003 145), oklch(17.5% 0.005 145));
-  --side: light-dark(oklch(95.6% 0.005 145), oklch(20% 0.006 145));
-  --sheet: light-dark(oklch(100% 0 0), oklch(22% 0.007 145));
-  --raised: light-dark(oklch(100% 0 0), oklch(25% 0.008 145));
-  --hover: light-dark(oklch(94.8% 0.006 145), oklch(27% 0.009 145));
-  --selected: light-dark(oklch(92.5% 0.026 145), oklch(32% 0.034 145));
-
-  /* Lines */
-  --rule: light-dark(oklch(89% 0.006 145), oklch(32% 0.009 145));
-  --control-rule: light-dark(oklch(61.5% 0.012 145), oklch(56% 0.014 145));
-
-  /* Text */
-  --text: light-dark(oklch(24% 0.012 145), oklch(93% 0.005 145));
-  --text-muted: light-dark(oklch(46% 0.014 145), oklch(74% 0.011 145));
-
-  /* The one ink, for what can be done, what is chosen and what was changed */
-  --action: light-dark(oklch(43% 0.085 145), oklch(80% 0.09 145));
-  --action-hover: light-dark(oklch(37% 0.075 145), oklch(86% 0.08 145));
-  --on-action: light-dark(oklch(99% 0.004 145), oklch(20% 0.02 145));
-
-  /* Problems, always with an icon and a sentence */
-  --danger: light-dark(oklch(47% 0.165 27), oklch(77% 0.125 25));
-  --warning: light-dark(oklch(46% 0.1 65), oklch(81% 0.115 80));
-
-  /* The text of a settings file */
-  --code-name: light-dark(oklch(43% 0.1 250), oklch(80% 0.085 250));
-  --code-text: light-dark(oklch(45% 0.1 45), oklch(82% 0.08 60));
-  --code-number: light-dark(oklch(42% 0.08 185), oklch(81% 0.085 185));
-  --code-word: light-dark(oklch(45% 0.13 315), oklch(81% 0.09 315));
 
   /* Type */
   --family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;

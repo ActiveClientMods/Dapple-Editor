@@ -11,6 +11,8 @@
   import Switch from "../../components/Switch.svelte";
   import { PREFERENCES } from "../../settings/pages";
   import OpenLog from "../log/OpenLog.svelte";
+  import type { ColourTheme } from "../../backend/generated/ColourTheme";
+  import ThemePicker from "./ThemePicker.svelte";
   import PreferenceRow from "./PreferenceRow.svelte";
   import { getPreferences } from "./preferences";
 
@@ -38,7 +40,7 @@
 
   const { backend }: Props = $props();
   const preferences = getPreferences();
-  const { appearance, showsChanges, showsNames, startFile, keptBackups } = $derived(preferences.chosen);
+  const { appearance, theme, showsChanges, showsNames, startFile, keptBackups } = $derived(preferences.chosen);
 
   // Something may have gone wrong since the start
   untrack(() => void preferences.load());
@@ -51,7 +53,7 @@
   <section>
     <h2>Look</h2>
     <Sheet>
-      <PreferenceRow name="Light or dark" explanation="The colours of this window.">
+      <PreferenceRow name="Light or dark" explanation="Which side of the theme this window shows.">
         {#snippet field()}
           <Choices
             legend="Light or dark"
@@ -59,6 +61,15 @@
             choices={APPEARANCES}
             chosen={appearance}
             onchange={(name: Preferences["appearance"]) => void preferences.change({ appearance: name })}
+          />
+        {/snippet}
+      </PreferenceRow>
+      <PreferenceRow name="Theme" explanation="Each one has a light and a dark side." isWide>
+        {#snippet field(id)}
+          <ThemePicker
+            chosen={theme}
+            labelledby={id}
+            onchange={(name: ColourTheme) => void preferences.change({ theme: name })}
           />
         {/snippet}
       </PreferenceRow>
