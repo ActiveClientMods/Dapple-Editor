@@ -46,15 +46,15 @@
           </Fold>
         {/if}
       </div>
-      {#if values.length > (kind.fewest ?? 0)}
-        <IconButton
-          icon={X}
-          label={`Remove number ${index + 1}`}
-          onclick={() => {
-            editor.remove([...path, index]);
-          }}
-        />
-      {/if}
+      <div class="end">
+        {#if values.length > (kind.fewest ?? 0)}<IconButton
+            icon={X}
+            label={`Remove number ${index + 1}`}
+            onclick={() => {
+              editor.remove([...path, index]);
+            }}
+          />{/if}
+      </div>
     </div>
   {:else}
     <p>Nothing in it yet.</p>
@@ -90,6 +90,12 @@
     flex: 1 1 auto;
     max-width: 100%;
     min-width: 0;
+  }
+
+  /* The place stays, so that the fields keep their width */
+  .end {
+    flex-shrink: 0;
+    width: var(--control);
   }
 
   .title {

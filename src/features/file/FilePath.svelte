@@ -34,8 +34,10 @@
   .path {
     display: grid;
     flex: 1 1 14rem;
-    gap: var(--space-1);
+    align-content: center;
     min-width: 0;
+    /* A message fits above the path without making the lower edge higher */
+    min-height: 2.5rem;
   }
 
   .file {

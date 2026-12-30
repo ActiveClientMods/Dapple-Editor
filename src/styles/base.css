@@ -17,8 +17,8 @@ body {
 
 /* The usual scrollbar has arrows and its own greys */
 ::-webkit-scrollbar {
-  width: 0.75rem;
-  height: 0.75rem;
+  width: var(--scrollbar);
+  height: var(--scrollbar);
 }
 
 ::-webkit-scrollbar-corner {

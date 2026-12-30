@@ -79,7 +79,7 @@
     overflow: auto;
     max-height: 50vh;
     padding: var(--space-4);
-    border-block-end: 1px solid var(--rule);
+    border-block-start: 1px solid var(--rule);
     background: var(--side);
   }
 

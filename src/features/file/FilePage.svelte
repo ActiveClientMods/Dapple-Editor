@@ -90,6 +90,9 @@
           chosen = { line };
         }}
       />
+    {:else}
+      <!-- Holds the place of the result -->
+      <p>Checking the file.</p>
     {/if}
   {/if}
   <FileText text={file.text} {marks} {target} />

@@ -66,15 +66,15 @@
           change(index, part);
         }}
       />
-      {#if conditions.length > 1}
-        <IconButton
-          icon={X}
-          label={`Remove condition ${index + 1}`}
-          onclick={() => {
-            editor.remove([...path, index]);
-          }}
-        />
-      {/if}
+      <div class="end">
+        {#if conditions.length > 1}<IconButton
+            icon={X}
+            label={`Remove condition ${index + 1}`}
+            onclick={() => {
+              editor.remove([...path, index]);
+            }}
+          />{/if}
+      </div>
     </li>
   {/each}
 </ul>
@@ -85,6 +85,12 @@
     display: grid;
     gap: var(--space-2);
     padding-block: var(--space-2);
+  }
+
+  /* The place stays, so that the fields keep their width */
+  .end {
+    flex-shrink: 0;
+    width: var(--control);
   }
 
   li {

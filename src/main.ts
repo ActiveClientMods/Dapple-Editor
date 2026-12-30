@@ -36,4 +36,5 @@ mount(App, {
   target,
   props: { backend, openFile, descriptions, saving, preview, monitors, preferences, place: new Place() },
 });
-await Promise.all([openFile.find(), descriptions.load()]);
+// The first page shows the monitors, and shouldn't grow when they are known
+await Promise.all([openFile.find(), descriptions.load(), monitors.look()]);
