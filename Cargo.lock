@@ -699,7 +699,7 @@ dependencies = [
 
 [[package]]
 name = "dapple"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "document",
  "komorebi",
@@ -874,7 +874,7 @@ dependencies = [
 
 [[package]]
 name = "document"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "jsonc-parser",
  "proptest",
@@ -1905,7 +1905,7 @@ dependencies = [
 
 [[package]]
 name = "komorebi"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "document",
  "regex",
@@ -2896,7 +2896,7 @@ dependencies = [
 
 [[package]]
 name = "saving"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "tempfile",
  "thiserror 2.0.27",
@@ -2905,7 +2905,7 @@ dependencies = [
 
 [[package]]
 name = "schema"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "document",
  "serde",
@@ -3800,7 +3800,7 @@ dependencies = [
 
 [[package]]
 name = "test-komorebic"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "komorebi",
  "tempfile",
