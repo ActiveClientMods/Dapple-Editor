@@ -8,7 +8,7 @@ If you start komorebi with `--config`, choose that file once. Then set "File at 
 
 ## Change something
 
-The pages are on the left, and Ctrl+F searches all settings. Each setting has its name, the name in the file, an explanation from komorebi and its default. "Use default" takes the setting out of the file.
+The pages are on the left, and Ctrl+F searches all settings. Each setting has its name, the name in the file, an explanation from komorebi and its default. When the file has another value, a round arrow next to the field takes the setting out of the file, so that the default counts again.
 
 A dot marks what you changed, and the page has the number of its changes. Ctrl+Z takes back one step, Ctrl+Y does it again.
 
