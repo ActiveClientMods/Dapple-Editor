@@ -62,6 +62,92 @@ describe("Given a number with a default", () => {
   });
 });
 
+describe("Given a number with a decimal point", () => {
+  const share = describeSetting("curve", { kind: "number", isWhole: false, smallest: -5, largest: 5 });
+
+  describe("When the arrow keys are pressed", () => {
+    test("Then each press is a small step, and only the last number gets into the file", async () => {
+      const { backend, openFile } = await showPage([share], { curve: 0.31 });
+      const field = screen.getByRole<HTMLInputElement>("spinbutton");
+      await fireEvent.keyDown(field, { key: "ArrowUp" });
+      await fireEvent.keyDown(field, { key: "ArrowUp" });
+      expect(field.value).toBe("0.33");
+      expect(backend.current).toEqual({ curve: 0.31 });
+
+      await fireEvent.keyUp(field, { key: "ArrowUp" });
+
+      await waitFor(() => {
+        expect(backend.current).toEqual({ curve: 0.33 });
+      });
+      await openFile.undo();
+      await waitFor(() => {
+        expect(field.value).toBe("0.31");
+      });
+    });
+  });
+
+  describe("When Shift is held too", () => {
+    test("Then the step is ten times as large", async () => {
+      const { backend } = await showPage([share], { curve: 0.31 });
+      const field = screen.getByRole<HTMLInputElement>("spinbutton");
+      await fireEvent.keyDown(field, { key: "ArrowDown", shiftKey: true });
+      await fireEvent.keyUp(field, { key: "ArrowDown" });
+      await waitFor(() => {
+        expect(backend.current).toEqual({ curve: 0.21 });
+      });
+    });
+  });
+
+  describe("When an arrow in the field is held", () => {
+    test("Then the number goes on until the arrow is let go", async () => {
+      const { backend } = await showPage([share], { curve: 0.31 });
+      const field = screen.getByRole<HTMLInputElement>("spinbutton");
+      const [up] = field.parentElement?.querySelectorAll("button") ?? [];
+      if (!up) throw new Error("There is no arrow.");
+      await fireEvent.pointerDown(up, { button: 0 });
+      expect(field.value).toBe("0.32");
+      await waitFor(() => {
+        expect(Number(field.value)).toBeGreaterThan(0.33);
+      });
+      expect(backend.current).toEqual({ curve: 0.31 });
+
+      await fireEvent.pointerUp(window);
+
+      const reached = Number(field.value);
+      await waitFor(() => {
+        expect(backend.current).toEqual({ curve: reached });
+      });
+    });
+  });
+
+  describe("When an arrow follows a number that was only just written", () => {
+    test("Then the step starts there", async () => {
+      const { backend } = await showPage([share], { curve: 0.31 });
+      const field = screen.getByRole<HTMLInputElement>("spinbutton");
+      field.value = "0.7";
+      await fireEvent.keyDown(field, { key: "ArrowUp" });
+      await fireEvent.keyUp(field, { key: "ArrowUp" });
+      await waitFor(() => {
+        expect(backend.current).toEqual({ curve: 0.71 });
+      });
+    });
+  });
+});
+
+describe("Given a duration in milliseconds", () => {
+  describe("When an arrow key is pressed", () => {
+    test("Then the step is large enough to notice", async () => {
+      const { backend } = await showPage([describeSetting("duration", WHOLE)], { duration: 250 });
+      const field = screen.getByRole("spinbutton");
+      await fireEvent.keyDown(field, { key: "ArrowUp" });
+      await fireEvent.keyUp(field, { key: "ArrowUp" });
+      await waitFor(() => {
+        expect(backend.current).toEqual({ duration: 260 });
+      });
+    });
+  });
+});
+
 describe("Given a switch, a choice and a colour", () => {
   const settings = [
     describeSetting("border", { kind: "switch" }),

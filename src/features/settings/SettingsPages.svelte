@@ -31,6 +31,7 @@
   import { setWindows } from "../rules/windows";
   import LookPage from "../look/LookPage.svelte";
   import MonitorsPage from "../monitors/MonitorsPage.svelte";
+  import { iconOf } from "../navigation/icons";
   import Navigation from "../navigation/Navigation.svelte";
   import ReviewPage from "../review/ReviewPage.svelte";
   import SearchField from "../search/SearchField.svelte";
@@ -91,15 +92,16 @@
       title: group.title,
       entries: group.pages.map(({ title, names }) => ({
         title,
+        icon: iconOf(title),
         changes: changed.filter((name) => names.some((one) => one === name)).length,
       })),
     })),
     {
       title: "Other",
       entries: [
-        { title: MORE, changes: changed.filter((name) => !placed.has(name)).length },
-        { title: BACKUPS, changes: 0 },
-        { title: FILE, changes: 0 },
+        { title: MORE, icon: iconOf(MORE), changes: changed.filter((name) => !placed.has(name)).length },
+        { title: BACKUPS, icon: iconOf(BACKUPS), changes: 0 },
+        { title: FILE, icon: iconOf(FILE), changes: 0 },
       ],
     },
   ]);
@@ -179,14 +181,14 @@
   }
 
   .search {
-    padding: var(--space-4) var(--space-3) 0;
+    padding: var(--space-3) var(--space-3) 0;
   }
 
   main {
     /* Text that is only for screen readers stays inside, so it can't make the window scroll */
     position: relative;
     overflow: auto;
-    padding: var(--space-8);
+    padding: var(--space-6) var(--space-8) var(--space-8);
   }
 
   /* The same width as in Navigation.svelte */

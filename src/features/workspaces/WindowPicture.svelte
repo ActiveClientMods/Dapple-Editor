@@ -51,7 +51,7 @@
   }
 
   .work-area {
-    background: var(--paper);
+    background: var(--hover);
   }
 
   .window {
@@ -60,7 +60,7 @@
     overflow: hidden;
     border: 1px solid var(--control-rule);
     border-radius: var(--radius-inner);
-    background: var(--side);
+    background: var(--raised);
     color: var(--text-muted);
     font: var(--type-control);
     transition-duration: var(--slow);

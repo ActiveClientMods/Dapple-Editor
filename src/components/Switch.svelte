@@ -23,8 +23,8 @@
     onchange(!isOn);
   }}
 >
+  <span class="word">{word}</span>
   <span class="track"><span class="knob"></span></span>
-  {word}
 </button>
 
 <style>
@@ -32,7 +32,8 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) 0;
+    min-height: var(--control);
+    padding: 0;
     border: 0;
     border-radius: var(--radius);
     background: none;
@@ -40,12 +41,15 @@
     font: var(--type-body);
   }
 
+  .word {
+    color: var(--text-muted);
+  }
+
   .track {
     width: 2.5rem;
     padding: 0.1875rem;
     border: 1px solid var(--control-rule);
     border-radius: 1rem;
-    transition: opacity var(--fast) var(--ease);
   }
 
   .knob {
@@ -57,7 +61,12 @@
     transition: transform var(--fast) var(--ease);
   }
 
-  [aria-checked="true"] .track {
+  button:hover .track {
+    background: var(--hover);
+  }
+
+  [aria-checked="true"] .track,
+  [aria-checked="true"]:hover .track {
     border-color: var(--action);
     background: var(--action);
   }

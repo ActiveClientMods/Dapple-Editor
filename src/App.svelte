@@ -84,7 +84,7 @@
     align-items: center;
     justify-content: flex-end;
     gap: var(--space-2) var(--space-4);
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-2) var(--space-3);
     border-top: 1px solid var(--rule);
     background: var(--side);
   }

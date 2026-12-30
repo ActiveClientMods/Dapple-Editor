@@ -11,7 +11,7 @@ The values are in `src/styles/tokens.css`. Components use only these tokens and 
 1. **Show it, then explain it.** A layout, a border or a curve is drawn. The words next to it are short.
 2. **Changes are always visible.** A changed setting has a mark, its page in the navigation has a number, and the lower edge says how many changes wait. Nothing is saved without the person asking for it.
 3. **The file belongs to the person.** Its path is always in view. "Review" shows the exact lines that change.
-4. **Lines before boxes.** Space and thin lines separate things. A box is only there when it groups something, and never lies in another box.
+4. **One sheet for what belongs together.** Settings lie on sheets, with thin lines between them. A sheet never lies on another one. What is inside of a setting lies a little deeper, on the colour of the page.
 5. **One ink.** Green marks what can be done, what is chosen and what was changed. Nothing else uses it.
 6. **Say where the app guesses.** If komorebi doesn't run or has another version, the preview says so.
 
@@ -27,6 +27,7 @@ Each colour is a pair in OKLCH, written once with `light-dark()`. The window fol
 | --- | --- | --- |
 | Background | `--paper` | The page |
 | | `--side` | The navigation and the lower edge |
+| | `--sheet` | Sheets with settings, and fields |
 | | `--raised` | Things that float |
 | | `--hover`, `--selected` | Rows under the pointer, and the chosen one |
 | Lines | `--rule` | Between rows and parts |
@@ -60,7 +61,17 @@ Sizes are in `rem`, so they follow the text size of the user.
 
 - Distances are multiples of 4 px, from `--space-1` to `--space-12`. The space between groups is at least twice the space inside one.
 - Corners have 8 px. An inner corner is the outer one minus the distance between them, but at least 4 px.
-- Only things that float have a shadow.
+- Only things that float have a shadow. The knob of a slider and the chosen one of a few choices have a small one.
+- Every button and field is `--control` high. On a page, all fields are `--field` wide and end at the same line. Numbers are shorter.
+
+## Fields
+
+Dapple draws all fields itself, as those of the browser have their own colours, sizes and steps.
+
+- **Numbers** have two arrows. One step is what a person would notice: 1 for whole numbers, 10 for milliseconds, 0.01 for parts. Shift takes ten steps at once. The file gets the number when the arrow is let go, so undoing goes back to where it started.
+- **Menus** show what each value means. The closed field shows only the chosen one.
+- **A few choices** that show something else, but change no setting, lie next to each other in a groove.
+- **Colours** can be written, or picked with the small square in the field.
 
 ## Layout
 
@@ -70,7 +81,9 @@ The search is above the navigation, and Ctrl+F leads to it. While someone looks 
 
 When another program changed the file, a strip above everything says so and asks what to do. It never covers the page, so the person can look at their changes first.
 
-A page of settings is a list of lines. Each has the name of the setting on the left, with its explanation below, and the field on the right. All fields of a page start at the same place, so the eye can follow them down. A changed setting has a dot in the ink before its name. Next to it, the default is named and can be set again.
+A page of settings is a sheet with rows. Each has the name of the setting on the left, with its explanation below, and the field on the right. All fields of a page end at the same place, so the eye can follow them down. A changed setting has a dot in the ink before its name. If the file has another value than the default, the row names the default, and a round arrow beside the field brings it back. A setting that holds others opens below its row.
+
+Each page has an icon in the navigation, so that it is found again without reading.
 
 The monitors are drawn to scale, as they stand on the desk, with a strip where the taskbar is. Choosing one shows its settings below. Settings of a monitor that isn't connected have a button next to the drawing.
 

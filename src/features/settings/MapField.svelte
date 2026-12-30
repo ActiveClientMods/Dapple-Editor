@@ -83,7 +83,6 @@
   .map {
     display: grid;
     gap: var(--space-2);
-    padding-block: var(--space-2);
   }
 
   .item {
@@ -96,7 +95,7 @@
     flex-shrink: 0;
     min-width: 1.5rem;
     max-width: 50%;
-    padding-block: var(--space-2);
+    padding-block: 0.375rem;
     overflow-wrap: anywhere;
   }
 
@@ -108,7 +107,7 @@
   .new {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-2);
     color: var(--text-muted);
   }

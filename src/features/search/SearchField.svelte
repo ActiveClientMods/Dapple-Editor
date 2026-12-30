@@ -108,9 +108,4 @@
     display: grid;
     align-items: center;
   }
-
-  input::placeholder {
-    color: var(--text-muted);
-    opacity: 1;
-  }
 </style>

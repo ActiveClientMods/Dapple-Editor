@@ -1,9 +1,13 @@
 <!-- The pages of the window. A number says how many changes a page has. -->
 <script lang="ts">
+  import type { Component } from "svelte";
+
   /** A page in the navigation. */
   interface Entry {
     /** Its title. */
     title: string;
+    /** Its picture. */
+    icon: Component<{ size: string }>;
     /** How many of its settings are changed. */
     changes: number;
   }
@@ -26,7 +30,7 @@
     <div class="group">
       <h2>{group.title}</h2>
       <ul>
-        {#each group.entries as { title, changes } (title)}
+        {#each group.entries as { title, icon: Icon, changes } (title)}
           <li>
             <button
               type="button"
@@ -37,7 +41,8 @@
                 onselect(title);
               }}
             >
-              {title}
+              <Icon size="1rem" />
+              <span class="title">{title}</span>
               {#if changes > 0}
                 <span class="count" aria-hidden="true">{changes}</span>
                 <span class="unseen">{changes === 1 ? "1 change" : `${changes} changes`}</span>
@@ -58,11 +63,11 @@
     align-content: start;
     gap: var(--space-4);
     overflow: auto;
-    padding: var(--space-4) var(--space-3) var(--space-6);
+    padding: var(--space-4) var(--space-3);
   }
 
   h2 {
-    padding: 0 var(--space-3) var(--space-1);
+    padding: 0 var(--space-2) var(--space-1);
     color: var(--text-muted);
     font: var(--type-small);
   }
@@ -70,10 +75,10 @@
   button {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
+    gap: var(--space-3);
     width: 100%;
-    padding: var(--space-2) var(--space-3);
+    min-height: var(--control);
+    padding: 0 var(--space-2);
     border: 0;
     border-radius: var(--radius);
     background: none;
@@ -87,14 +92,32 @@
     background: var(--hover);
   }
 
+  button > :global(svg) {
+    flex-shrink: 0;
+    color: var(--text-muted);
+  }
+
+  .title {
+    flex: 1 1 auto;
+  }
+
   [aria-current="page"] {
     background: var(--selected);
     font: var(--type-control);
   }
 
-  .count {
+  [aria-current="page"] > :global(svg) {
     color: var(--action);
-    font: var(--type-control);
+  }
+
+  .count {
+    min-width: 1.25rem;
+    padding: 0.125rem 0.375rem;
+    border-radius: 1rem;
+    background: var(--action);
+    color: var(--on-action);
+    font: var(--type-small);
+    text-align: center;
   }
 
   /* The same width as in the layout of the window, see App.svelte */
@@ -103,6 +126,15 @@
       display: flex;
       gap: var(--space-1);
       padding: var(--space-2) var(--space-3);
+    }
+
+    /* The next page is always cut off, which shows that there is more */
+    nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    button {
+      gap: var(--space-2);
     }
 
     h2 {

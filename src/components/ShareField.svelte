@@ -25,7 +25,6 @@
 </script>
 
 <div>
-  <NumberField value={shown} {labelledby} isWhole={false} {smallest} {largest} {onchange} />
   <Slider
     value={position}
     {smallest}
@@ -41,17 +40,19 @@
       onchange(next);
     }}
   />
+  <NumberField value={shown} {labelledby} isWhole={false} {smallest} {largest} {onchange} />
 </div>
 
 <style>
   div {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2) var(--space-4);
+    gap: var(--space-3);
+    min-width: 0;
   }
 
+  /* The slider needs the space more than the number */
   div > :global(.field) {
-    flex: 0 0 auto;
+    flex: 0 0 5rem;
   }
 </style>

@@ -5,6 +5,7 @@
   import type { Monitor } from "../../backend/generated/Monitor";
   import type { Setting } from "../../backend/generated/Setting";
   import Button from "../../components/Button.svelte";
+  import Sheet from "../../components/Sheet.svelte";
   import type { Editor } from "../../state/editor.svelte";
   import SettingRows from "../settings/SettingRows.svelte";
   import { rowId } from "../settings/target";
@@ -60,9 +61,9 @@
     {#if workspace}
       <Workspaces {editor} {index} monitor={connected ?? USUAL} kind={workspace} />
       <h3>For all workspaces of this monitor</h3>
-      <SettingRows {editor} {path} settings={settings.filter(({ name }) => name !== "workspaces")} />
+      <Sheet><SettingRows {editor} {path} settings={settings.filter(({ name }) => name !== "workspaces")} /></Sheet>
     {:else}
-      <SettingRows {editor} {path} {settings} />
+      <Sheet><SettingRows {editor} {path} {settings} /></Sheet>
     {/if}
     <div class="remove">
       <Button
@@ -87,7 +88,7 @@
 <style>
   section {
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-3);
   }
 
   .remove {

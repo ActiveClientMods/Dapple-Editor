@@ -30,7 +30,7 @@
 <div class="preview" role="group" aria-label="Preview">
   <DesktopPicture {look} {focus} />
   <Choices
-    legend="With the focus"
+    legend="Focus"
     choices={FOCUSES.map((name) => ({ name, text: NAMES[name] }))}
     chosen={focus}
     onchange={(name: Focus) => {

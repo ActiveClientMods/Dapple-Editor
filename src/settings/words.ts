@@ -120,6 +120,19 @@ function describeValue(value: JsonValue): string {
   return parts.length === 0 ? "Empty" : parts.join(", ");
 }
 
+/**
+ * Says how much is in a list or a group.
+ *
+ * @param value - The list or the group.
+ * @returns The number of its entries. For anything else the text is empty.
+ */
+export function countEntries(value: JsonValue): string {
+  if (value === null || typeof value !== "object") return "";
+  const count = Object.keys(value).length;
+  if (count === 0) return "Empty";
+  return count === 1 ? "1 entry" : `${count} entries`;
+}
+
 /** What a variant without a title is called. */
 const VARIANTS: Readonly<Record<Kind["kind"], string>> = {
   switch: "On or off",

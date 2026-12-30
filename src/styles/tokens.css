@@ -6,15 +6,16 @@
   color-scheme: light dark;
 
   /* Surfaces */
-  --paper: light-dark(oklch(99.4% 0.002 145), oklch(19% 0.006 145));
-  --side: light-dark(oklch(96.8% 0.004 145), oklch(22.5% 0.007 145));
-  --raised: light-dark(oklch(100% 0 0), oklch(26% 0.008 145));
-  --hover: light-dark(oklch(94.4% 0.006 145), oklch(27% 0.009 145));
+  --paper: light-dark(oklch(97.6% 0.003 145), oklch(17.5% 0.005 145));
+  --side: light-dark(oklch(95.6% 0.005 145), oklch(20% 0.006 145));
+  --sheet: light-dark(oklch(100% 0 0), oklch(22% 0.007 145));
+  --raised: light-dark(oklch(100% 0 0), oklch(25% 0.008 145));
+  --hover: light-dark(oklch(94.8% 0.006 145), oklch(27% 0.009 145));
   --selected: light-dark(oklch(92.5% 0.026 145), oklch(32% 0.034 145));
 
   /* Lines */
   --rule: light-dark(oklch(89% 0.006 145), oklch(32% 0.009 145));
-  --control-rule: light-dark(oklch(62% 0.012 145), oklch(56% 0.014 145));
+  --control-rule: light-dark(oklch(61.5% 0.012 145), oklch(56% 0.014 145));
 
   /* Text */
   --text: light-dark(oklch(24% 0.012 145), oklch(93% 0.005 145));
@@ -49,8 +50,15 @@
   --space-12: 3rem;
 
   /* Parts of the window */
-  --navigation: 15rem;
+  --navigation: 14rem;
+  --page: 62rem;
+  --preview: 22rem;
   --line-length: 42rem;
+
+  /* Every button and field has the same height, and the fields of a page have the same width */
+  --control: 2rem;
+  --field: 13rem;
+  --number: 7.5rem;
 
   /* Corners. An inner corner is the outer one minus the distance between them, but at least 4px */
   --radius-inner: 4px;
@@ -58,6 +66,8 @@
 
   /* Only below things that float */
   --shadow: 0 8px 24px light-dark(oklch(24% 0.012 145 / 0.16), oklch(0% 0 0 / 0.5));
+  /* Below the knob of a slider and the chosen part of a row of choices */
+  --shadow-small: 0 1px 2px light-dark(oklch(24% 0.012 145 / 0.18), oklch(0% 0 0 / 0.4));
 
   /* Motion */
   --fast: 120ms;

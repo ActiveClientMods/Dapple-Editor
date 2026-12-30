@@ -17,43 +17,40 @@
   const parts = $derived(splitOpacity(value ?? ""));
 </script>
 
-<span class="field">
-  <span class={["swatch", { empty: value === undefined }]}>
-    <input
-      type="color"
-      value={parts.colour}
-      aria-labelledby={labelledby}
-      onchange={(event) => {
-        // The picker doesn't know opacity, so it stays as it was
-        onchange(event.currentTarget.value + parts.opacity);
-      }}
-    />
-  </span>
-  <TextField
-    {value}
-    {labelledby}
-    isFile
-    placeholder="Not set"
-    check={(text: string) => (isHex(text) ? undefined : "Write # and 3, 6 or 8 digits from 0 to f.")}
-    {onchange}
-  />
-</span>
+<TextField
+  {value}
+  {labelledby}
+  isFile
+  placeholder="Not set"
+  check={(text: string) => (isHex(text) ? undefined : "Write # and 3, 6 or 8 digits from 0 to f.")}
+  {onchange}
+>
+  {#snippet before()}
+    <span class={["swatch", { empty: value === undefined }]}>
+      <input
+        type="color"
+        value={parts.colour}
+        aria-labelledby={labelledby}
+        onchange={(event) => {
+          // The picker doesn't know opacity, so it stays as it was
+          onchange(event.currentTarget.value + parts.opacity);
+        }}
+      />
+    </span>
+  {/snippet}
+</TextField>
 
 <style>
-  .field {
-    display: flex;
-    align-items: start;
-    gap: var(--space-2);
-  }
-
   .swatch {
     display: grid;
     flex-shrink: 0;
     overflow: hidden;
-    width: 2.375rem;
-    height: 2.375rem;
+    align-self: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-inline-start: var(--space-2);
     border: 1px solid var(--control-rule);
-    border-radius: var(--radius);
+    border-radius: var(--radius-inner);
   }
 
   .swatch:focus-within {
@@ -64,6 +61,7 @@
   input {
     width: 100%;
     height: 100%;
+    min-height: 0;
     padding: 0;
     border: 0;
     border-radius: 0;

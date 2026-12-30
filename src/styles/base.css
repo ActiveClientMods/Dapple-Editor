@@ -15,9 +15,25 @@ body {
   user-select: none;
 }
 
-* {
-  scrollbar-color: var(--control-rule) transparent;
-  scrollbar-width: thin;
+/* The usual scrollbar has arrows and its own greys */
+::-webkit-scrollbar {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: var(--space-8);
+  border: 3px solid transparent;
+  border-radius: var(--space-3);
+  background: var(--control-rule) content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
 }
 
 h1,
@@ -56,10 +72,11 @@ input,
 select,
 textarea {
   min-width: 0;
-  padding: var(--space-2) var(--space-3);
+  min-height: var(--control);
+  padding: var(--space-1) var(--space-3);
   border: 1px solid var(--control-rule);
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--sheet);
   color: var(--text);
   font: var(--type-body);
 }
@@ -72,6 +89,12 @@ textarea:hover {
 
 [aria-invalid="true"] {
   border-color: var(--danger);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
 }
 
 code {

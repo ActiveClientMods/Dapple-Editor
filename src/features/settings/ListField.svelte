@@ -6,7 +6,7 @@
   import Button from "../../components/Button.svelte";
   import Fold from "../../components/Fold.svelte";
   import IconButton from "../../components/IconButton.svelte";
-  import { startingValue } from "../../settings/kinds";
+  import { isShort, startingValue } from "../../settings/kinds";
   import type { SettingsPath } from "../../settings/values";
   import { mention } from "../../settings/words";
   import type { Editor } from "../../state/editor.svelte";
@@ -25,15 +25,11 @@
     labelledby: string;
   }
 
-  /** Kinds that fit on one line. */
-  const SHORT = ["switch", "number", "text", "path", "colour", "choice"];
-
   const { editor, path, kind, labelledby }: Props = $props();
   const id = $props.id();
   const target = getTarget();
   const value = $derived(editor.valueAt(path));
   const values = $derived(Array.isArray(value) ? value : []);
-  const isShort = $derived(SHORT.includes(kind.item.kind));
 </script>
 
 <div class="list" role="group" aria-labelledby={labelledby}>
@@ -41,7 +37,7 @@
     <div class="item" id={rowId([...path, index])}>
       <span class="unseen" id={`${id}-${index}`}>{`Number ${index + 1}`}</span>
       <div class="field">
-        {#if isShort}
+        {#if isShort(kind.item)}
           <Field {editor} path={[...path, index]} kind={kind.item} labelledby={`${labelledby} ${id}-${index}`} />
         {:else}
           <Fold isOpen={isAround([...path, index], target)}>
@@ -81,7 +77,6 @@
   .list {
     display: grid;
     gap: var(--space-2);
-    padding-block: var(--space-2);
   }
 
   .item {
@@ -93,13 +88,8 @@
   .field {
     display: grid;
     flex: 1 1 auto;
-    justify-items: start;
     max-width: 100%;
     min-width: 0;
-  }
-
-  .field > :global(div) {
-    justify-self: stretch;
   }
 
   .title {

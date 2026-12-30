@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { Setting } from "../../backend/generated/Setting";
+  import Sheet from "../../components/Sheet.svelte";
   import type { SettingsPath } from "../../settings/values";
   import type { Editor } from "../../state/editor.svelte";
   import PageFrame from "./PageFrame.svelte";
@@ -52,9 +53,9 @@
 
 {#snippet rows()}
   {#if only && group}
-    <SettingRows {editor} path={[only.name]} settings={group} />
-  {:else}
-    <SettingRows {editor} path={[]} {settings} />
+    <Sheet><SettingRows {editor} path={[only.name]} settings={group} /></Sheet>
+  {:else if settings.length > 0}
+    <Sheet><SettingRows {editor} path={[]} {settings} /></Sheet>
   {/if}
 {/snippet}
 
@@ -65,17 +66,24 @@
     {@render rows()}
   {/if}
   {#if unknown.length > 0}
-    <div>
+    <section>
       <h2>Unknown to komorebi</h2>
       <p>The installed komorebi ignores these names. They may be misspelled, or belong to another version.</p>
-      {#each unknown as name (name)}
-        <SettingRow {editor} path={[name]} setting={describeUnknown(name)} />
-      {/each}
-    </div>
+      <Sheet>
+        {#each unknown as name (name)}
+          <SettingRow {editor} path={[name]} setting={describeUnknown(name)} />
+        {/each}
+      </Sheet>
+    </section>
   {/if}
 </PageFrame>
 
 <style>
+  section {
+    display: grid;
+    gap: var(--space-2);
+  }
+
   h2 {
     font: var(--type-heading);
   }
