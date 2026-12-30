@@ -1,0 +1,39 @@
+# Using Dapple
+
+## Open your settings
+
+Dapple asks komorebi where its settings file is and opens it. The path is always at the lower edge. If komorebi isn't installed or the file has another place, "Choose a file" opens it. "Settings file" shows its whole text and lets you choose another one.
+
+Dapple doesn't remember a file that you chose. If you start komorebi with `--config`, choose the file each time.
+
+## Change something
+
+The pages are on the left, and Ctrl+F searches all settings. Each setting has its name, the name in the file, an explanation from komorebi and its default. "Use default" takes the setting out of the file.
+
+A dot marks what you changed, and the page has the number of its changes. Ctrl+Z takes back one step, Ctrl+Y does it again.
+
+- **Monitors** shows your monitors. Choose one, then a workspace, then a layout. The slider sets how many windows the preview has. Without a running komorebi, Dapple can only guess which monitor uses which settings, and says so.
+- **Rules** says which windows are treated differently. A rule is a sentence, such as "Program is player.exe". "Pick a window" shows the windows that komorebi arranges. A window that it leaves alone isn't in this list, so its rule has to be typed.
+- **Borders**, **Stackbar**, **Transparency** and **Theme** share a preview. Choose there what has the focus.
+- **Animations** has a preview that plays when you ask for it. With "Own curve", you can drag two handles.
+- **More** has everything that has no place on another page, also names that komorebi doesn't know. They are often spelling mistakes.
+
+## Save
+
+"Review" shows each change and the lines that will differ in the file. You can discard a single change there or go to its setting.
+
+"Save" checks the settings first. If komorebi would refuse them, nothing is saved, and you see where the problem is. Otherwise komorebi reads the file by itself and uses it after about 3 seconds.
+
+komorebi goes on using some old values until it is restarted, for example rules that you removed. The review says which ones.
+
+## Go back
+
+"Bring the old version back" appears after saving and undoes it. "Backups" has the version from before your first change and the last 10. Each opens to show what restoring it changes, and "Restore" brings it back. The version until then becomes a backup too, so this can be undone as well.
+
+## When another program changes the file
+
+Dapple notices this when you come back to its window, and before it saves. If you have no changes, it just shows the new content. Otherwise you choose: load it and apply your changes again, load it and drop them, or keep editing.
+
+## When something goes wrong
+
+If the file has a mistake, Dapple shows the line and can't edit it until it is corrected. For everything else, "Open log" on the page "Settings file" helps. It holds no settings, so you can attach it to an [issue](https://github.com/ActiveClientMods/Dapple-Editor/issues).

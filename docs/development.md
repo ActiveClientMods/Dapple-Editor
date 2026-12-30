@@ -39,7 +39,7 @@ crates/komorebi/      everything that knows komorebi, behind one small interface
 crates/saving/        replaces files safely and keeps backups
 crates/schema/        describes settings from a JSON schema and checks values, see schema.md
 crates/test-komorebic/ stands in for komorebic, with invented answers
-scripts/              starts the app for development, draws the logo and collects licences
+scripts/              starts the app for development, draws the logo, collects licences and prepares releases
 tests/fixtures/       invented settings
 tests/unit/           unit tests of the interface, in the same folders as the code they test
 tests/e2e/            end-to-end tests of the real app
@@ -52,6 +52,7 @@ tests/installer/      installs the app, changes a setting and uninstalls it
 | --- | --- |
 | `bun run dev` | Starts the app with invented settings and reloads it after changes |
 | `bun run build` | Builds the app and its installer into `target/release` |
+| `bun run release 1.0.0` | Prepares a release, see [releases.md](releases.md) |
 | `bun run icon` | Draws the logo, the icon and the picture in the installer again |
 | `bun run lint` | Checks types, ESLint rules and formatting |
 | `bun run lint:rust` | Checks the formatting of Rust code and runs Clippy |

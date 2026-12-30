@@ -13,6 +13,7 @@
     "dev:web": "bun --bun vite",
     "icon": "bun scripts/icon.ts",
     "licenses": "bun scripts/licenses.ts",
+    "release": "bun scripts/prepare-release.ts",
     "typecheck": "bun --bun svelte-check --fail-on-warnings && bun --bun svelte-check --fail-on-warnings --tsconfig tests/unit/tsconfig.json && tsc --noEmit -p tests/e2e && tsc --noEmit -p scripts",
     "lint": "bun run typecheck && bun --bun eslint --max-warnings=0 . && prettier --check .",
     "lint:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings",
