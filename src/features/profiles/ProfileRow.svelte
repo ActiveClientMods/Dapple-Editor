@@ -141,8 +141,8 @@
 
   .about > :global(button) {
     max-width: calc(100% - var(--actions));
-    /* As high as the buttons next to it, so that it stays where it is when the comparison opens */
-    min-height: var(--control);
+    /* As high as the buttons next to it, also when the comparison is open */
+    margin-block: 0.125rem;
   }
 
   .about > :global(div) {
