@@ -8,6 +8,7 @@ import type { HotkeyContent } from "../../../src/backend/generated/HotkeyContent
 import type { HotkeyEdit } from "../../../src/backend/generated/HotkeyEdit";
 import type { HotkeyFile } from "../../../src/backend/generated/HotkeyFile";
 import type { HotkeyGroup } from "../../../src/backend/generated/HotkeyGroup";
+import type { HotkeyProgram } from "../../../src/backend/generated/HotkeyProgram";
 import type { Reapplied } from "../../../src/backend/generated/Reapplied";
 import type { SaveOutcome } from "../../../src/backend/generated/SaveOutcome";
 import type { HotkeyBackend } from "../../../src/backend/hotkey-backend";
@@ -33,6 +34,9 @@ export class FakeHotkeyBackend implements HotkeyBackend {
     { keys: "Alt + O", action: { kind: "code", code: "Reload" }, title: "Focus" },
     { keys: "Esc", action: { kind: "function" }, condition: "isResizing" },
   ];
+
+  /** The program that the file is for. */
+  program: HotkeyProgram = "autoHotkey";
 
   /** Why the script can't be edited, if it can't. */
   mistake: Extract<HotkeyContent, { kind: "broken" }> | undefined;
@@ -337,7 +341,8 @@ export class FakeHotkeyBackend implements HotkeyBackend {
     const canUndo = this.#past.length > 0;
     const canRedo = this.#future.length > 0;
     return {
-      path: "C:\\a\\komorebi.ahk",
+      path: this.program === "whkd" ? "C:\\a\\whkdrc" : "C:\\a\\komorebi.ahk",
+      program: this.program,
       text: this.#current.map(({ keys }) => `${keys}::`).join("\n"),
       content: this.mistake ?? { kind: "editable", groups, changes: this.#changes(), canUndo, canRedo },
     };

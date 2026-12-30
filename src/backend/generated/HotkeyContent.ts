@@ -6,7 +6,7 @@ import type { HotkeyGroup } from "./HotkeyGroup";
  */
 export type HotkeyContent = { "kind": "editable", 
 /**
- * The hotkeys with all changes, in the order of the script.
+ * The hotkeys with all changes, in the order of the file.
  */
 groups: Array<HotkeyGroup>, 
 /**

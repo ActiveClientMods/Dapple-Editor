@@ -256,7 +256,7 @@ describe("Given no script that can be edited", () => {
       const backend = await open((hotkeys) => {
         hotkeys.disk = undefined;
       });
-      const choose = await screen.findByRole("button", { name: "Choose a script" });
+      const choose = await screen.findByRole("button", { name: "Choose a file" });
       backend.disk = [{ keys: "Alt + X", action: { kind: "code", code: "Reload" } }];
       await fireEvent.click(choose);
       expect(await screen.findByRole("button", { name: /Reload/ })).toBeTruthy();
@@ -271,6 +271,57 @@ describe("Given no script that can be edited", () => {
       expect(await screen.findByText("This is a script of AutoHotkey 1.")).toBeTruthy();
       expect(document.querySelector("mark")?.closest("[data-line]")?.getAttribute("data-line")).toBe("2");
       expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    });
+  });
+});
+
+describe("Given a file for whkd", () => {
+  /**
+   * Makes the file one for whkd.
+   *
+   * @param backend - The stand-in with the file.
+   */
+  function useWhkd(backend: FakeHotkeyBackend): void {
+    backend.program = "whkd";
+    backend.disk = [
+      { keys: "Alt + H", action: { kind: "command", command: "focus left" } },
+      { keys: "Alt + N", action: { kind: "perProgram", lines: "Default : dir\nfirefox : Ignore" } },
+    ];
+  }
+
+  describe("When its page is opened", () => {
+    test("Then it says whose keys these are, and shows what differs in each program", async () => {
+      await open(useWhkd);
+      expect(await screen.findByText(/your file for whkd/)).toBeTruthy();
+      expect(screen.getByText("C:\\a\\whkdrc")).toBeTruthy();
+      await unfold(/Different in each program/);
+      expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Programs" }).value).toBe(
+        "Default : dir\nfirefox : Ignore",
+      );
+    });
+  });
+
+  describe("When a command becomes different in each program", () => {
+    test("Then nothing is changed until there are some", async () => {
+      const backend = await open(useWhkd);
+      await unfold(/focus left/);
+      await fireEvent.click(await screen.findByRole("radio", { name: "By program" }));
+      expect(backend.current).toBe(backend.disk ?? []);
+      await write("Programs", "Default : dir");
+      await waitFor(() => {
+        expect(backend.current[0]?.action).toEqual({ kind: "perProgram", lines: "Default : dir" });
+      });
+    });
+  });
+});
+
+describe("Given a script of AutoHotkey", () => {
+  describe("When a hotkey is opened", () => {
+    test("Then nothing can be different in each program, as only whkd has that", async () => {
+      await open();
+      await unfold(/focus left/);
+      expect(await screen.findByRole("radio", { name: "Own code" })).toBeTruthy();
+      expect(screen.queryByRole("radio", { name: "By program" })).toBeNull();
     });
   });
 });

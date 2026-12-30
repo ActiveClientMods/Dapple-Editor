@@ -43,8 +43,8 @@
     <NewHotkey {hotkeys} after={group.hotkeys.at(-1)?.name ?? null} place={titleOf(group)} />
   </div>
 {:else}
-  <p>The script has no hotkey yet.</p>
-  <NewHotkey {hotkeys} after={null} place="the script" />
+  <p>The file has no hotkey yet.</p>
+  <NewHotkey {hotkeys} after={null} place="the file" />
 {/each}
 
 <style>

@@ -1,4 +1,5 @@
-import type { Token, TokenKind } from "../settings/json-tokens";
+import type { Token } from "../settings/json-tokens";
+import { collectTokens } from "./collect-tokens";
 
 /**
  * The pieces of a script of AutoHotkey, each with the name of its kind. A `;` only starts a comment at the start of a
@@ -24,13 +25,5 @@ const PIECES = new RegExp(
  * @returns The pieces.
  */
 export function toScriptTokens(text: string): Token[] {
-  const tokens: Token[] = [];
-  for (const match of text.matchAll(PIECES)) {
-    const kind = (Object.entries(match.groups ?? {}).find(([, piece]) => piece)?.[0] ?? "other") as TokenKind;
-    const last = tokens.at(-1);
-    // Most of the text has no colour, and one long piece is enough for it
-    if (last?.kind === "other" && kind === "other") tokens[tokens.length - 1] = { kind, text: last.text + match[0] };
-    else tokens.push({ kind, text: match[0] });
-  }
-  return tokens;
+  return collectTokens(text, PIECES);
 }

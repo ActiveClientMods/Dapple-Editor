@@ -11,4 +11,8 @@ command: string, } | { "kind": "code",
 /**
  * The code, which can have several lines.
  */
-code: string, } | { "kind": "likeNext" } | { "kind": "function" };
+code: string, } | { "kind": "likeNext" } | { "kind": "function" } | { "kind": "perProgram", 
+/**
+ * One line for each program, such as `notepad : komorebic close`.
+ */
+lines: string, };

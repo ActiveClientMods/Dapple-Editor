@@ -72,6 +72,7 @@
       <span class="name">Action</span>
       <ActionFields
         commands={hotkeys.commands}
+        program={hotkeys.program}
         action={shown}
         onchange={(next: NewHotkeyAction | undefined) => {
           action = next;
