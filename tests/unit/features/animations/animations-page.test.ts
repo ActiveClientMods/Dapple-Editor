@@ -6,10 +6,29 @@ import { FakeBackend } from "../../support/fake-backend";
 import { describeSetting, perKind, WHOLE } from "../../support/settings";
 import { startApp } from "../../support/start-app";
 
-/** The names of some curves. */
+/** The names of some curves, or an own one. */
 const STYLE: Kind = {
-  kind: "choice",
-  choices: ["Linear", "EaseInBack", "Unknown"].map((value) => ({ value, description: null, isOutdated: false })),
+  kind: "variants",
+  variants: [
+    {
+      title: null,
+      description: null,
+      kind: {
+        kind: "choice",
+        choices: ["Linear", "EaseInQuad", "Unknown"].map((value) => ({ value, description: null, isOutdated: false })),
+      },
+    },
+    {
+      title: "CubicBezier",
+      description: null,
+      kind: {
+        kind: "list",
+        item: { kind: "number", isWhole: false, smallest: null, largest: null },
+        fewest: 4,
+        most: 4,
+      },
+    },
+  ],
 };
 
 /** What komorebi says about animations. */
@@ -95,6 +114,65 @@ describe("Given the page with the animations", () => {
           animation: { enabled: true, duration: { movement: 90, transparency: 90 } },
         });
       });
+    });
+  });
+});
+
+describe("Given an own curve", () => {
+  describe("When it takes the place of a named one", () => {
+    test("Then it starts close to it", async () => {
+      const { backend } = await open({ enabled: true, style: "EaseInQuad" });
+      const kind = screen.getAllByRole("combobox", { name: "Style" })[1] ?? document.body;
+      await fireEvent.change(kind, { target: { value: "1" } });
+      await waitFor(() => {
+        expect(backend.current).toEqual({ animation: { enabled: true, style: [0.11, 0, 0.5, 0] } });
+      });
+    });
+  });
+
+  describe("When a handle is moved with the arrow keys", () => {
+    test("Then the file gets it once, when the key is let go", async () => {
+      const { backend, preview } = await open({ enabled: true, style: { movement: [0.5, 0, 0.98, 1] } });
+      const handle = preview.getByRole("button", { name: /^Second handle/ });
+      for (let count = 0; count < 4; count += 1) await fireEvent.keyDown(handle, { key: "ArrowRight" });
+      await fireEvent.keyDown(handle, { key: "ArrowDown", shiftKey: true });
+      expect(handle.getAttribute("aria-label")).toBe("Second handle, time 1, value 0.9");
+      expect(backend.current).toEqual(backend.saved);
+      await fireEvent.keyUp(handle, { key: "ArrowDown" });
+      await fireEvent.blur(handle);
+      const moved = { animation: { enabled: true, style: { movement: [0.5, 0, 1, 0.9] } } };
+      await waitFor(() => {
+        expect(backend.current).toEqual(moved);
+      });
+      await fireEvent.click(screen.getByRole("button", { name: /^Undo/ }));
+      await waitFor(() => {
+        expect(backend.current).toEqual(backend.saved);
+      });
+      expect(handle.getAttribute("aria-label")).toBe("Second handle, time 0.98, value 1");
+    });
+  });
+
+  describe("When a number is written", () => {
+    test("Then the others stay, and a time has to be between the start and the end", async () => {
+      const { backend } = await open({ enabled: true, style: [0.1, 0.2, 0.3, 0.4] });
+      await fireEvent.change(screen.getByRole("spinbutton", { name: "First handle, value" }), {
+        target: { value: "-2.5" },
+      });
+      await waitFor(() => {
+        expect(backend.current).toEqual({ animation: { enabled: true, style: [0.1, -2.5, 0.3, 0.4] } });
+      });
+      await fireEvent.change(screen.getByRole("spinbutton", { name: "Second handle, time" }), {
+        target: { value: "1.5" },
+      });
+      expect(screen.getByRole("alert").textContent).toBe("Write 1 or less.");
+    });
+  });
+
+  describe("When the file has a time outside of the animation", () => {
+    test("Then there is no preview, but the numbers can be corrected", async () => {
+      const { preview } = await open({ enabled: true, style: [1.5, 0, 0.5, 1] });
+      expect(preview.queryByRole("button", { name: /handle/ })).toBeNull();
+      expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "First handle, time" }).value).toBe("1.5");
     });
   });
 });

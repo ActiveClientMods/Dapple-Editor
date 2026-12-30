@@ -7,6 +7,7 @@ The preview on the page for animations follows these rules. They were measured w
 - The named styles are the usual easing functions. All were recorded, and the preview differs by less than one percent of the way.
 - Two of them are not what their name says. `EaseOutQuad` is the same as `EaseInQuad`. With `EaseInOutQuint`, a window reaches its goal after half of the time, jumps back to the middle and arrives again. The preview shows both as they are.
 - An own curve is a list of four numbers: the time and the value of the first handle, then those of the second. It is the same as `cubic-bezier` in CSS. Values may lie outside of 0 to 1. With a time outside of 0 to 1 the window jumps around, so there is no preview for it.
+- When a named style becomes an own curve, it starts with the handles that come closest to it. They were found by trying and are less than four percent of the way apart. Elastic and bouncing curves have no such handles.
 
 ## Duration and pictures
 

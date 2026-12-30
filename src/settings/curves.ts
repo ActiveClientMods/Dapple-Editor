@@ -3,6 +3,7 @@
  *
  * @packageDocumentation
  */
+import type { Kind } from "../backend/generated/Kind";
 import type { JsonValue } from "../backend/generated/serde_json/JsonValue";
 
 /** Says how far an animation is. Both numbers go from 0 to 1. In between, the result can leave this range. */
@@ -94,6 +95,17 @@ const MISTAKES: Readonly<Record<string, Curve>> = {
 };
 
 /**
+ * Splits the name of a curve.
+ *
+ * @param name - The name, such as `EaseOutCubic`.
+ * @returns Where the curve is slow, and what it is like there. For another name, both are empty.
+ */
+function splitName(name: string): { place: string; family: string } {
+  const [, place = "", family = ""] = /^Ease(InOut|In|Out)([A-Z][a-z]+)$/.exec(name) ?? [];
+  return { place, family };
+}
+
+/**
  * Finds the curve with a name.
  *
  * @param name - The name in the settings file, such as `EaseOutCubic`.
@@ -102,7 +114,7 @@ const MISTAKES: Readonly<Record<string, Curve>> = {
 export function namedCurve(name: string): Curve | undefined {
   if (name === "Linear") return (time) => time;
   if (MISTAKES[name]) return MISTAKES[name];
-  const [, place, family = ""] = /^Ease(InOut|In|Out)([A-Z][a-z]+)$/.exec(name) ?? [];
+  const { place, family } = splitName(name);
   const start = STARTS[family];
   if (!start) return undefined;
   const { once, twice = once } = start;
@@ -164,4 +176,58 @@ export function ownCurve([firstTime, first, secondTime, second]: Handles): Curve
     }
     return mix(first, second, from);
   };
+}
+
+/**
+ * Tells whether a setting is an own curve.
+ *
+ * @param kind - The kind of the setting.
+ * @returns Whether it needs exactly four numbers with a decimal point.
+ */
+export function isOwnCurve(kind: Kind): boolean {
+  if (kind.kind !== "list" || kind.fewest !== 4 || kind.most !== 4) return false;
+  return kind.item.kind === "number" && !kind.item.isWhole;
+}
+
+/** The handles that come closest to a curve at its start, and to one at both ends. They were found by trying. */
+const CLOSEST: Readonly<Record<string, { readonly once: Handles; readonly twice?: Handles }>> = {
+  Sine: { once: [0.38, 0, 0.7, 0.54], twice: [0.36, 0, 0.64, 1] },
+  Quad: { once: [0.11, 0, 0.5, 0], twice: [0.48, 0.03, 0.52, 0.97] },
+  Cubic: { once: [0.3, 0, 0.66, -0.03], twice: [0.62, -0.05, 0.38, 1.05] },
+  Quart: { once: [0.49, -0.01, 0.74, -0.01], twice: [0.71, -0.1, 0.29, 1.1] },
+  // komorebi's curve for both ends jumps, which no handles can do
+  Quint: { once: [0.5, 0.02, 0.77, -0.14] },
+  Expo: { once: [0.69, 0, 0.85, 0.01], twice: [0.84, -0.12, 0.16, 1.12] },
+  Circ: { once: [0.55, 0, 1, 0.45], twice: [0.88, 0.14, 0.12, 0.86] },
+  Back: { once: [0.38, -0.04, 0.68, -0.5], twice: [0.72, -0.55, 0.28, 1.55] },
+};
+
+/** An own curve to start with, if nothing better is known. It gets fast quickly and ends gently. */
+const FIRST: Handles = [0.25, 0.1, 0.25, 1];
+
+/**
+ * Finds handles to start with, as close as possible to the curve until now.
+ *
+ * @param style - The style until now.
+ * @returns The handles. An elastic or bouncing curve has none that are close, so it gets a calm one.
+ */
+export function startingHandles(style: JsonValue | undefined): Handles {
+  if (typeof style !== "string") return toHandles(style) ?? FIRST;
+  if (style === "Linear") return [0.33, 0.33, 0.67, 0.67];
+  const { place, family } = splitName(style === "EaseOutQuad" ? "EaseInQuad" : style);
+  const closest = CLOSEST[family];
+  if (place === "InOut") return closest?.twice ?? FIRST;
+  if (!closest) return FIRST;
+  const [firstTime, first, secondTime, second] = closest.once;
+  return place === "In" ? closest.once : [turn(secondTime), turn(second), turn(firstTime), turn(first)];
+}
+
+/**
+ * Turns a number of a handle around, for a curve that does at its end what another one does at its start.
+ *
+ * @param value - The number.
+ * @returns The number from the other end, with two decimals.
+ */
+function turn(value: number): number {
+  return Math.round((1 - value) * 100) / 100;
 }
