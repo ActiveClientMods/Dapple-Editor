@@ -96,12 +96,34 @@ mod given_a_saved_change {
 
     /// Saves a change, and returns what the user reads.
     fn message(used: Option<&str>, is_running: bool) -> String {
-        let place = Place::with("{ \"a\": 1 }");
+        save_in(&Place::with("{ \"a\": 1 }"), used, is_running)
+    }
+
+    /// The same for a place that goes on after it.
+    fn save_in(place: &Place, used: Option<&str>, is_running: bool) -> String {
         let used = used.map(|name| place.folder.path().join(name));
         let settings = place.settings(used, is_running);
         settings.open(&place.path).unwrap();
         remove(&settings, "a");
         save(&settings).remove(0)
+    }
+
+    #[test]
+    fn when_komorebi_uses_this_file_then_it_gets_both_versions_at_once() {
+        let place = Place::with("{ \"a\": 1 }");
+        let message = save_in(&place, Some("komorebi.json"), true);
+        assert_eq!(place.applied(), [(json!({ "a": 1 }), json!({}))]);
+        // It refused them, and the file is saved all the same
+        assert!(message.starts_with("Saved."), "{message}");
+    }
+
+    #[test]
+    fn when_komorebi_is_somewhere_else_or_does_not_run_then_it_gets_nothing() {
+        for (used, is_running) in [("other.json", true), ("komorebi.json", false)] {
+            let place = Place::with("{ \"a\": 1 }");
+            save_in(&place, Some(used), is_running);
+            assert_eq!(place.applied(), []);
+        }
     }
 
     #[test]

@@ -7,6 +7,7 @@ use document::{Change, Draft, find_changes};
 use komorebi::CheckError;
 use saving::{CheckCandidate, DiskState, SafeSave, SaveError};
 use serde::Serialize;
+use serde_json::Value;
 use tracing::{info, warn};
 use ts_rs::TS;
 
@@ -16,6 +17,9 @@ use super::review::{FoundProblem, Review, mark_new};
 use super::settings_edit::{PathStep, to_steps};
 use super::settings_file::{SettingChange, SettingsFile};
 use super::{HAS_MISTAKE, NOTHING_OPEN, Settings};
+
+/// The sentence for a running komorebi that will use everything.
+const READS_AGAIN: &str = "komorebi reads the file again by itself.";
 
 /// How saving ended.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
@@ -137,9 +141,8 @@ impl Settings {
 
         let before = opened.settings_on_disk();
         *opened = OpenedFile::new(saved.file);
-        let changes = before.zip(opened.settings_on_disk());
-        let changes = changes.map_or_else(Vec::new, |(old, new)| find_changes(&old, &new));
-        let effect = self.describe_effect(opened.path(), &changes);
+        let versions = before.zip(opened.settings_on_disk());
+        let effect = self.bring_to_program(opened.path(), versions.as_ref());
         let mut messages = vec![format!("{done} {effect}").trim_end().to_owned()];
         messages.extend(saved.leftovers.iter().map(ToString::to_string));
         Ok(SaveOutcome::Saved {
@@ -234,8 +237,11 @@ impl Settings {
             .collect()
     }
 
-    /// Says what komorebi does with the file that was just saved. The text is empty if nobody knows.
-    fn describe_effect(&self, path: &Path, changes: &[Change]) -> &'static str {
+    /// Lets komorebi use the file that was just saved, and says what it does with it. The text is empty if
+    /// nobody knows.
+    ///
+    /// `versions` are the settings before and after, unless one of them has a mistake.
+    fn bring_to_program(&self, path: &Path, versions: Option<&(Value, Value)>) -> &'static str {
         match self.program.find() {
             Ok(Some(used)) if is_same_file(&used, path) => {}
             Ok(_) => return "komorebi uses another file, so nothing changes there.",
@@ -245,11 +251,22 @@ impl Settings {
             }
         }
         match self.program.is_running() {
-            Ok(true) if self.kept_until_restart(changes).is_empty() => {
-                "komorebi reads the file again by itself."
-            }
             Ok(true) => {
-                "komorebi reads the file again by itself, but some settings only change when you restart it."
+                let Some((before, after)) = versions else {
+                    return READS_AGAIN;
+                };
+                // The file is saved and komorebi reads it anyway, so a failure only makes it slower
+                if let Err(error) = self.program.apply_at_once(before, after) {
+                    warn!(%error, "komorebi didn't use the changes at once");
+                }
+                if self
+                    .kept_until_restart(&find_changes(before, after))
+                    .is_empty()
+                {
+                    READS_AGAIN
+                } else {
+                    "komorebi reads the file again by itself, but some settings only change when you restart it."
+                }
             }
             Ok(false) => "komorebi isn't running and uses the settings when it starts.",
             Err(_) => {

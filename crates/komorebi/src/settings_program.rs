@@ -8,6 +8,7 @@ use schema::{Kind, Problem, Setting};
 use serde_json::Value;
 
 use crate::corrections::correct;
+use crate::direct::{find_commands, needs_workspaces};
 use crate::komorebic::{Komorebic, KomorebicError};
 use crate::monitor::Monitor;
 use crate::open_window::OpenWindow;
@@ -61,6 +62,14 @@ pub trait SettingsProgram: Send + Sync {
 
     /// Whether the program goes on with the old value after this change, until it is restarted.
     fn keeps_until_restart(&self, change: &Change) -> bool;
+
+    /// Lets the running program use the new settings at once, as far as it can. It reads the saved file by
+    /// itself later, so whatever is left out here only takes longer.
+    ///
+    /// # Errors
+    ///
+    /// Fails at the first step that the program refuses. The rest then waits for the file.
+    fn apply_at_once(&self, before: &Value, after: &Value) -> Result<(), KomorebicError>;
 
     /// Whether the program is running.
     ///
@@ -195,6 +204,17 @@ impl SettingsProgram for Komorebi {
 
     fn keeps_until_restart(&self, change: &Change) -> bool {
         is_kept(change)
+    }
+
+    fn apply_at_once(&self, before: &Value, after: &Value) -> Result<(), KomorebicError> {
+        let shown = if needs_workspaces(before, after) {
+            self.komorebic.shown()?
+        } else {
+            Vec::new()
+        };
+        find_commands(before, after, &shown)
+            .iter()
+            .try_for_each(|command| self.komorebic.send(command))
     }
 
     fn is_running(&self) -> Result<bool, KomorebicError> {

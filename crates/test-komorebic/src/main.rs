@@ -15,6 +15,26 @@ const STATE: &str = include_str!("../../../tests/fixtures/state.json");
 /// A text that makes `check` refuse a file.
 const REFUSED: &str = "komorebi refuses this";
 
+/// The commands that would change something. Here they only end well.
+const CHANGING: [&str; 16] = [
+    "border",
+    "border-colour",
+    "border-implementation",
+    "border-offset",
+    "border-style",
+    "border-width",
+    "container-padding",
+    "global-work-area-offset",
+    "monitor-work-area-offset",
+    "stackbar-mode",
+    "transparency",
+    "transparency-alpha",
+    "workspace-layout",
+    "workspace-name",
+    "workspace-padding",
+    "workspace-work-area-offset",
+];
+
 /// Answers one command.
 fn main() -> ExitCode {
     match env::args().nth(1).as_deref() {
@@ -33,6 +53,7 @@ fn main() -> ExitCode {
             println!("{STATE}");
             ExitCode::SUCCESS
         }
+        Some(name) if CHANGING.contains(&name) => ExitCode::SUCCESS,
         _ => ExitCode::from(2),
     }
 }
