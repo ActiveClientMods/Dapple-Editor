@@ -32,15 +32,18 @@ src-tauri/            the app, in Rust
   capabilities/       what the window may use
   tauri.conf.json     the window, its security policy and the build
   tauri.e2e.conf.json what the build for the end-to-end tests may do besides
+  tauri.installer.conf.json  adds the licences of all libraries to the installer
+  installer/          the picture in the installer, and what it does besides
 crates/document/      changes single values in a JSON file and keeps the rest of its text
 crates/komorebi/      everything that knows komorebi, behind one small interface
 crates/saving/        replaces files safely and keeps backups
 crates/schema/        describes settings from a JSON schema and checks values, see schema.md
 crates/test-komorebic/ stands in for komorebic, with invented answers
-scripts/              starts the app for development
+scripts/              starts the app for development, draws the logo and collects licences
 tests/fixtures/       invented settings
 tests/unit/           unit tests of the interface, in the same folders as the code they test
 tests/e2e/            end-to-end tests of the real app
+tests/installer/      installs the app, changes a setting and uninstalls it
 ```
 
 ## Commands
@@ -48,7 +51,8 @@ tests/e2e/            end-to-end tests of the real app
 | Command | What it does |
 | --- | --- |
 | `bun run dev` | Starts the app with invented settings and reloads it after changes |
-| `bun run build` | Builds the app into `target/release` |
+| `bun run build` | Builds the app and its installer into `target/release` |
+| `bun run icon` | Draws the logo, the icon and the picture in the installer again |
 | `bun run lint` | Checks types, ESLint rules and formatting |
 | `bun run lint:rust` | Checks the formatting of Rust code and runs Clippy |
 | `bun run format` | Formats all code and fixes what ESLint can |
@@ -98,3 +102,9 @@ A hook formats the staged files and stops the commit when types or lint rules fa
 ## End-to-end tests
 
 The tests start the real app. A small WebDriver server is built into it for this, behind the Cargo feature `e2e`. When a test fails, a screenshot and the logs are in `tests/out`. CI attaches them to the run.
+
+## The installer
+
+Tauri makes it with NSIS. It installs for one user, needs no administrator, and isn't signed. `licenses.txt` in it has the licences of all libraries.
+
+CI installs each build, changes a setting with it, compares the file and uninstalls it, see `tests/installer/check-installer.ps1`. The published app has no test driver, so the script reads the window like a screen reader does. It refuses to run where Dapple is already installed.
