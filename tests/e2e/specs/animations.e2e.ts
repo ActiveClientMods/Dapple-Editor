@@ -26,8 +26,9 @@ describe("Given the settings that the app has opened", () => {
       await expectReview("Review 1 change");
       const text = await handle.getAttribute("aria-label");
       const [, time, value] = /time ([\d.]+), value ([\d.]+)/.exec(text ?? "") ?? [];
-      expect(Number(time)).toBeLessThan(0.6);
-      expect(Number(value)).toBeLessThan(0.9);
+      // How far it goes depends on the size of the picture, and so on the screen
+      expect(Number(time)).toBeLessThan(0.7);
+      expect(Number(value)).toBeLessThan(1);
 
       await $("button=Save").click();
       await expect($("footer")).toHaveText(expect.stringContaining("Saved."));
