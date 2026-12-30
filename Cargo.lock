@@ -699,7 +699,7 @@ dependencies = [
 
 [[package]]
 name = "dapple"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "document",
  "hotkey-programs",
@@ -878,7 +878,7 @@ dependencies = [
 
 [[package]]
 name = "document"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "jsonc-parser",
  "proptest",
@@ -1501,7 +1501,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hotkey-programs"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "programs",
  "saving",
@@ -1512,7 +1512,7 @@ dependencies = [
 
 [[package]]
 name = "hotkeys"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "proptest",
  "similar",
@@ -1929,7 +1929,7 @@ dependencies = [
 
 [[package]]
 name = "komorebi"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "document",
  "programs",
@@ -2664,7 +2664,7 @@ dependencies = [
 
 [[package]]
 name = "programs"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "thiserror 2.0.27",
 ]
@@ -2928,7 +2928,7 @@ dependencies = [
 
 [[package]]
 name = "saving"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "tempfile",
  "thiserror 2.0.27",
@@ -2937,7 +2937,7 @@ dependencies = [
 
 [[package]]
 name = "schema"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "document",
  "serde",
@@ -3832,11 +3832,11 @@ dependencies = [
 
 [[package]]
 name = "test-autohotkey"
-version = "1.1.0"
+version = "1.2.0"
 
 [[package]]
 name = "test-komorebic"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "komorebi",
  "programs",
