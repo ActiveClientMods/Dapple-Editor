@@ -91,7 +91,9 @@ The window also compares the file with the disk when it gets the focus. Without 
 
 Restoring a backup goes the same way, but without asking komorebi. People must always get their old file back.
 
-komorebi notices the new file by itself. Some settings keep their old value until it is restarted, see [schema.md](schema.md).
+komorebi notices the new file by itself, but only after about 2 seconds. To make a change visible sooner, Dapple also sends the matching commands of `komorebic` right after the save, see `crates/komorebi/src/direct.rs`. It only does so when komorebi runs and uses this file, and only for what the save changed. A setting without a command, or a monitor whose number isn't certain, just waits for the file. A build for development sends them only to the stand-in next to it.
+
+Some settings keep their old value until it is restarted, see [schema.md](schema.md).
 
 ## Comments
 
