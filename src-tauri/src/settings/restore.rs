@@ -23,12 +23,20 @@ impl Settings {
     ///
     /// Fails with a sentence for the user when one of the two can't be read.
     pub(super) fn compare_with_backup(&self, id: u64) -> Result<Vec<Vec<ComparedLine>>, String> {
-        let earlier = self.versions()?.read(id)?;
+        self.compare_with(&self.versions()?.read(id)?)
+    }
+
+    /// Shows which lines of the file on the disk change when it gets this content.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when no file is open.
+    pub(super) fn compare_with(&self, content: &[u8]) -> Result<Vec<Vec<ComparedLine>>, String> {
         let opened = self.lock();
         let opened = opened.as_ref().ok_or(NOTHING_OPEN)?;
         Ok(compare(
             &String::from_utf8_lossy(opened.file().content()),
-            &String::from_utf8_lossy(&earlier),
+            &String::from_utf8_lossy(content),
         ))
     }
 
@@ -45,6 +53,11 @@ impl Settings {
         let mut opened = self.lock();
         let opened = opened.as_mut().ok_or(NOTHING_OPEN)?;
         info!("Restores an earlier version");
-        self.replace(opened, &content, &|_| Ok(()), "Restored.")
+        let outcome = self.replace(opened, &content, &|_| Ok(()), "Restored.")?;
+        if matches!(outcome, SaveOutcome::Saved { .. }) {
+            // Nobody knows which profile it was then
+            self.preferences.remember_profile(opened.path(), None);
+        }
+        Ok(outcome)
     }
 }

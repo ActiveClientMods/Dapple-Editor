@@ -9,6 +9,7 @@ mod hotkeys;
 mod log;
 mod nothing_runs;
 mod preferences;
+mod profiles;
 mod question;
 mod settings;
 mod unsaved;
@@ -30,6 +31,7 @@ use tauri::{DeviceEventFilter, Manager, RunEvent};
 use self::hotkeys::{Hotkeys, Outside};
 use self::nothing_runs::NothingRuns;
 use self::preferences::PreferenceStore;
+use self::profiles::Profiles;
 use self::settings::{OnlyInside, Settings};
 
 /// Opens the window and runs the app until it is closed.
@@ -73,6 +75,14 @@ fn main() -> tauri::Result<()> {
             log::window_entry::write_log,
             preferences::commands::change_preferences,
             preferences::commands::describe_dapple,
+            profiles::commands::compare_with_profile,
+            profiles::commands::delete_profile,
+            profiles::commands::list_profiles,
+            profiles::commands::open_profile_folder,
+            profiles::commands::rename_profile,
+            profiles::commands::save_as_profile,
+            profiles::commands::update_profile,
+            profiles::commands::use_profile,
             settings::commands::check_settings,
             settings::commands::choose_settings,
             settings::commands::compare_with_backup,
@@ -109,6 +119,7 @@ fn main() -> tauri::Result<()> {
                 backups.clone(),
                 Arc::clone(&preferences),
             ));
+            app.manage(Profiles::new(files(&folder), folder.join("profiles")));
             let outside = Outside {
                 autohotkey: Box::new(autohotkey(files(&folder), app.path().home_dir().ok())),
                 whkd: Box::new(whkd(files(&folder), app.path().home_dir().ok())),
