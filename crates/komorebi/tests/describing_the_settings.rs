@@ -106,10 +106,11 @@ mod given_a_schema {
     #[test]
     fn when_a_count_would_crash_komorebi_then_it_is_a_problem() {
         for options in [
-            json!({ "grid": { "rows": 0 } }),
-            json!({ "scrolling": { "columns": 0 } }),
+            with_options(&json!({ "grid": { "rows": 0 } })),
+            with_options(&json!({ "scrolling": { "columns": 0 } })),
+            json!({ "animation": { "enabled": true, "fps": 0 } }),
         ] {
-            let found = problems(&with_options(&options));
+            let found = problems(&options);
             assert_eq!(found.len(), 1);
             assert!(found[0].contains("a whole number from 1 to"), "{found:?}");
         }
