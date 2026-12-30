@@ -8,7 +8,9 @@ import { SAMPLE, SETTINGS_FILE } from "../support/paths";
  * @returns The text with all changes.
  */
 function shownText(): Promise<string> {
-  return browser.execute(() => document.querySelector("[role=region] pre:last-child")?.textContent ?? "");
+  return browser.execute(() =>
+    Array.from(document.querySelectorAll("[role=region] pre"), (line) => line.textContent).join("\n"),
+  );
 }
 
 describe("Given the settings that the app has opened", () => {
