@@ -8,6 +8,7 @@
 
 mod change;
 mod container;
+mod depth;
 mod document;
 mod draft;
 mod edit;
