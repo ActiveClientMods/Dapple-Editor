@@ -32,7 +32,7 @@
 
 - Only the places that you edit change. Comments, the order, the indentation and settings that nobody knows stay as they are.
 - Opening it changes nothing. "Review" shows the exact lines before you save.
-- The version from before your first change is kept, and the last 10 after it. One click brings one of them back.
+- The version from before your first change is kept, and the last 10 after it, or as many as you choose. One click brings one of them back.
 - If another program changed the file in the meantime, Dapple asks what to do. It never overwrites it silently.
 - Settings that komorebi would refuse are not saved, and Dapple shows where the problem is.
 
