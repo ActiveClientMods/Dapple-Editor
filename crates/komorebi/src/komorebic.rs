@@ -12,6 +12,7 @@ use crate::command_runner::{CommandRunner, Finished, RunError};
 use crate::direct::DirectCommand;
 use crate::monitor::{Monitor, State};
 use crate::open_window::{OpenWindow, find_windows};
+use crate::shown::{Shown, find_shown};
 
 /// How long a command may take. The slowest ones usually need less than a second.
 const LIMIT: Duration = Duration::from_secs(5);
@@ -95,6 +96,17 @@ impl Komorebic {
     /// Fails when `komorebic` can't be asked, or when its answer has another form.
     pub fn windows(&self) -> Result<Option<Vec<OpenWindow>>, KomorebicError> {
         Ok(self.state::<Value>()?.as_ref().map(find_windows))
+    }
+
+    /// The workspaces that can be seen, one for each monitor in the order in which komorebi counts them.
+    /// There are none if komorebi isn't running.
+    ///
+    /// # Errors
+    ///
+    /// Fails when `komorebic` can't be asked, or when its answer isn't JSON.
+    pub fn shown(&self) -> Result<Vec<Shown>, KomorebicError> {
+        let state = self.state::<Value>()?;
+        Ok(state.as_ref().map(find_shown).unwrap_or_default())
     }
 
     /// The installed version, such as `0.1.41`.

@@ -1,11 +1,12 @@
 //! Turns settings into commands that komorebi carries out at once.
 //!
 //! komorebi reads its file again about 2 seconds after a change. For what is visible right away there are
-//! commands too. They only bridge the time until then, so it does no harm to leave something out.
+//! commands too. They only bridge the time until then, so it does no harm to leave something out. That is
+//! why workspaces that nobody sees at the moment get no commands.
 
 use serde_json::Value;
 
-use crate::monitor::Monitor;
+use crate::shown::Shown;
 
 /// A command of `komorebic` that changes something.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -63,14 +64,26 @@ const COLOURS: [(&str, &str); 6] = [
 ];
 
 /// The settings of a workspace, with their command.
-const OF_WORKSPACE: [(&str, &str, Form); 4] = [
+const OF_WORKSPACE: [(&str, &str, Form); 2] = [
     ("/name", "workspace-name", Form::Text),
-    ("/workspace_padding", "workspace-padding", Form::Number),
-    ("/container_padding", "container-padding", Form::Number),
     (
         "/work_area_offset",
         "workspace-work-area-offset",
         Form::Sides,
+    ),
+];
+
+/// The paddings of a workspace, with their command and the setting for all workspaces that have none.
+const PADDINGS: [(&str, &str, &str); 2] = [
+    (
+        "workspace_padding",
+        "workspace-padding",
+        "default_workspace_padding",
+    ),
+    (
+        "container_padding",
+        "container-padding",
+        "default_container_padding",
     ),
 ];
 
@@ -85,27 +98,28 @@ const OTHER_LAYOUTS: [&str; 4] = [
 
 /// The commands that lead from the old settings to the new ones, as far as there are some.
 ///
-/// `monitors` are the connected ones in the order in which komorebi counts them.
-pub fn find_commands(before: &Value, after: &Value, monitors: &[Monitor]) -> Vec<DirectCommand> {
-    let known = commands_of(before, after, monitors);
-    let mut commands = commands_of(after, after, monitors);
+/// `shown` has the connected monitors in the order in which komorebi counts them.
+pub fn find_commands(before: &Value, after: &Value, shown: &[Shown]) -> Vec<DirectCommand> {
+    let known = commands_of(before, after, shown);
+    let mut commands = commands_of(after, after, shown);
     commands.retain(|command| !known.contains(command));
     commands
 }
 
-/// Whether the settings of monitors differ, so that it matters which one is which.
-pub fn needs_monitors(before: &Value, after: &Value) -> bool {
-    before.get("monitors") != after.get("monitors")
+/// Whether something for workspaces differs, so that it matters which ones can be seen.
+pub fn needs_workspaces(before: &Value, after: &Value) -> bool {
+    let differs = |name: &str| before.get(name) != after.get(name);
+    differs("monitors") || PADDINGS.iter().any(|(_, _, default)| differs(default))
 }
 
 /// All commands that lead to these settings. `newest` tells which monitor is which.
-fn commands_of(settings: &Value, newest: &Value, monitors: &[Monitor]) -> Vec<DirectCommand> {
+fn commands_of(settings: &Value, newest: &Value, shown: &[Shown]) -> Vec<DirectCommand> {
     let mut commands = from_table(&TOP, settings, &[]);
     commands.extend(colours_of(settings));
-    let described = settings.get("monitors").and_then(Value::as_array);
-    for (index, monitor) in described.into_iter().flatten().enumerate() {
-        if is_at_its_place(newest, monitors, index) {
-            commands.extend(of_monitor(monitor, index));
+    for (index, shown) in shown.iter().enumerate() {
+        let monitor = settings.pointer(&format!("/monitors/{index}"));
+        if let Some(monitor) = monitor.filter(|_| is_at_its_place(newest, shown, index)) {
+            commands.extend(of_monitor(settings, monitor, index, shown.workspace));
         }
     }
     commands
@@ -113,16 +127,13 @@ fn commands_of(settings: &Value, newest: &Value, monitors: &[Monitor]) -> Vec<Di
 
 /// Whether the settings at this position surely belong to the monitor that komorebi counts in the same
 /// way. Without that, a command could reach another monitor.
-fn is_at_its_place(settings: &Value, monitors: &[Monitor], index: usize) -> bool {
-    let Some(monitor) = monitors.get(index) else {
-        return false;
-    };
+fn is_at_its_place(settings: &Value, shown: &Shown, index: usize) -> bool {
     match settings.get("display_index_preferences") {
         None | Some(Value::Null) => true,
         Some(named) => named
             .get(index.to_string())
             .and_then(Value::as_str)
-            .is_some_and(|id| monitor.ids.iter().any(|one| one == id)),
+            .is_some_and(|id| shown.ids.iter().any(|one| one == id)),
     }
 }
 
@@ -140,23 +151,39 @@ fn colours_of(settings: &Value) -> Vec<DirectCommand> {
     COLOURS.iter().filter_map(colour).collect()
 }
 
-/// The commands for a monitor and its workspaces.
-fn of_monitor(monitor: &Value, index: usize) -> Vec<DirectCommand> {
+/// The commands for a monitor and the workspace at the position `number`, which can be seen.
+fn of_monitor(
+    settings: &Value,
+    monitor: &Value,
+    index: usize,
+    number: usize,
+) -> Vec<DirectCommand> {
     let place = [index.to_string()];
     let offset = [("/work_area_offset", "monitor-work-area-offset", Form::Sides)];
     let mut commands = from_table(&offset, monitor, &place);
-    let workspaces = monitor.get("workspaces").and_then(Value::as_array);
-    for (number, workspace) in workspaces.into_iter().flatten().enumerate() {
-        let place = [index.to_string(), number.to_string()];
-        if OTHER_LAYOUTS
-            .iter()
-            .all(|name| workspace.get(name).is_none())
-        {
-            let layout = [("/layout", "workspace-layout", Form::Word)];
-            commands.extend(from_table(&layout, workspace, &place));
-        }
-        commands.extend(from_table(&OF_WORKSPACE, workspace, &place));
+    let Some(workspace) = monitor.pointer(&format!("/workspaces/{number}")) else {
+        return commands;
+    };
+
+    let place = [index.to_string(), number.to_string()];
+    if OTHER_LAYOUTS
+        .iter()
+        .all(|name| workspace.get(name).is_none())
+    {
+        let layout = [("/layout", "workspace-layout", Form::Word)];
+        commands.extend(from_table(&layout, workspace, &place));
     }
+    commands.extend(from_table(&OF_WORKSPACE, workspace, &place));
+    commands.extend(PADDINGS.iter().filter_map(|(own, name, default)| {
+        // The workspace decides, then its monitor, then the setting for all
+        let values = [workspace.get(own), monitor.get(own), settings.get(default)];
+        let value = values
+            .into_iter()
+            .flatten()
+            .find(|value| !value.is_null())?;
+        let written = write(value, Form::Number)?;
+        Some(command(name, &[], &[&place[..], &written].concat()))
+    }));
     commands
 }
 

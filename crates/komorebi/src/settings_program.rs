@@ -8,7 +8,7 @@ use schema::{Kind, Problem, Setting};
 use serde_json::Value;
 
 use crate::corrections::correct;
-use crate::direct::{find_commands, needs_monitors};
+use crate::direct::{find_commands, needs_workspaces};
 use crate::komorebic::{Komorebic, KomorebicError};
 use crate::monitor::Monitor;
 use crate::open_window::OpenWindow;
@@ -207,12 +207,12 @@ impl SettingsProgram for Komorebi {
     }
 
     fn apply_at_once(&self, before: &Value, after: &Value) -> Result<(), KomorebicError> {
-        let monitors = if needs_monitors(before, after) {
-            self.komorebic.monitors()?.unwrap_or_default()
+        let shown = if needs_workspaces(before, after) {
+            self.komorebic.shown()?
         } else {
             Vec::new()
         };
-        find_commands(before, after, &monitors)
+        find_commands(before, after, &shown)
             .iter()
             .try_for_each(|command| self.komorebic.send(command))
     }

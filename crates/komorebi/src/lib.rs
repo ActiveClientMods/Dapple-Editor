@@ -14,6 +14,7 @@ mod restart;
 mod rules;
 mod schema_address;
 mod settings_program;
+mod shown;
 mod system_commands;
 
 pub use command_runner::{CommandRunner, Finished, RunError};

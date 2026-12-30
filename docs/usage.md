@@ -22,7 +22,7 @@ A dot marks what you changed, and the page has the number of its changes. Ctrl+Z
 
 "Review" shows each change and the lines that will differ in the file. You can discard a single change there or go to its setting.
 
-"Save" checks the settings first. If komorebi would refuse them, nothing is saved, and you see where the problem is. Otherwise komorebi reads the file by itself and uses it after about 3 seconds.
+"Save" checks the settings first. If komorebi would refuse them, nothing is saved, and you see where the problem is. Otherwise the file is saved. Borders, transparency, and the layout and paddings of the workspaces that you see change right away. The rest follows after about 3 seconds, when komorebi reads the file by itself.
 
 komorebi goes on using some old values until it is restarted, for example rules that you removed. The review says which ones.
 

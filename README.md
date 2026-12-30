@@ -38,7 +38,7 @@
 
 ## What it can't do
 
-- A change counts when you save it, about 3 seconds later. Some settings only change completely when komorebi is restarted. The review says which ones.
+- A change counts when you save it. Borders, transparency and layouts change right away, the rest about 3 seconds later. Some settings only change completely when komorebi is restarted. The review says which ones.
 - The previews were measured with komorebi 0.1.41. A newer version can draw something differently.
 - komorebi only tells the names of the Base16 themes and not their colours, so there is no preview for them.
 - It doesn't edit `applications.json`, the bar of komorebi or keyboard shortcuts.

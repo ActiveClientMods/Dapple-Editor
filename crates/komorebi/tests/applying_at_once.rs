@@ -131,13 +131,14 @@ mod given_colours {
     }
 }
 
-/// Settings of monitors and workspaces. The invented komorebi has two monitors.
+/// Settings of monitors and workspaces. The invented komorebi has two monitors, and each shows its first
+/// workspace.
 mod given_a_workspace {
     use super::*;
 
-    /// Settings with this second workspace on the first monitor.
+    /// Settings with this workspace, and one that can't be seen.
     fn with(workspace: &Value) -> Value {
-        json!({ "monitors": [{ "workspaces": [{ "name": "first" }, workspace] }] })
+        json!({ "monitors": [{ "workspaces": [workspace, { "name": "hidden" }] }] })
     }
 
     #[test]
@@ -153,12 +154,44 @@ mod given_a_workspace {
         assert_eq!(
             sent(&before, &after),
             [
-                "workspace-layout -- 0 1 ultrawide-vertical-stack",
-                "workspace-name -- 0 1 my work",
-                "workspace-padding -- 0 1 0",
-                "container-padding -- 0 1 5",
-                "workspace-work-area-offset -- 0 1 0 -5 0 0",
+                "workspace-layout -- 0 0 ultrawide-vertical-stack",
+                "workspace-name -- 0 0 my work",
+                "workspace-work-area-offset -- 0 0 0 -5 0 0",
+                "workspace-padding -- 0 0 0",
+                "container-padding -- 0 0 5",
             ]
+        );
+    }
+
+    #[test]
+    fn when_nobody_sees_it_then_the_file_has_to_do_it() {
+        let before = json!({ "monitors": [{ "workspaces": [{}, { "layout": "BSP" }] }] });
+        let after = json!({ "monitors": [{ "workspaces": [{}, { "layout": "Rows" }] }] });
+        assert!(sent(&before, &after).is_empty());
+    }
+
+    #[test]
+    fn when_a_padding_for_all_changes_then_only_workspaces_without_an_own_one_get_it() {
+        let with = |padding: u8| {
+            json!({ "default_workspace_padding": padding, "default_container_padding": 1, "monitors": [
+                { "workspaces": [{ "container_padding": 3 }] },
+                { "workspace_padding": 8, "workspaces": [{}] },
+            ] })
+        };
+        assert_eq!(sent(&with(10), &with(20)), ["workspace-padding -- 0 0 20"]);
+    }
+
+    #[test]
+    fn when_its_own_padding_is_gone_then_it_gets_the_one_of_its_monitor() {
+        let with = |workspace: Value| {
+            json!({ "default_workspace_padding": 10, "monitors": [
+                { "workspace_padding": 8, "workspaces": [workspace] },
+            ] })
+        };
+        let before = with(json!({ "workspace_padding": 3 }));
+        assert_eq!(
+            sent(&before, &with(json!({}))),
+            ["workspace-padding -- 0 0 8"]
         );
     }
 
