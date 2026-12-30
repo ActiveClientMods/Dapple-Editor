@@ -36,7 +36,6 @@
     <RowLabel
       {id}
       {setting}
-      {value}
       isChanged={editor.isChanged(path)}
       {isOpen}
       ontoggle={() => {

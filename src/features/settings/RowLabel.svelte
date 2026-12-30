@@ -1,10 +1,8 @@
-<!-- What a row says about its setting: the name, the name in the file, an explanation, and the default if it has another value. -->
+<!-- What a row says about its setting: the name, the name in the file, an explanation, and the default. All of it stays when the value changes, so the rows below don't move. -->
 <script lang="ts">
-  import type { JsonValue } from "../../backend/generated/serde_json/JsonValue";
   import type { Setting } from "../../backend/generated/Setting";
   import ChangeMark from "../../components/ChangeMark.svelte";
   import Notice from "../../components/Notice.svelte";
-  import { isSame } from "../../settings/values";
   import { mention, toWords } from "../../settings/words";
   import Explanation from "./Explanation.svelte";
   import FileName from "./FileName.svelte";
@@ -15,8 +13,6 @@
     id: string;
     /** The setting. */
     setting: Setting;
-    /** What the file has for it. */
-    value: JsonValue | undefined;
     /** Whether saving would change it. */
     isChanged: boolean;
     /** Whether the row is open. Only needed if it can be opened. */
@@ -25,7 +21,7 @@
     ontoggle?: () => void;
   }
 
-  const { id, setting, value, isChanged, isOpen, ontoggle }: Props = $props();
+  const { id, setting, isChanged, isOpen, ontoggle }: Props = $props();
   const words = $derived(toWords(setting.name));
 </script>
 
@@ -40,7 +36,7 @@
     <FileName name={setting.name} />
   </span>
   {#if setting.description && setting.description !== words}<Explanation text={setting.description} />{/if}
-  {#if value !== undefined && setting.default !== null && !isSame(value, setting.default)}
+  {#if setting.default !== null}
     <span class="default">Default: {mention(setting.default)}</span>
   {/if}
   {#if setting.isOutdated}<Notice kind="warning" text="komorebi calls this setting outdated." />{/if}
