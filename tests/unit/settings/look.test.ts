@@ -54,6 +54,12 @@ describe("Given a file with settings for the look", () => {
       expect(lookOf({ border: false }).border).toBeUndefined();
     });
 
+    test("Then the thin line of Windows stays without borders, but takes no space", () => {
+      const off = { border: false, border_implementation: "Windows", border_width: 8, border_offset: 2 };
+      expect(lookOf(off).border).toMatchObject({ width: 0, offset: 0, isThin: true, colours: { single: "#42a5f5" } });
+      expect(lookOf({ ...off, border: true }).border).toMatchObject({ width: 8, offset: 2, isThin: true });
+    });
+
     test("Then something that is no colour is left out", () => {
       expect(lookOf({ border_colours: { single: "url(x)" } }).border?.colours.single).toBeUndefined();
     });

@@ -56,7 +56,9 @@ export interface TabsLook {
 
 /** How komorebi draws everything around windows. */
 export interface Look {
-  /** The borders, or nothing if they are off. */
+  /** Whether the settings turn borders off. */
+  readonly areBordersOff: boolean;
+  /** The borders, or nothing if none can be seen. */
   readonly border: BorderLook | undefined;
   /** The tabs. */
   readonly tabs: TabsLook;
@@ -93,23 +95,26 @@ export function readLook(whole: JsonValue, known: readonly Setting[]): Look {
   const mode = find("stackbar", "mode");
   const family = find("stackbar", "tabs", "font_family");
 
+  const isOn = find("border") !== false;
+  const isThin = find("border_implementation") === "Windows";
+  const border: BorderLook = {
+    // Without borders, windows give up no space, but the line of Windows stays
+    width: isOn ? pixels("border_width") : 0,
+    offset: isOn ? pixels("border_offset") : 0,
+    isThin,
+    isRound: find("border_style") !== "Square",
+    colours: {
+      single: borderColour("single"),
+      stack: borderColour("stack"),
+      monocle: borderColour("monocle"),
+      floating: borderColour("floating"),
+      unfocused: borderColour("unfocused"),
+    },
+  };
+
   return {
-    border:
-      find("border") === false
-        ? undefined
-        : {
-            width: pixels("border_width"),
-            offset: pixels("border_offset"),
-            isThin: find("border_implementation") === "Windows",
-            isRound: find("border_style") !== "Square",
-            colours: {
-              single: borderColour("single"),
-              stack: borderColour("stack"),
-              monocle: borderColour("monocle"),
-              floating: borderColour("floating"),
-              unfocused: borderColour("unfocused"),
-            },
-          },
+    areBordersOff: !isOn,
+    border: isOn || isThin ? border : undefined,
     tabs: {
       mode: mode === "Always" ? "always" : mode === "OnStack" ? "onStack" : "never",
       hasTitles: find("stackbar", "label") === "Title",

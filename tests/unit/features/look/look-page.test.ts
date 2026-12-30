@@ -30,6 +30,21 @@ function borderColours(): string[] {
   return [...document.querySelectorAll<HTMLElement>(".border")].map((one) => one.style.getPropertyValue("--colour"));
 }
 
+describe("Given borders that Windows draws", () => {
+  describe("When they are on or off", () => {
+    test("Then the page says what the settings do", async () => {
+      await open("Borders", { border_implementation: "Windows", border: false });
+      expect(await screen.findByText(/Borders are off, but Windows still draws its thin line/)).toBeTruthy();
+      expect(document.querySelectorAll(".window.thin")).toHaveLength(2);
+    });
+
+    test("Then the page says why the width doesn't make them wider", async () => {
+      await open("Borders", { border_implementation: "Windows", border: true });
+      expect(await screen.findByText(/always one pixel wide/)).toBeTruthy();
+    });
+  });
+});
+
 describe("Given the page with the borders", () => {
   describe("When something else gets the focus in the preview", () => {
     test("Then the border has its colour", async () => {

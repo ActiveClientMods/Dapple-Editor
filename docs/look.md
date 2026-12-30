@@ -7,7 +7,7 @@ The preview on the pages for borders, the stackbar, transparency and themes foll
 - A window gives up `border_width` plus `border_offset` pixels on each side. The border is drawn in this space.
 - The border is `border_width` wide and starts twice the offset away from the window. What reaches out of the space is cut off, and what is below the window is hidden.
 - So with a width of 20 and an offset of 10, only 10 pixels can be seen. When the offset is as large as the width, or below minus half of it, nothing can be seen. The page says so.
-- `border_implementation: "Windows"` draws a line of one pixel at the edge of the window. The window still gives up the same space.
+- `border_implementation: "Windows"` draws a line of one pixel at the edge of the window. The window still gives up the same space. With `border: false` the line stays, and only the space is gone.
 - With `System` and `Rounded`, the corners are round on Windows 11.
 
 ## Tabs
