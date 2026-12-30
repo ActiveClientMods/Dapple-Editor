@@ -1,11 +1,13 @@
 <!-- A page with settings. A page with only one group shows what is in it. -->
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import type { Setting } from "../../backend/generated/Setting";
   import type { SettingsPath } from "../../settings/values";
   import type { Editor } from "../../state/editor.svelte";
   import PageFrame from "./PageFrame.svelte";
   import SettingRow from "./SettingRow.svelte";
   import SettingRows from "./SettingRows.svelte";
+  import WithPreview from "./WithPreview.svelte";
 
   /** What the page needs. */
   interface Props {
@@ -21,9 +23,11 @@
     unknown?: readonly string[];
     /** The way to the setting that the page leads to when it appears. */
     target?: SettingsPath;
+    /** Shows what the settings do. */
+    preview?: Snippet;
   }
 
-  const { title, summary, editor, settings, unknown = [], target = [] }: Props = $props();
+  const { title, summary, editor, settings, unknown = [], target = [], preview }: Props = $props();
   const [only, ...others] = $derived(settings);
   const group = $derived(only?.kind.kind === "group" && others.length === 0 ? only.kind.settings : undefined);
 
@@ -46,11 +50,19 @@
   }
 </script>
 
-<PageFrame {title} {summary} {target}>
+{#snippet rows()}
   {#if only && group}
     <SettingRows {editor} path={[only.name]} settings={group} />
   {:else}
     <SettingRows {editor} path={[]} {settings} />
+  {/if}
+{/snippet}
+
+<PageFrame {title} {summary} {target}>
+  {#if preview}
+    <WithPreview {preview}>{@render rows()}</WithPreview>
+  {:else}
+    {@render rows()}
   {/if}
   {#if unknown.length > 0}
     <div>

@@ -53,6 +53,7 @@
     "webdriverio": "^10.2.0"
   },
   "dependencies": {
+    "@catppuccin/palette": "1.8.0",
     "@logtape/logtape": "^2.4.3",
     "@lucide/svelte": "^1.96.0",
     "@tauri-apps/api": "^2.13.0"

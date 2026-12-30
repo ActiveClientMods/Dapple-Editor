@@ -9,6 +9,7 @@ import { arrange, isKnownLayout } from "../layouts/arrange";
 import { toFlip } from "../layouts/flip";
 import { type LayoutOptions, PLAIN_OPTIONS } from "../layouts/layout";
 import { inset, type Rectangle } from "../layouts/rectangle";
+import { lookUp, toNumber } from "./defaults";
 import { isObject, type JsonObject, valueAt } from "./values";
 import { toText } from "./words";
 
@@ -55,30 +56,11 @@ interface LooseWorkspace {
 /** What is known about the windows of a workspace. */
 export type WorkspacePlan = DrawnWorkspace | UnknownWorkspace | LooseWorkspace;
 
-/** What komorebi 0.1.41 uses if neither the file nor the schema says anything. */
-const DEFAULTS: Readonly<Record<string, JsonValue>> = {
-  default_workspace_padding: 10,
-  default_container_padding: 10,
-  border: true,
-  border_width: 8,
-  border_offset: -1,
-};
-
 /** The layout of a workspace that names none. */
 const FIRST_LAYOUT = "BSP";
 
 /** Up to how many windows the work area offset by number of windows is used if the file doesn't say it. */
 const FIRST_LIMIT = 1;
-
-/**
- * Reads a number.
- *
- * @param value - Any value.
- * @returns The number, or nothing if it is something else.
- */
-function toNumber(value: JsonValue | undefined): number | undefined {
-  return typeof value === "number" ? value : undefined;
-}
 
 /**
  * Finds the rule for a number of windows.
@@ -167,8 +149,7 @@ export function planWorkspace({ whole, known, monitor, workspace, workArea, coun
   const settings = isObject(found) ? found : {};
   if (settings["tile"] === false) return { kind: "loose" };
 
-  const everywhere = (name: string) =>
-    valueAt(whole, [name]) ?? known.find((setting) => setting.name === name)?.default ?? DEFAULTS[name];
+  const everywhere = lookUp(whole, known);
   const layout = toText(ruleFor(settings["layout_rules"], count) ?? valueAt(settings, ["layout"]) ?? FIRST_LAYOUT);
   if (!isKnownLayout(layout)) return { kind: "unknown", layout };
 
@@ -190,10 +171,17 @@ export function planWorkspace({ whole, known, monitor, workspace, workArea, coun
     },
     toFlip(settings["layout_flip"]),
   );
+  const space = padding("container_padding");
+  // The tabs are at the top of the space, and there is the same space below them
+  const tabs =
+    everywhere("stackbar", "mode") === "Always" ? (toNumber(everywhere("stackbar", "height")) ?? 0) + space : 0;
   return {
     kind: "drawn",
     layout,
-    windows: windows.map((window) => inset(window, padding("container_padding") + border)),
+    windows: windows.map((window) => {
+      const { top, height, ...sides } = inset(window, space + border);
+      return { ...sides, top: top + tabs, height: height - tabs };
+    }),
   };
 
   /**
