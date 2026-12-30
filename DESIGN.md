@@ -15,6 +15,10 @@ The values are in `src/styles/tokens.css`. Components use only these tokens and 
 5. **One ink.** Green marks what can be done, what is chosen and what was changed. Nothing else uses it.
 6. **Say where the app guesses.** If komorebi doesn't run or has another version, the preview says so.
 
+## Logo
+
+A leaf, cut into three tiles like windows on a desktop. Light falls on one of them. `scripts/icon.ts` draws it for each size on whole pixels. Its greens are fixed, as they have to work on a light and a dark taskbar.
+
 ## Colours
 
 Each colour is a pair in OKLCH, written once with `light-dark()`. The window follows Windows. The greys lean a little towards the green, so both belong together.
