@@ -1,4 +1,4 @@
-//! What Dapple needs from the program that runs the hotkeys.
+//! Finds, checks and starts scripts.
 
 use std::ffi::OsStr;
 use std::io;
@@ -10,7 +10,10 @@ use std::time::{Duration, Instant};
 use programs::{CommandRunner, RunError};
 use saving::FileSystem;
 
-use crate::running_scripts::{RunningScript, RunningScripts};
+use super::running_scripts::{RunningScript, RunningScripts};
+use crate::hotkey_program::{
+    Checked, FoundFile, HotkeyProgram, ScriptError, Started, is_same_file,
+};
 
 /// The usual name of a script for komorebi.
 const USUAL_NAME: &str = "komorebi.ahk";
@@ -26,50 +29,6 @@ const PAUSE: Duration = Duration::from_millis(50);
 
 /// What `AutoHotkey` writes between the place and the text of a mistake.
 const BEFORE_MISTAKE: &str = ") : ==> ";
-
-/// Whether somebody could look for mistakes in a script.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Checked {
-    /// It has none.
-    Right,
-    /// Nobody knows, as `AutoHotkey` wasn't found.
-    Unknown,
-}
-
-/// What a running script does after its file was saved.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Started {
-    /// It was started again and uses the new file.
-    Again,
-    /// It isn't running, so nothing was started.
-    NotRunning,
-    /// It goes on with the old hotkeys, as it couldn't be started again.
-    Failed,
-}
-
-/// A program with hotkeys in a file. The app knows nothing else about it.
-pub trait HotkeyProgram: Send + Sync {
-    /// Finds the script that runs komorebi, or nothing if there is none in the usual places.
-    ///
-    /// # Errors
-    ///
-    /// Fails when Windows doesn't tell which scripts run.
-    fn find(&self) -> io::Result<Option<PathBuf>>;
-
-    /// Lets the program read a script without running it.
-    ///
-    /// # Errors
-    ///
-    /// Fails with a sentence for the user when the script has a mistake or the program can't tell.
-    fn check_file(&self, script: &Path) -> Result<Checked, ScriptError>;
-
-    /// Starts a script again if it is running, so that it uses its new file.
-    ///
-    /// # Errors
-    ///
-    /// Fails when Windows doesn't tell which scripts run, or can't start one.
-    fn start_again(&self, script: &Path) -> io::Result<Started>;
-}
 
 /// Where `AutoHotkey` and its scripts can be on this computer.
 #[derive(Debug, Clone, Default)]
@@ -139,7 +98,7 @@ impl AutoHotkey {
 }
 
 impl HotkeyProgram for AutoHotkey {
-    fn find(&self) -> io::Result<Option<PathBuf>> {
+    fn find(&self) -> io::Result<Option<FoundFile>> {
         let usual: Vec<PathBuf> = self
             .places
             .scripts
@@ -147,14 +106,17 @@ impl HotkeyProgram for AutoHotkey {
             .map(|folder| folder.join(USUAL_NAME))
             .filter(|path| self.files.read(path).is_ok())
             .collect();
+        let found = |path, is_running| FoundFile { path, is_running };
         let running = self.running.list()?;
         let is_running = |path: &&PathBuf| running.iter().any(|one| is_same_file(&one.path, path));
         if let Some(path) = usual.iter().find(is_running) {
-            return Ok(Some(path.clone()));
+            return Ok(Some(found(path.clone(), true)));
         }
         let mut paths = running.into_iter().map(|one| one.path);
         let used = paths.find(|path| self.is_about_komorebi(path));
-        Ok(used.or_else(|| usual.into_iter().next()))
+        Ok(used
+            .map(|path| found(path, true))
+            .or_else(|| usual.into_iter().next().map(|path| found(path, false))))
     }
 
     fn check_file(&self, script: &Path) -> Result<Checked, ScriptError> {
@@ -216,43 +178,4 @@ fn read_mistake(printed: &str, script: &Path) -> ScriptError {
             text,
         }
     }
-}
-
-/// Compares two paths as Windows does, which doesn't tell upper and lower case apart.
-fn is_same_file(one: &Path, other: &Path) -> bool {
-    let normal = |path: &Path| path.to_string_lossy().to_lowercase().replace('/', "\\");
-    normal(one) == normal(other)
-}
-
-/// Why a script can't be used.
-#[derive(Debug, thiserror::Error)]
-pub enum ScriptError {
-    /// It has a mistake.
-    #[error("AutoHotkey found a mistake in line {line}: {text}. Correct it or undo your change.")]
-    Mistake {
-        /// The line, counted from 1.
-        line: usize,
-        /// What is wrong, in the words of `AutoHotkey`.
-        text: String,
-    },
-    /// A file that it includes has one.
-    #[error(
-        "AutoHotkey found a mistake in \"{file}\", line {line}: {text}. Correct it in a text editor."
-    )]
-    MistakeElsewhere {
-        /// The other file.
-        file: PathBuf,
-        /// The line, counted from 1.
-        line: usize,
-        /// What is wrong, in the words of `AutoHotkey`.
-        text: String,
-    },
-    /// `AutoHotkey` refuses it and nobody understands why.
-    #[error(
-        "AutoHotkey refuses the script, but doesn't say why. Undo your last change and try again."
-    )]
-    Refused,
-    /// `AutoHotkey` didn't answer.
-    #[error("AutoHotkey can't check the script, as {0}. Try again.")]
-    NoAnswer(RunError),
 }

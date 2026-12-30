@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use autohotkey::{
-    AutoHotkey, Checked, HotkeyProgram, Places, RunningScript, RunningScripts, Started,
+use hotkey_programs::{
+    AutoHotkey, Checked, FoundFile, HotkeyProgram, Places, RunningScript, RunningScripts, Started,
 };
 use programs::{CommandRunner, Finished, RunError};
 use saving::WindowsFiles;
@@ -148,14 +148,19 @@ impl Place {
 mod given_scripts_in_several_places {
     use super::*;
 
+    /// A script that was found, and whether it runs.
+    fn found(path: PathBuf, is_running: bool) -> Option<FoundFile> {
+        Some(FoundFile { path, is_running })
+    }
+
     #[test]
     fn when_none_runs_then_the_first_usual_place_counts() {
         let place = Place::new();
         assert_eq!(place.program().find().unwrap(), None);
         let home = place.write("home/komorebi.ahk", "");
-        assert_eq!(place.program().find().unwrap(), Some(home));
+        assert_eq!(place.program().find().unwrap(), found(home, false));
         let config = place.write("config/komorebi.ahk", "");
-        assert_eq!(place.program().find().unwrap(), Some(config));
+        assert_eq!(place.program().find().unwrap(), found(config, false));
     }
 
     #[test]
@@ -164,7 +169,7 @@ mod given_scripts_in_several_places {
         place.write("config/komorebi.ahk", "");
         let home = place.write("home/komorebi.ahk", "");
         place.running = vec![home.to_str().unwrap().to_uppercase().into()];
-        assert_eq!(place.program().find().unwrap(), Some(home));
+        assert_eq!(place.program().find().unwrap(), found(home, true));
     }
 
     #[test]
@@ -173,10 +178,10 @@ mod given_scripts_in_several_places {
         let usual = place.write("config/komorebi.ahk", "");
         let other = place.write("other.ahk", "!a::Beep()");
         place.running = vec![other];
-        assert_eq!(place.program().find().unwrap(), Some(usual));
+        assert_eq!(place.program().find().unwrap(), found(usual, false));
         let mine = place.write("mine.ahk", "!a::Run(\"Komorebic.exe stop\")");
         place.running.push(mine.clone());
-        assert_eq!(place.program().find().unwrap(), Some(mine));
+        assert_eq!(place.program().find().unwrap(), found(mine, true));
     }
 }
 

@@ -19,8 +19,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WH_KEYBOARD_LL,
 };
 
-use crate::key_recorder::{KeyRecorder, RecordError};
-use crate::recording::{KeyCode, KeyEvent, Recording};
+use super::key_recorder::{KeyRecorder, RecordError};
+use super::recording::{KeyCode, KeyEvent, Recording};
 
 /// How long to wait for keys. Nobody should lose their keyboard to a window that they forgot.
 const LIMIT: Duration = Duration::from_secs(15);
@@ -129,8 +129,10 @@ unsafe extern "system" fn take_key(code: i32, message: WPARAM, data: LPARAM) -> 
     unsafe { CallNextHookEx(None, code, message, data) }
 }
 
-/// The character on a key without Shift.
-fn character_on(key: KeyCode) -> Option<char> {
+/// The character on a key without Shift, on the keyboard that is used now. The key is the number that Windows has
+/// for it.
+#[must_use]
+pub fn character_on(key: u8) -> Option<char> {
     // SAFETY: this only looks something up
     let found = unsafe { MapVirtualKeyW(key.into(), MAPVK_VK_TO_CHAR) };
     // The highest bit says that it is an accent for the next letter

@@ -6,25 +6,20 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
-use windows::Win32::System::Threading::{
-    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
-};
+use windows::Win32::Foundation::{HWND, LPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetClassNameW, GetWindowTextW, GetWindowThreadProcessId,
 };
-use windows::core::{BOOL, PWSTR};
+use windows::core::BOOL;
 
-use crate::running_scripts::{RunningScript, RunningScripts};
+use super::running_scripts::{RunningScript, RunningScripts};
+use crate::processes::{LONGEST, program_of};
 
 /// The class of the hidden windows.
 const CLASS: &str = "AutoHotkey";
 
 /// What follows the path in the title of a script for version 2.
 const AFTER_PATH: &str = " - AutoHotkey v2";
-
-/// The longest path that Windows has.
-const LONGEST: usize = 32_768;
 
 /// The scripts of this computer.
 #[derive(Debug, Clone, Copy, Default)]
@@ -85,28 +80,6 @@ fn read_script(window: HWND) -> Option<RunningScript> {
 /// The path of the script in the title of its hidden window.
 fn script_in_title(title: &str) -> Option<PathBuf> {
     title.rfind(AFTER_PATH).map(|end| title[..end].into())
-}
-
-/// The program of a process.
-fn program_of(process: u32) -> Option<PathBuf> {
-    // SAFETY: the handle is closed below, and nothing else gets it
-    let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process) }.ok()?;
-    let mut name = vec![0; LONGEST];
-    let mut length = u32::try_from(name.len()).ok()?;
-    // SAFETY: `length` tells Windows how much `name` holds, and both live until the call returns
-    let result = unsafe {
-        QueryFullProcessImageNameW(
-            handle,
-            PROCESS_NAME_WIN32,
-            PWSTR(name.as_mut_ptr()),
-            &raw mut length,
-        )
-    };
-    // SAFETY: the handle was opened above and isn't used any more. Nobody can do anything if this fails
-    let _ = unsafe { CloseHandle(handle) };
-    result.ok()?;
-    let length = usize::try_from(length).ok()?;
-    Some(String::from_utf16_lossy(&name[..length]).into())
 }
 
 /// The first characters of a list that Windows filled.

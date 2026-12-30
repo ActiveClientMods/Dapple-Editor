@@ -4,14 +4,14 @@ use hotkeys::{Edit, HotkeyId, NewAction};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// Names a hotkey in the script.
+/// Names a hotkey in the file.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct HotkeyName {
     /// Its position, counted from 0.
     pub index: usize,
-    /// Its keys as the script writes them. They have to fit, so nobody changes another one by accident.
+    /// Its keys as the file writes them. They have to fit, so nobody changes another one by accident.
     pub keys: String,
 }
 
@@ -29,6 +29,11 @@ pub enum NewHotkeyAction {
     Code {
         /// The code, which can have several lines.
         code: String,
+    },
+    /// Do something else for each program. Only `whkd` has this.
+    PerProgram {
+        /// One line for each program, such as `notepad : komorebic close`.
+        lines: String,
     },
 }
 
@@ -78,6 +83,7 @@ impl From<NewHotkeyAction> for NewAction {
         match action {
             NewHotkeyAction::Command { command } => Self::Command(command),
             NewHotkeyAction::Code { code } => Self::Code(code),
+            NewHotkeyAction::PerProgram { lines } => Self::PerProgram(lines),
         }
     }
 }

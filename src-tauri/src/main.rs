@@ -7,6 +7,7 @@ mod desktop;
 mod files;
 mod hotkeys;
 mod log;
+mod nothing_runs;
 mod preferences;
 mod question;
 mod settings;
@@ -14,17 +15,20 @@ mod unsaved;
 mod window;
 
 use std::env;
-use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use autohotkey::{AutoHotkey, KeyboardHook, Places, RunningScript, RunningScripts, WindowsScripts};
+use hotkey_programs::{
+    AutoHotkey, KeyboardHook, Places, RunningScripts, RunningWhkds, Whkd, WindowsScripts,
+    WindowsWhkds, character_on,
+};
 use komorebi::{Komorebi, Komorebic};
 use programs::SystemCommands;
 use saving::{FileSystem, WindowsFiles};
 use tauri::{DeviceEventFilter, Manager, RunEvent};
 
 use self::hotkeys::{Hotkeys, Outside};
+use self::nothing_runs::NothingRuns;
 use self::preferences::PreferenceStore;
 use self::settings::{OnlyInside, Settings};
 
@@ -106,9 +110,11 @@ fn main() -> tauri::Result<()> {
                 Arc::clone(&preferences),
             ));
             let outside = Outside {
-                program: Box::new(autohotkey(files(&folder), app.path().home_dir().ok())),
+                autohotkey: Box::new(autohotkey(files(&folder), app.path().home_dir().ok())),
+                whkd: Box::new(whkd(files(&folder), app.path().home_dir().ok())),
                 komorebic: komorebic(),
                 recorder: Box::new(KeyboardHook::default()),
+                character_on,
                 files: files(&folder),
             };
             app.manage(Hotkeys::new(outside, backups, preferences));
@@ -166,17 +172,22 @@ fn autohotkey(files: Box<dyn FileSystem>, home: Option<PathBuf>) -> AutoHotkey {
     AutoHotkey::new(places, files, Arc::new(SystemCommands), running)
 }
 
-/// A computer on which no script runs.
-struct NothingRuns;
-
-impl RunningScripts for NothingRuns {
-    fn list(&self) -> io::Result<Vec<RunningScript>> {
-        Ok(Vec::new())
-    }
-
-    fn start_again(&self, _: &Path, _: &Path) -> io::Result<()> {
-        Ok(())
-    }
+/// The other program for hotkeys. A build for development looks for its file only among the invented settings, and
+/// believes that nothing runs. So it never touches the real one.
+fn whkd(files: Box<dyn FileSystem>, home: Option<PathBuf>) -> Whkd {
+    let (folder, running): (_, Box<dyn RunningWhkds>) = if cfg!(debug_assertions) {
+        (
+            env::var_os("KOMOREBI_CONFIG_HOME").map(PathBuf::from),
+            Box::new(NothingRuns),
+        )
+    } else {
+        let config = env::var_os("WHKD_CONFIG_HOME").map(PathBuf::from);
+        (
+            config.or_else(|| home.map(|home| home.join(".config"))),
+            Box::new(WindowsWhkds),
+        )
+    };
+    Whkd::new(folder.map(|folder| folder.join("whkdrc")), files, running)
 }
 
 /// The folder of the app. Without its place there is no program in it, so nothing is found.
