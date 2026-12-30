@@ -81,6 +81,22 @@ describe("Given an invented script with hotkeys", () => {
     });
   });
 
+  describe("When a key is pressed after recording was cancelled", () => {
+    it("Then the hotkey stays as it is", async () => {
+      const row = $("//li[.//button[@aria-label='Remove Alt + O']]");
+      await row.$("button[aria-expanded]").click();
+      await row.$("button*=Record").click();
+      await expect(row.$("[role='status']=Press the keys now")).toBeDisplayed();
+      await row.$("button*=Cancel").click();
+      await expect(row.$("[role='status']")).toHaveText("");
+      execFileSync("powershell.exe", ["-NoProfile", "-Command", PRESS_F24]);
+      await browser.pause(300);
+      await expect($("button[aria-label='Remove Alt + O']")).toBeDisplayed();
+      await expect($("button=Review")).toBeDisplayed();
+      await row.$("button[aria-expanded]").click();
+    });
+  });
+
   describe("When a hotkey is added with a command from the list", () => {
     it("Then the script has one more line in this group", async () => {
       await $("button[aria-label='Add hotkey to Windows']").click();

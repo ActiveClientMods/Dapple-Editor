@@ -174,10 +174,15 @@ impl Hotkeys {
     ///
     /// Fails with a sentence for the user when Windows doesn't allow it.
     fn record_keys(&self) -> Result<Option<String>, String> {
+        info!("Waiting for keys");
         let recorded = self.outside.recorder.record().map_err(|error| {
             warn!("Keys can't be recorded");
             error.to_string()
         })?;
+        info!(
+            is_recorded = recorded.is_some(),
+            "No longer waiting for keys"
+        );
         Ok(recorded.map(|written| Keys::from_script(&written).map_or(written, |keys| keys.text())))
     }
 
