@@ -103,12 +103,26 @@ impl Node {
         }
     }
 
+    /// The value behind a step, and where it starts together with its name. Of a name that occurs twice, the
+    /// last one counts.
+    pub fn child(&self, step: &Step) -> Option<(usize, &Self)> {
+        match (&self.kind, step) {
+            (NodeKind::Object(properties), Step::Name(name)) => properties
+                .iter()
+                .rfind(|property| property.name == *name)
+                .map(|property| (property.name_range.start, &property.value)),
+            (NodeKind::Array(elements), Step::Index(index)) => {
+                elements.get(*index).map(|node| (node.range.start, node))
+            }
+            _ => None,
+        }
+    }
+
     /// The value at the end of a way.
     pub fn find(&self, steps: &[Step]) -> Option<&Self> {
-        steps.iter().try_fold(self, |node, step| match step {
-            Step::Name(name) => node.property(name),
-            Step::Index(index) => node.element(*index),
-        })
+        steps
+            .iter()
+            .try_fold(self, |node, step| node.child(step).map(|(_, child)| child))
     }
 
     /// The element at this position of a list.

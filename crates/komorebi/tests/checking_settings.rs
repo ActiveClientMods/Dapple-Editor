@@ -28,6 +28,13 @@ impl CommandRunner for Answers {
                 errors: Vec::new(),
             });
         }
+        if arguments == ["--version"] {
+            return Ok(Finished {
+                is_success: true,
+                output: b"komorebic 0.1.41\n".to_vec(),
+                errors: Vec::new(),
+            });
+        }
         assert!(
             arguments == ["state"] || arguments == ["check", "--komorebi-config", "C:\\a b.tmp"]
         );
@@ -52,6 +59,43 @@ fn problems(settings: &Value) -> Vec<String> {
         .iter()
         .map(|problem| format!("{}: {}", problem.path, problem.message))
         .collect()
+}
+
+/// Everything that these settings probably don't do as they were meant, as text.
+fn hints(settings: &Value) -> Vec<String> {
+    let hints = komorebi(true, "").find_hints(settings).unwrap();
+    hints
+        .iter()
+        .map(|hint| format!("{}: {}", hint.path, hint.message))
+        .collect()
+}
+
+/// Settings that komorebi accepts.
+mod given_accepted_settings {
+    use super::*;
+
+    #[test]
+    fn when_the_schema_address_fits_the_installed_version_then_nothing_is_said_about_it() {
+        for address in ["https://a.b/v0.1.41/schema.json", "https://a.b/schema.json"] {
+            assert_eq!(hints(&json!({ "$schema": address })), [""; 0]);
+        }
+    }
+
+    #[test]
+    fn when_the_schema_address_belongs_to_another_version_then_both_are_named() {
+        let hints = hints(&json!({ "$schema": "https://a.b/v0.1.40/schema.json" }));
+        assert_eq!(hints.len(), 1);
+        assert!(hints[0].starts_with(
+            "$schema: This is the address for komorebi 0.1.40, but 0.1.41 is installed."
+        ));
+    }
+
+    #[test]
+    fn when_a_name_is_misspelled_then_it_is_said() {
+        let hints = hints(&json!({ "border_widht": 4 }));
+        assert_eq!(hints.len(), 1);
+        assert!(hints[0].starts_with("border_widht: Nothing here has this name"));
+    }
 }
 
 /// Settings with values.

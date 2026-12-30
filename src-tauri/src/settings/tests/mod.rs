@@ -1,5 +1,6 @@
 //! Tests with invented files on the real disk, and an invented program.
 
+mod checking;
 mod editing;
 mod keeping_changes;
 mod preferring;
@@ -19,7 +20,7 @@ use tempfile::{TempDir, tempdir};
 use super::settings_edit::PathStep;
 use super::*;
 
-/// An invented program. It has a problem with a negative width, and refuses a file with "refuse me".
+/// An invented program. It has a problem with a negative width, doesn't know the name "a", and refuses a file with "refuse me".
 struct FakeProgram {
     /// The file that it uses.
     used: Option<PathBuf>,
@@ -43,6 +44,19 @@ impl SettingsProgram for FakeProgram {
             message: "Too small.".to_owned(),
         };
         Ok(is_wrong.then_some(problem).into_iter().collect())
+    }
+
+    fn find_hints(&self, settings: &Value) -> Result<Vec<Problem>, DescribeError> {
+        let is_unknown = settings.get("a").is_some();
+        let hint = Problem {
+            path: ValuePath::new(vec!["a".into()]),
+            message: "Nobody knows it.".to_owned(),
+        };
+        Ok(is_unknown.then_some(hint).into_iter().collect())
+    }
+
+    fn version(&self) -> Result<String, KomorebicError> {
+        Ok("1.2.3".to_owned())
     }
 
     fn check_file(&self, file: &Path) -> Result<(), CheckError> {

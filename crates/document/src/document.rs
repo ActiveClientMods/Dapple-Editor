@@ -7,6 +7,7 @@ use jsonc_parser::{CollectOptions, CommentCollectionStrategy, ParseOptions, pars
 use serde_json::Value;
 
 use crate::node::Node;
+use crate::path::ValuePath;
 
 /// The mark that some editors put at the start of a UTF-8 file.
 const BYTE_ORDER_MARK: &str = "\u{feff}";
@@ -105,6 +106,21 @@ impl Document {
     #[must_use]
     pub fn value(&self) -> Value {
         self.root.to_value()
+    }
+
+    /// The line where a value starts, counted from 1. If it has a name, that is where the name stands. For
+    /// a way that leads nowhere, it is the line of the last value on it that is there.
+    #[must_use]
+    pub fn line_of(&self, path: &ValuePath) -> usize {
+        let mut node = &self.root;
+        let mut place = node.range.start;
+        for step in path.steps() {
+            let Some((start, next)) = node.child(step) else {
+                break;
+            };
+            (place, node) = (start, next);
+        }
+        line_at(self.text.as_bytes(), place)
     }
 
     /// The values with their places.

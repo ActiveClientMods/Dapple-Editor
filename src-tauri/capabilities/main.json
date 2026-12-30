@@ -5,6 +5,7 @@
   "windows": ["main"],
   "permissions": [
     "allow-change-preferences",
+    "allow-check-settings",
     "allow-choose-settings",
     "allow-compare-with-backup",
     "allow-compare-with-disk",
