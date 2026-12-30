@@ -32,7 +32,13 @@
       ? ["komorebi doesn't tell the colours of this theme, so borders and tabs are grey here."]
       : [];
     if (!look.border) found.push("Borders are off.");
-    else if (visibleWidth(look.border) === 0) found.push("With this width and offset, no border can be seen.");
+    else if (look.border.isThin) {
+      found.push(
+        look.areBordersOff
+          ? "Borders are off, but Windows still draws its thin line. Set the implementation to “Komorebi” to have none."
+          : "The line of Windows is always one pixel wide. The width and the offset only make space around each window.",
+      );
+    } else if (visibleWidth(look.border) === 0) found.push("With this width and offset, no border can be seen.");
     return found;
   });
 </script>
