@@ -49,6 +49,26 @@ const RULES = [
   { on: ["paper", "side", "sheet"], what: ["rule"], least: 1.2 },
 ];
 
+/** The colours of the four kinds of words in a file. */
+const CODE = ["code-name", "code-text", "code-number", "code-word"];
+/** How far two of them have to be apart, so that nobody takes one for the other. */
+const APART = 0.08;
+
+/**
+ * Measures how different two colours look.
+ *
+ * @param one - A colour.
+ * @param other - Another one.
+ * @returns Their distance in OKLab. Black and white have 1.
+ */
+function distance(one: Oklch, other: Oklch): number {
+  const [a, b] = [one, other].map(([lightness, chroma, hue]) => {
+    const angle = (hue * Math.PI) / 180;
+    return [lightness, chroma * Math.cos(angle), chroma * Math.sin(angle)];
+  });
+  return Math.hypot(...(a ?? []).map((value, index) => value - (b?.[index] ?? 0)));
+}
+
 /** Every colour that a component can use. */
 const NAMES = [...new Set(RULES.flatMap(({ on, what }) => [...on, ...what]))].sort();
 
@@ -73,6 +93,15 @@ describe.each(themes)("Given the theme %s", (_theme, pairs) => {
         },
       );
     }
+
+    test.each(CODE.flatMap((one, index) => CODE.slice(index + 1).map((other) => [one, other] as const)))(
+      "Then %s and %s can be told apart",
+      (one, other) => {
+        const [first, second] = [pairs.get(one)?.[mode], pairs.get(other)?.[mode]];
+        if (!first || !second) throw new Error("A colour is missing.");
+        expect(distance(first, second)).toBeGreaterThanOrEqual(APART);
+      },
+    );
   });
 });
 

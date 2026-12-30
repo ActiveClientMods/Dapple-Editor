@@ -26,7 +26,7 @@ A theme is a set of colours for the whole window. Each has a light and a dark si
 
 | Theme | What it is |
 | --- | --- |
-| Plain | Black, white and greys. Nothing but warnings and problems has a colour. It is the first one that people see. |
+| Plain | Black, white and greys. Only warnings, problems and the text of files have a colour. It is the first one that people see. |
 | Blue | The same greys with a blue ink |
 | Leaf | The green of the logo |
 | Everforest, Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine | The palettes that many people use for their editor and desktop |
@@ -45,7 +45,7 @@ The palettes keep their hues. Where a text was too faint to read, only its brigh
 | Text | `--text` | Headings, names of settings |
 | | `--text-muted` | Explanations, defaults, labels |
 | Ink | `--action`, `--action-hover`, `--on-action` | The main button, focus, the chosen page, the mark of a change |
-| Settings file | `--code-name`, `--code-text`, `--code-number`, `--code-word` | Names and values in the text of the file |
+| Settings file | `--code-name`, `--code-text`, `--code-number`, `--code-word` | Names and values in the text of the file. Plain, Blue and Leaf share theirs, and each other theme has the ones that people know from their editor. The four kinds always look different |
 | Problem | `--danger` | Something can't be saved or done |
 | Warning | `--warning` | Something works, but not as expected |
 
