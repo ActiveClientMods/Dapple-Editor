@@ -79,7 +79,7 @@
       <div
         class={["window", { thin: look.border?.isThin }]}
         style={placeAt(window)}
-        style:opacity={state === "unfocused" ? look.opacity : undefined}
+        style:opacity={look.isTransparent && state === "unfocused" ? look.fadedOpacity : undefined}
         style:--colour={look.border?.colours[state]}
       >
         <span>{title}</span>

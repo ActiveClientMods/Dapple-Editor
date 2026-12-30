@@ -4,7 +4,17 @@
   import type { Backend } from "../../backend/backend";
   import type { Content } from "../../backend/generated/Content";
   import type { SettingsFile } from "../../backend/generated/SettingsFile";
-  import { BACKUPS, FILE, MONITORS, MORE, otherSettings, PAGE_GROUPS, REVIEW, settingsOf } from "../../settings/pages";
+  import {
+    ANIMATIONS,
+    BACKUPS,
+    FILE,
+    MONITORS,
+    MORE,
+    otherSettings,
+    PAGE_GROUPS,
+    REVIEW,
+    settingsOf,
+  } from "../../settings/pages";
   import type { Focus } from "../../settings/look";
   import { listSettings, search } from "../../settings/search";
   import { isObject } from "../../settings/values";
@@ -15,6 +25,7 @@
   import type { Place } from "../../state/place.svelte";
   import type { SavePreview } from "../../state/save-preview.svelte";
   import type { Saving } from "../../state/saving.svelte";
+  import AnimationsPage from "../animations/AnimationsPage.svelte";
   import BackupsPage from "../backups/BackupsPage.svelte";
   import FilePage from "../file/FilePage.svelte";
   import { setWindows } from "../rules/windows";
@@ -127,6 +138,8 @@
           settings={settingsOf(page, editor.settings)}
           target={place.target}
         />
+      {:else if page?.title === ANIMATIONS}
+        <AnimationsPage {...page} {editor} settings={settingsOf(page, editor.settings)} target={place.target} />
       {:else if page && start}
         <LookPage {...page} {editor} settings={settingsOf(page, editor.settings)} target={place.target} {start} />
       {:else if page}

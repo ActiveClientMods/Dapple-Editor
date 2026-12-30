@@ -60,8 +60,10 @@ export interface Look {
   readonly border: BorderLook | undefined;
   /** The tabs. */
   readonly tabs: TabsLook;
-  /** How opaque a window without the focus is, from 0 to 1. */
-  readonly opacity: number;
+  /** Whether windows without the focus are transparent. */
+  readonly isTransparent: boolean;
+  /** How opaque a window without the focus is when transparency is on, from 0 to 1. */
+  readonly fadedOpacity: number;
   /** Whether nobody knows the colours, as the theme has only a name. */
   readonly hasUnknownColours: boolean;
 }
@@ -120,7 +122,8 @@ export function readLook(whole: JsonValue, known: readonly Setting[]): Look {
       focused: colourOf("stackbar_focused_text", "stackbar", "tabs", "focused_text"),
       unfocused: colourOf("stackbar_unfocused_text", "stackbar", "tabs", "unfocused_text"),
     },
-    opacity: find("transparency") === true ? Math.min(OPAQUE, Math.max(0, pixels("transparency_alpha"))) / OPAQUE : 1,
+    isTransparent: find("transparency") === true,
+    fadedOpacity: Math.min(OPAQUE, Math.max(0, pixels("transparency_alpha"))) / OPAQUE,
     hasUnknownColours: theme !== undefined && borderColour("single") === undefined,
   };
 }

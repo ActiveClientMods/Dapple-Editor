@@ -2,7 +2,7 @@ import type { JsonValue } from "../backend/generated/serde_json/JsonValue";
 import type { Setting } from "../backend/generated/Setting";
 import { type SettingsPath, valueAt } from "./values";
 
-/** What komorebi 0.1.41 uses if neither the file nor the schema says anything. `docs/look.md` and `docs/layouts.md` say how this was measured. */
+/** What komorebi 0.1.41 uses if neither the file nor the schema says anything. `docs/look.md`, `docs/layouts.md` and `docs/animations.md` say how this was measured. */
 const DEFAULTS: Readonly<Record<string, JsonValue>> = {
   default_workspace_padding: 10,
   default_container_padding: 10,
@@ -26,6 +26,7 @@ const DEFAULTS: Readonly<Record<string, JsonValue>> = {
     label: "Process",
     tabs: { width: 200, background: "#333333", focused_text: "#ffffff", unfocused_text: "#b3b3b3" },
   },
+  animation: { enabled: false, duration: 250, fps: 60, style: "Linear" },
 };
 
 /** Finds the value that komorebi uses for a setting. */

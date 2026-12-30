@@ -82,7 +82,7 @@ Motion shows where something came from. In the layout preview, windows glide to 
 
 Only `transform` and `opacity` move, as this never slows the window down. The few windows in the layout preview also change their size, because scaling them would distort their edges.
 
-The preview of an animation is the exception. It lasts as long as the setting says, and it only plays when someone asks for it.
+The preview of an animation is the exception. It lasts as long as the setting says, and it only plays when someone asks for it. Two windows change their places or pass the focus on, while a dot runs along the curve below them.
 
 ## Keyboard and screen readers
 

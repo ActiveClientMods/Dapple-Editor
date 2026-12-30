@@ -3,13 +3,13 @@ import {
   countsWindows,
   mention,
   nameEntry,
-  nameVariant,
+  nameVariants,
   splitWords,
   toPieces,
   toText,
   toWords,
 } from "../../../src/settings/words";
-import { WHOLE } from "../support/settings";
+import { perKind, WHOLE } from "../support/settings";
 
 describe("Given the name of a setting", () => {
   describe("When it is shown", () => {
@@ -72,8 +72,12 @@ describe("Given a value", () => {
 describe("Given a variant", () => {
   describe("When it is named", () => {
     test("Then its title counts, or its kind if there is none", () => {
-      expect(nameVariant({ title: "Predefined", description: null, kind: WHOLE })).toBe("Predefined");
-      expect(nameVariant({ title: null, description: null, kind: WHOLE })).toBe("Number");
+      const variants = ["Predefined", null].map((title) => ({ title, description: null, kind: WHOLE }));
+      expect(nameVariants(variants)).toEqual(["Predefined", "Number"]);
+    });
+
+    test("Then one value for all is told apart from one for each kind", () => {
+      expect(nameVariants(perKind(WHOLE).variants)).toEqual(["One for each", "One for all"]);
     });
   });
 });
