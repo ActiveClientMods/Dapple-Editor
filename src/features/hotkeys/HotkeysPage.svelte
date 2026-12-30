@@ -10,6 +10,7 @@
   import type { Hotkeys } from "../../state/hotkeys.svelte";
   import Backups from "../backups/Backups.svelte";
   import FileText from "../file/FileText.svelte";
+  import BrokenLines from "./BrokenLines.svelte";
   import HotkeyGroups from "./HotkeyGroups.svelte";
 
   /** What the page needs. */
@@ -43,6 +44,7 @@
     </div>
     {#if commands.failure}<Notice text={commands.failure} />{/if}
     {#if content.kind === "editable"}
+      {#if content.broken.length > 0}<BrokenLines {hotkeys} broken={content.broken} />{/if}
       <HotkeyGroups {hotkeys} groups={content.groups} />
     {:else}
       <div class="text">

@@ -315,6 +315,52 @@ describe("Given a file for whkd", () => {
   });
 });
 
+describe("Given a file with lines that whkd can't read", () => {
+  /**
+   * Adds two of them.
+   *
+   * @param backend - The stand-in with the file.
+   */
+  function useBroken(backend: FakeHotkeyBackend): void {
+    backend.program = "whkd";
+    backend.broken = [
+      { name: { first: 2, text: "enter : dir" }, line: 3, message: "It is called return.", suggestion: "return : dir" },
+      { name: { first: 4, text: "h / j : dir" }, line: 5, message: "There is no slash.", suggestion: null },
+    ];
+  }
+
+  describe("When the page is opened", () => {
+    test("Then the reasons are there, and all other hotkeys too", async () => {
+      await open(useBroken);
+      expect(await screen.findByText("Lines that whkd can't read")).toBeTruthy();
+      expect(screen.getByText("There is no slash.", { exact: false })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Remove Alt + H" })).toBeTruthy();
+      expect(screen.getAllByRole("button", { name: "Correct it" })).toHaveLength(1);
+    });
+  });
+
+  describe("When one is corrected with a click and the other one is removed", () => {
+    test("Then the section is gone", async () => {
+      const backend = await open(useBroken);
+      await fireEvent.click(await screen.findByRole("button", { name: "Correct it" }));
+      await fireEvent.click(await screen.findByRole("button", { name: "Remove line 5" }));
+      await waitFor(() => {
+        expect(screen.queryByText("Lines that whkd can't read")).toBeNull();
+      });
+      expect(backend.current.at(-1)?.keys).toBe("return : dir");
+    });
+  });
+
+  describe("When the new text is wrong too", () => {
+    test("Then the field says why and keeps it", async () => {
+      await open(useBroken);
+      await write("Line 5 of the file", "h, j : dir");
+      expect(await screen.findByText("whkd still can't read this.")).toBeTruthy();
+      expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Line 5 of the file" }).value).toBe("h, j : dir");
+    });
+  });
+});
+
 describe("Given a script of AutoHotkey", () => {
   describe("When a hotkey is opened", () => {
     test("Then nothing can be different in each program, as only whkd has that", async () => {

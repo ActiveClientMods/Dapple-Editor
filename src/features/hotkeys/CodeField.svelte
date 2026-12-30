@@ -10,23 +10,25 @@
     text: string;
     /** Shown while there is no code. */
     example: string;
+    /** The fewest lines that it shows. */
+    least?: number;
     /** Why the last code isn't possible, as a sentence for the user. */
     problem: string | undefined;
     /** Called with other code. */
     onchange: (code: string) => void;
   }
 
-  /** The fewest and the most lines that it shows. */
-  const [LEAST, MOST] = [2, 16];
+  /** The most lines that it shows. */
+  const MOST = 16;
 
-  const { name, text, example, problem, onchange }: Props = $props();
+  const { name, text, example, least = 2, problem, onchange }: Props = $props();
   const id = $props.id();
   const lines = $derived((text || example).split("\n").length);
 </script>
 
 <div>
   <textarea
-    rows={Math.min(Math.max(lines, LEAST), MOST)}
+    rows={Math.min(Math.max(lines, least), MOST)}
     value={text}
     placeholder={example}
     spellcheck="false"

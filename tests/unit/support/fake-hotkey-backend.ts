@@ -1,4 +1,6 @@
 import type { ArgumentInfo } from "../../../src/backend/generated/ArgumentInfo";
+import type { BrokenName } from "../../../src/backend/generated/BrokenName";
+import type { BrokenView } from "../../../src/backend/generated/BrokenView";
 import type { CommandInfo } from "../../../src/backend/generated/CommandInfo";
 import type { ComparedLine } from "../../../src/backend/generated/ComparedLine";
 import type { EarlierVersion } from "../../../src/backend/generated/EarlierVersion";
@@ -40,6 +42,9 @@ export class FakeHotkeyBackend implements HotkeyBackend {
 
   /** Why the script can't be edited, if it can't. */
   mistake: Extract<HotkeyContent, { kind: "broken" }> | undefined;
+
+  /** The lines that the program can't read. Only a correction to the right text is possible, or none. */
+  broken: readonly BrokenView[] = [];
 
   /** The keys that somebody presses. Without them, the recording goes on until it is stopped. */
   pressed: string | undefined = "Win + K";
@@ -128,6 +133,7 @@ export class FakeHotkeyBackend implements HotkeyBackend {
    * @returns The script with it.
    */
   editFile(edit: HotkeyEdit): Promise<HotkeyFile> {
+    if (edit.kind === "correct") return this.#correct(edit.broken, edit.text);
     const next = [...this.#current];
     const index = edit.kind === "add" ? (edit.after?.index ?? -1) : edit.hotkey.index;
     const old = next[index];
@@ -141,6 +147,21 @@ export class FakeHotkeyBackend implements HotkeyBackend {
     this.#past.push(this.#current);
     this.#future = [];
     this.#current = next;
+    return Promise.resolve(this.#view());
+  }
+
+  /**
+   * Corrects a line that can't be read, or removes it.
+   *
+   * @param name - The line.
+   * @param text - Its new text.
+   * @returns The script with it, unless the new text is the wrong one.
+   */
+  #correct(name: BrokenName, text: string): Promise<HotkeyFile> {
+    const part = this.broken.find((one) => one.name.text === name.text);
+    if (text && text !== part?.suggestion) return fail("whkd still can't read this.");
+    this.broken = this.broken.filter((one) => one !== part);
+    if (text) this.#current = [...this.#current, { keys: text, action: { kind: "code", code: "dir" } }];
     return Promise.resolve(this.#view());
   }
 
@@ -344,7 +365,14 @@ export class FakeHotkeyBackend implements HotkeyBackend {
       path: this.program === "whkd" ? "C:\\a\\whkdrc" : "C:\\a\\komorebi.ahk",
       program: this.program,
       text: this.#current.map(({ keys }) => `${keys}::`).join("\n"),
-      content: this.mistake ?? { kind: "editable", groups, changes: this.#changes(), canUndo, canRedo },
+      content: this.mistake ?? {
+        kind: "editable",
+        groups,
+        broken: [...this.broken],
+        changes: this.#changes(),
+        canUndo,
+        canRedo,
+      },
     };
   }
 }

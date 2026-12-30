@@ -2,6 +2,12 @@
 .shell powershell
 .pause ctrl + alt + p
 
+# Different in each program
+alt + n [
+    Default       : komorebic toggle-float
+    Invented Game : Ignore
+]
+
 # Windows
 alt + q               : komorebic close
 alt + m               : komorebic minimize
@@ -16,9 +22,5 @@ alt + l               : komorebic focus right # The other side
 alt + oem_plus        : komorebic.exe resize-axis horizontal increase
 alt + shift + prior   : komorebic resize-axis vertical increase; komorebic retile
 
-# Different in each program
-alt + n [
-    Default       : komorebic toggle-float
-    Invented Game : Ignore
-]
+# Other
 f9 : Get-Date

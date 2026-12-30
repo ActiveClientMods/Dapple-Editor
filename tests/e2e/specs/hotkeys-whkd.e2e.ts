@@ -1,4 +1,4 @@
-import { copyFileSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { $, browser, expect } from "@wdio/globals";
 import { expectReview } from "../support/fields";
 import { LOG, SAMPLE_WHKDRC, SCRIPT, WHKDRC } from "../support/paths";
@@ -67,7 +67,25 @@ describe("Given an invented file for whkd and no script", () => {
       await save();
       const ending = expected.includes("\r\n") ? "\r\n" : "\n";
       const lines = ["alt + m [", "    Default : komorebic minimize", "    Invented Game : Ignore", "]"];
-      expected = expected.replace("alt + m               : komorebic minimize", lines.join(ending));
+      // whkd only reads them above all others
+      expected = expected.replace(`alt + m               : komorebic minimize${ending}`, "");
+      const above = `    Invented Game : Ignore${ending}]${ending}`;
+      expected = expected.replace(above, above + lines.join(ending) + ending);
+      expect(file()).toBe(expected);
+    });
+  });
+
+  describe("When the file has a line that whkd can't read", () => {
+    it("Then it is shown with the others, and one click corrects it", async () => {
+      const wrong = expected.replace("f9 : ", "enter : dir # A note\nf9 : ");
+      writeFileSync(WHKDRC, wrong);
+      await $("button=Read again").click();
+      await expect($("h2=Lines that whkd can't read")).toBeDisplayed();
+      await expect($("//button[@aria-label='Remove F9']")).toExist();
+      await $("button=Correct it").click();
+      await expect($("//button[@aria-label='Remove Enter']")).toExist();
+      await save();
+      expected = wrong.replace("enter : dir", "return : dir");
       expect(file()).toBe(expected);
     });
   });

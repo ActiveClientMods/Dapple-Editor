@@ -79,7 +79,8 @@
   {:else if kind === "perProgram"}
     <p>
       One line for each program: its name as the Task Manager shows it, a colon and a command. “Default” is for all
-      others. “Ignore” leaves the keys to the program.
+      others. “Ignore” leaves the keys to the program. whkd reads these hotkeys only at the top of the file, so this one
+      moves there.
     </p>
     <CodeField
       name="Programs"
