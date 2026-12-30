@@ -45,8 +45,8 @@
 
 ## Dapple and komorebi
 
-Dapple is not made by the author of komorebi and contains nothing of it. It needs an installed komorebi and talks to it through its command line. komorebi has its [own license](https://github.com/LGUG2Z/komorebi/blob/master/LICENSE.md), which only allows personal use.
+Dapple is not made by the author of komorebi and contains nothing of it. It needs an installed komorebi and talks to it through its command line. komorebi has its [own license](https://github.com/LGUG2Z/komorebi/blob/master/LICENSE.md), which only allows personal use. To use komorebi at work, you need its [paid license](https://lgug2z.com/software/komorebi).
 
 ## License
 
-[MIT](LICENSE). The icons are from [Lucide](https://lucide.dev) ([ISC](https://lucide.dev/license)).
+[MIT](LICENSE). It only covers Dapple and not komorebi. The icons are from [Lucide](https://lucide.dev) ([ISC](https://lucide.dev/license)).
