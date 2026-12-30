@@ -2,6 +2,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import Choices from "../../components/Choices.svelte";
+  import Pictured from "../../components/Pictured.svelte";
   import { type Focus, FOCUSES, readLook, visibleWidth } from "../../settings/look";
   import type { Editor } from "../../state/editor.svelte";
   import DesktopPicture from "./DesktopPicture.svelte";
@@ -25,10 +26,19 @@
   const { editor, start }: Props = $props();
   let focus = $state<Focus>(untrack(() => start));
   const look = $derived(readLook(editor.whole, editor.settings));
+  /** What the picture can't show. */
+  const notes = $derived.by(() => {
+    const found = look.hasUnknownColours
+      ? ["komorebi doesn't tell the colours of this theme, so borders and tabs are grey here."]
+      : [];
+    if (!look.border) found.push("Borders are off.");
+    else if (visibleWidth(look.border) === 0) found.push("With this width and offset, no border can be seen.");
+    return found;
+  });
 </script>
 
 <div class="preview" role="group" aria-label="Preview">
-  <DesktopPicture {look} {focus} />
+  <Pictured {notes}><DesktopPicture {look} {focus} /></Pictured>
   <Choices
     legend="Focus"
     choices={FOCUSES.map((name) => ({ name, text: NAMES[name] }))}
@@ -37,14 +47,6 @@
       focus = name;
     }}
   />
-  {#if look.hasUnknownColours}
-    <p>komorebi doesn't tell the colours of this theme, so borders and tabs are grey here.</p>
-  {/if}
-  {#if !look.border}
-    <p>Borders are off.</p>
-  {:else if visibleWidth(look.border) === 0}
-    <p>With this width and offset, no border can be seen.</p>
-  {/if}
 </div>
 
 <style>
@@ -52,9 +54,5 @@
     display: grid;
     gap: var(--space-2);
     min-width: 0;
-  }
-
-  p {
-    color: var(--text-muted);
   }
 </style>
