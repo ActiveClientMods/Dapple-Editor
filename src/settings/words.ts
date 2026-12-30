@@ -1,6 +1,7 @@
 import type { Kind } from "../backend/generated/Kind";
 import type { JsonValue } from "../backend/generated/serde_json/JsonValue";
 import type { Variant } from "../backend/generated/Variant";
+import { isOwnCurve } from "./curves";
 
 /** Short forms that would look wrong as words. */
 const SHORT_FORMS: Readonly<Record<string, string>> = {
@@ -156,6 +157,7 @@ export function nameVariants(variants: readonly Variant[]): string[] {
   return variants.map((variant) => {
     if (variants.some((other) => repeats(variant, other))) return "One for each";
     if (variants.some((other) => repeats(other, variant))) return "One for all";
+    if (isOwnCurve(variant.kind)) return "Own curve";
     return variant.title ? toWords(variant.title) : VARIANTS[variant.kind.kind];
   });
 }

@@ -2,6 +2,7 @@ import type { Kind } from "../backend/generated/Kind";
 import type { PathStep } from "../backend/generated/PathStep";
 import type { JsonValue } from "../backend/generated/serde_json/JsonValue";
 import type { Variant } from "../backend/generated/Variant";
+import { isOwnCurve, startingHandles } from "./curves";
 import { isObject, isSame } from "./values";
 
 /** A colour that is neither light nor dark, to start with. */
@@ -152,6 +153,7 @@ export function kindInside(kind: Kind, value: JsonValue, step: PathStep): Kind {
  * @returns The new value.
  */
 export function convertValue(kind: Kind, old: JsonValue | undefined): JsonValue {
+  if (isOwnCurve(kind)) return [...startingHandles(old)];
   if (old === undefined) return startingValue(kind);
   if (isObject(old)) {
     const values = Object.values(old);

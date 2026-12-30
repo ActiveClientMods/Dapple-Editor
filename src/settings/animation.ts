@@ -1,7 +1,7 @@
 import type { JsonValue } from "../backend/generated/serde_json/JsonValue";
 import { type Curve, type Handles, namedCurve, ownCurve, toHandles } from "./curves";
 import { lookUp, toNumber } from "./defaults";
-import { isObject } from "./values";
+import { isObject, type SettingsPath } from "./values";
 
 /** What komorebi can animate: windows that get another place, and windows that become transparent. */
 export const ANIMATED = ["movement", "transparency"] as const;
@@ -21,6 +21,8 @@ export interface Animation {
   readonly curve: Curve | undefined;
   /** The handles, if it is an own curve. */
   readonly handles: Handles | undefined;
+  /** The way to its style. It is the same for all animations, unless the file has one for each kind. */
+  readonly stylePath: SettingsPath;
 }
 
 /**
@@ -45,11 +47,13 @@ export function readAnimation(whole: JsonValue, animated: Animated): Animation {
   };
   const style = valueOf("style");
   const handles = toHandles(style);
+  const inFile = find("animation", "style");
   return {
     isOn: valueOf("enabled") === true,
     duration: Math.max(0, toNumber(valueOf("duration")) ?? 0),
     rate: Math.max(1, toNumber(find("animation", "fps") ?? defaults("animation", "fps")) ?? 1),
     curve: handles ? ownCurve(handles) : typeof style === "string" ? namedCurve(style) : undefined,
     handles,
+    stylePath: ["animation", "style", ...(inFile !== undefined && isObject(inFile) ? [animated] : [])],
   };
 }

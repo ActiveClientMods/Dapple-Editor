@@ -11,11 +11,13 @@
   import Switch from "../../components/Switch.svelte";
   import TextField from "../../components/TextField.svelte";
   import { toHex } from "../../settings/colours";
+  import { isOwnCurve, toHandles } from "../../settings/curves";
   import { toShare } from "../../settings/kinds";
   import { readChoices } from "../../settings/rules";
   import { isSame, type SettingsPath } from "../../settings/values";
   import { toText } from "../../settings/words";
   import type { Editor } from "../../state/editor.svelte";
+  import CurveField from "../animations/CurveField.svelte";
   import RuleList from "../rules/RuleList.svelte";
   import ListField from "./ListField.svelte";
   import MapField from "./MapField.svelte";
@@ -94,6 +96,8 @@
   />
 {:else if kind.kind === "list" && conditionChoices}
   <RuleList {editor} {path} item={kind.item} choices={conditionChoices} {labelledby} />
+{:else if isOwnCurve(kind)}
+  <CurveField value={toHandles(value)} {labelledby} onchange={set} />
 {:else if kind.kind === "list"}
   <ListField {editor} {path} {kind} {labelledby} />
 {:else if kind.kind === "map"}

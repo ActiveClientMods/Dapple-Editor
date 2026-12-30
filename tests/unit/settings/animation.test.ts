@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { JsonValue } from "../../../src/backend/generated/serde_json/JsonValue";
 import { readAnimation } from "../../../src/settings/animation";
 
 describe("Given a file without animations", () => {
@@ -34,6 +35,16 @@ describe("Given values for only one kind of animation", () => {
       expect(readAnimation(whole, "movement").curve?.(0.5)).toBe(0.25);
       expect(readAnimation(whole, "transparency")).toMatchObject({ isOn: false, duration: 250 });
       expect(readAnimation(whole, "transparency").curve?.(0.5)).toBe(0.5);
+    });
+  });
+});
+
+describe("Given a style", () => {
+  describe("When the way to it is needed", () => {
+    test("Then it leads to where the file has it", () => {
+      const wayTo = (style: JsonValue) => readAnimation({ animation: { style } }, "movement").stylePath;
+      expect(wayTo([0, 0, 1, 1])).toEqual(["animation", "style"]);
+      expect(wayTo({ transparency: "Linear" })).toEqual(["animation", "style", "movement"]);
     });
   });
 });
