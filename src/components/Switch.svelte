@@ -1,5 +1,7 @@
 <!-- Turns something on or off. The word next to it says the same, so nobody needs to know the colours. -->
 <script lang="ts">
+  import Steady from "./Steady.svelte";
+
   /** What the switch needs. */
   interface Props {
     /** Whether it is on. Without a value, nobody chose yet. */
@@ -23,7 +25,7 @@
     onchange(!isOn);
   }}
 >
-  <span class="word">{word}</span>
+  <span class="word"><Steady text={word} longest="Off" /></span>
   <span class="track"><span class="knob"></span></span>
 </button>
 

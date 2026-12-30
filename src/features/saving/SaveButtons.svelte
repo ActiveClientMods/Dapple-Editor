@@ -2,6 +2,7 @@
 <script lang="ts">
   import Save from "@lucide/svelte/icons/save";
   import Button from "../../components/Button.svelte";
+  import Steady from "../../components/Steady.svelte";
   import { REVIEW } from "../../settings/pages";
   import type { OpenFile } from "../../state/open-file.svelte";
   import type { Place } from "../../state/place.svelte";
@@ -19,6 +20,7 @@
 
   const { openFile, saving, place }: Props = $props();
   const count = $derived(openFile.changes.length);
+  const review = $derived(count === 0 ? "Review" : `Review ${count} ${count === 1 ? "change" : "changes"}`);
   // A click right after writing into a field comes before the change is made
   const isDisabled = $derived(count === 0 && !openFile.steps.isBusy);
 
@@ -54,11 +56,9 @@
       place.open(REVIEW);
     }}
   >
-    {#if count === 0}Review{:else}Review {count} {count === 1 ? "change" : "changes"}{/if}
+    <Steady text={review} longest="Review 88 changes" />
   </Button>
-  <Button look="primary" icon={Save} {isDisabled} onclick={() => void save()}>
-    {saving.isSaving ? "Saving" : "Save"}
-  </Button>
+  <Button look="primary" icon={Save} {isDisabled} onclick={() => void save()}>Save</Button>
 </div>
 
 <style>
