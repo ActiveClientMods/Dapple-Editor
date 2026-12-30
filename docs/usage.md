@@ -2,7 +2,7 @@
 
 ## Open your settings
 
-Dapple asks komorebi where its settings file is and opens it. The path is always at the lower edge. If komorebi isn't installed or the file has another place, "Choose a file" opens it. "Settings file" shows its whole text and lets you choose another one.
+Dapple asks komorebi where its settings file is and opens it. The path is always at the lower edge. If komorebi isn't installed or the file has another place, "Choose a file" opens it. "Settings file" lets you choose another one.
 
 If you start komorebi with `--config`, choose that file once. Then set "File at the start" on the page "Preferences" to "The last one".
 
@@ -42,6 +42,15 @@ The first backup stays, however often you save. You can delete each one, or all 
 - **Backups to keep** goes from 1 to 100.
 
 These choices count at once and never get into your settings file.
+
+## Check the whole file
+
+"Settings file" shows the text with all your changes. Above it is a list of what doesn't fit, and each entry leads to its line:
+
+- A **problem** is a value that komorebi would refuse.
+- A **hint** is about something that komorebi accepts, but probably does nothing with. That can be a misspelled name or an outdated setting.
+
+The installed komorebi says what is allowed, so this also works without a network. The address in `$schema` is only for text editors. If it belongs to another version than the installed one, Dapple gives a hint.
 
 ## When another program changes the file
 

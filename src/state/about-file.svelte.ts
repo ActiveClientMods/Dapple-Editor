@@ -1,18 +1,16 @@
-import type { Backend } from "../backend/backend";
 import { describeFailure } from "../backend/describe-failure";
-import type { Review } from "../backend/generated/Review";
 import type { OpenFile } from "./open-file.svelte";
 
-/** What saving would do now. */
-export class SavePreview {
+/** Something that the Rust part works out about the file with its changes, such as what saving would do. */
+export class AboutFile<Answer> {
   /** Works it out. */
-  readonly #backend: Pick<Backend, "reviewSettings">;
+  readonly #ask: () => Promise<Answer>;
 
   /** The file with the changes. */
   readonly #openFile: OpenFile;
 
-  /** Problems, warnings and lines. While they are worked out, those from before stay. */
-  review = $state.raw<Review>();
+  /** The answer. While a new one is worked out, the one from before stays. */
+  answer = $state.raw<Answer>();
 
   /** Why nobody knows, as a sentence for the user. */
   failure = $state<string>();
@@ -20,12 +18,12 @@ export class SavePreview {
   /**
    * Starts without knowing anything.
    *
-   * @param backend - Works it out.
    * @param openFile - The file with the changes.
+   * @param ask - Works it out.
    */
-  constructor(backend: Pick<Backend, "reviewSettings">, openFile: OpenFile) {
-    this.#backend = backend;
+  constructor(openFile: OpenFile, ask: () => Promise<Answer>) {
     this.#openFile = openFile;
+    this.#ask = ask;
   }
 
   /**
@@ -36,7 +34,7 @@ export class SavePreview {
   async load(): Promise<void> {
     if (this.#openFile.file?.content.kind !== "editable") return;
     try {
-      this.review = await this.#openFile.steps.queue(() => this.#backend.reviewSettings());
+      this.answer = await this.#openFile.steps.queue(this.#ask);
       this.failure = undefined;
     } catch (error) {
       this.failure = describeFailure(error);

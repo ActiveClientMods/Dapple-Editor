@@ -3,6 +3,7 @@
   import { untrack } from "svelte";
   import type { Backend } from "../../backend/backend";
   import type { Content } from "../../backend/generated/Content";
+  import type { Review } from "../../backend/generated/Review";
   import type { SettingsFile } from "../../backend/generated/SettingsFile";
   import {
     ANIMATIONS,
@@ -24,7 +25,7 @@
   import type { Editor } from "../../state/editor.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
   import type { Place } from "../../state/place.svelte";
-  import type { SavePreview } from "../../state/save-preview.svelte";
+  import type { AboutFile } from "../../state/about-file.svelte";
   import type { Saving } from "../../state/saving.svelte";
   import AnimationsPage from "../animations/AnimationsPage.svelte";
   import BackupsPage from "../backups/BackupsPage.svelte";
@@ -47,7 +48,7 @@
     /** The page that is shown. */
     place: Place;
     /** Knows what saving would do. */
-    preview: SavePreview;
+    preview: AboutFile<Review>;
     /** Changes the settings. */
     editor: Editor;
     /** The state of the settings file. */

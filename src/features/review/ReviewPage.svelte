@@ -1,5 +1,6 @@
 <!-- Everything that saving would do: problems, each change with both values, and the exact lines. -->
 <script lang="ts">
+  import type { Review } from "../../backend/generated/Review";
   import LineComparison from "../../components/LineComparison.svelte";
   import Notice from "../../components/Notice.svelte";
   import PageHeading from "../../components/PageHeading.svelte";
@@ -7,7 +8,7 @@
   import type { Editor } from "../../state/editor.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
   import type { Place } from "../../state/place.svelte";
-  import type { SavePreview } from "../../state/save-preview.svelte";
+  import type { AboutFile } from "../../state/about-file.svelte";
   import Changes from "./Changes.svelte";
   import Problems from "./Problems.svelte";
 
@@ -18,13 +19,13 @@
     /** The state of the settings file. */
     openFile: OpenFile;
     /** Knows what saving would do. */
-    preview: SavePreview;
+    preview: AboutFile<Review>;
     /** The page that is shown. */
     place: Place;
   }
 
   const { editor, openFile, preview, place }: Props = $props();
-  const review = $derived(preview.review);
+  const review = $derived(preview.answer);
   const changes = $derived(openFile.changes);
 
   $effect(() => {

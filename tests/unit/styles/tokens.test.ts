@@ -32,12 +32,17 @@ function color(name: string, mode: 0 | 1): Oklch {
   return pair[mode];
 }
 
-const SURFACES = ["paper", "side", "raised", "hover", "selected"];
+const SURFACES = ["paper", "side", "sheet", "raised", "hover", "selected"];
 /** What lies on which surface, and the contrast that WCAG AA asks for. */
 const RULES = [
   { on: SURFACES, what: ["text", "text-muted", "action", "danger", "warning"], least: 4.5 },
+  {
+    on: ["paper", "sheet", "hover", "selected"],
+    what: ["code-name", "code-text", "code-number", "code-word"],
+    least: 4.5,
+  },
   { on: ["action", "action-hover"], what: ["on-action"], least: 4.5 },
-  { on: ["paper", "side", "raised", "hover"], what: ["control-rule"], least: 3 },
+  { on: ["paper", "side", "sheet", "raised", "hover"], what: ["control-rule"], least: 3 },
 ];
 
 describe("Given the colours of the interface", () => {
