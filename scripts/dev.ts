@@ -28,6 +28,7 @@ mkdirSync(SETTINGS, { recursive: true });
 for (const [sample, name] of [
   ["komorebi.json", "komorebi.json"],
   ["hotkeys.ahk", "komorebi.ahk"],
+  ["whkdrc", "whkdrc"],
 ] as const) {
   const file = resolve(SETTINGS, name);
   if (!existsSync(file)) copyFileSync(resolve(ROOT, "tests/fixtures", sample), file);

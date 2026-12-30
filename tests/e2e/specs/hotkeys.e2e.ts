@@ -141,7 +141,7 @@ describe("Given an invented script with hotkeys", () => {
   describe("When all of this is done", () => {
     it("Then the log has nothing from the script", () => {
       const log = readFileSync(LOG, "utf8");
-      expect(log).toContain("Saved the script with hotkeys");
+      expect(log).toContain("Saved the file with hotkeys");
       expect(log).not.toMatch(/invented-terminal|toggle-monocle|refuses this/);
     });
   });
