@@ -192,3 +192,20 @@ fn set(settings: &Settings, name: &str, value: Value) -> SettingsFile {
     let path = vec![PathStep::Name(name.to_owned())];
     settings.edit(SettingsEdit::Set { path, value }).unwrap()
 }
+
+/// A file that Windows would run instead of showing its text.
+mod given_a_file_that_is_no_settings_file {
+    use super::*;
+
+    #[test]
+    fn when_it_is_opened_then_it_is_refused_and_the_other_one_stays_open() {
+        let place = Place::with("{}");
+        let settings = place.open();
+        let program = place.folder.path().join("tool.bat");
+        fs::write(&program, "{}").unwrap();
+
+        assert_eq!(settings.open(&program), Err(NO_SETTINGS_FILE.to_owned()));
+
+        assert_eq!(settings.path(), Ok(place.path.clone()));
+    }
+}
