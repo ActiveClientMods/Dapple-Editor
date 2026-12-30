@@ -1,9 +1,11 @@
 //! A script and the hotkeys in it.
 
-use crate::call;
+use super::call;
+use super::code::{last_line, next_code, read_keys};
+use super::lines::{Line, LineKind, split};
 use crate::groups::{Group, Grouping};
-use crate::hotkey::{Action, Hotkey, last_line, next_code, read_keys};
-use crate::lines::{Line, LineKind, split};
+use crate::hotkey::{Action, Hotkey};
+use crate::open_error::{OpenError, read_utf8};
 
 /// Things that only scripts for version 1 of `AutoHotkey` have.
 const OLD: [&str; 8] = [
@@ -39,12 +41,7 @@ impl Script {
     ///
     /// Fails with a sentence for the user when it isn't UTF-8 or is for an old version of `AutoHotkey`.
     pub fn from_bytes(content: &[u8]) -> Result<Self, OpenError> {
-        let text = std::str::from_utf8(content).map_err(|error| {
-            let before = &content[..error.valid_up_to()];
-            OpenError::NotUtf8 {
-                line: before.iter().filter(|byte| **byte == b'\n').count() + 1,
-            }
-        })?;
+        let text = read_utf8(content)?;
         let script = Self::from_text(text.to_owned());
         let old = script.lines.iter().position(|line| {
             let code = script.code(line).to_lowercase();
@@ -97,17 +94,17 @@ impl Script {
     }
 
     /// The lines of the text.
-    pub(crate) fn lines(&self) -> &[Line] {
+    pub(super) fn lines(&self) -> &[Line] {
         &self.lines
     }
 
     /// The names of the functions that run `komorebic`.
-    pub(crate) fn helpers(&self) -> &[String] {
+    pub(super) fn helpers(&self) -> &[String] {
         &self.helpers
     }
 
     /// Reads what a piece of code does.
-    pub(crate) fn read_action(&self, code: &str) -> Action {
+    pub(super) fn read_action(&self, code: &str) -> Action {
         match call::read(code, &self.helpers) {
             Some(call) => Action::Command(call.command),
             None => Action::Code(code.to_owned()),
@@ -245,33 +242,4 @@ pub fn read_condition(code: &str) -> Option<Option<String>> {
         begin.eq_ignore_ascii_case(NAME) && (rest.is_empty() || rest.starts_with([' ', '\t']));
     let rest = rest.trim();
     is_it.then(|| (!rest.is_empty()).then(|| rest.to_owned()))
-}
-
-/// Why the hotkeys of a file can't be edited.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum OpenError {
-    /// The text has another encoding.
-    #[error(
-        "The script is not saved as UTF-8. Save it with that encoding in a text editor and open it again."
-    )]
-    NotUtf8 {
-        /// The first line that can't be read, counted from 1.
-        line: usize,
-    },
-    /// It is for version 1, which writes hotkeys in another way.
-    #[error("The script is for version 1 of AutoHotkey. Dapple only edits scripts for version 2.")]
-    Old {
-        /// The line that says so, counted from 1.
-        line: usize,
-    },
-}
-
-impl OpenError {
-    /// The line with the reason, counted from 1.
-    #[must_use]
-    pub fn line(&self) -> usize {
-        match self {
-            Self::NotUtf8 { line } | Self::Old { line } => *line,
-        }
-    }
 }

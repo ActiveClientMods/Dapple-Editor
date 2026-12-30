@@ -4,7 +4,7 @@ use crate::key_names::{find, shown, simple};
 
 /// A key that is held while another one is pressed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Kind {
+pub enum Kind {
     /// Ctrl.
     Ctrl,
     /// The Windows key.
@@ -17,7 +17,7 @@ enum Kind {
 
 /// Which of two equal keys has to be held.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Side {
+pub enum Side {
     /// Any of them.
     Both,
     /// The left one.
@@ -27,7 +27,7 @@ enum Side {
 }
 
 /// A held key and its side.
-type Modifier = (Kind, Side);
+pub type Modifier = (Kind, Side);
 
 /// The signs that a script writes for held keys.
 const SIGNS: [(char, Kind); 4] = [
@@ -38,21 +38,21 @@ const SIGNS: [(char, Kind); 4] = [
 ];
 
 /// The held keys that make Alt Gr. Windows presses both of them.
-const ALT_GR: [Modifier; 2] = [(Kind::Ctrl, Side::Left), (Kind::Alt, Side::Right)];
+pub const ALT_GR: [Modifier; 2] = [(Kind::Ctrl, Side::Left), (Kind::Alt, Side::Right)];
 
 /// What makes a hotkey run.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Keys {
     /// Signs that say how `AutoHotkey` listens: `~`, `*` and `$`.
-    options: String,
+    pub(crate) options: String,
     /// The held keys, in the order of the script.
-    modifiers: Vec<Modifier>,
+    pub(crate) modifiers: Vec<Modifier>,
     /// Another key that is held, as in `CapsLock & j`.
-    held: Option<String>,
+    pub(crate) held: Option<String>,
     /// The key that is pressed, as a script writes it.
-    key: String,
+    pub(crate) key: String,
     /// Whether it runs when the key is let go.
-    is_up: bool,
+    pub(crate) is_up: bool,
 }
 
 impl Keys {
@@ -111,6 +111,17 @@ impl Keys {
             key: key_of_script(rest)?,
             is_up,
         })
+    }
+
+    /// Only one key, as a script writes it.
+    pub(crate) fn single(key: &str) -> Self {
+        Self {
+            options: String::new(),
+            modifiers: Vec::new(),
+            held: None,
+            key: key.to_owned(),
+            is_up: false,
+        }
     }
 
     /// Reads what somebody typed: words such as `Alt + Shift + H`, or the signs of a script.
@@ -236,8 +247,11 @@ impl Keys {
     /// The keys as one text that [`Keys::from_typed`] understands.
     #[must_use]
     pub fn text(&self) -> String {
-        self.words()
-            .join(if self.held.is_some() { " & " } else { " + " })
+        let words = self.words();
+        match (words.split_last(), &self.held) {
+            (Some((last, others)), Some(_)) => format!("{} & {last}", others.join(" + ")),
+            _ => words.join(" + "),
+        }
     }
 
     /// Whether the key would do nothing else any more, for example a letter that nobody can write then.
@@ -397,4 +411,7 @@ pub enum KeysError {
     /// The last word is a held key.
     #[error("Another key is missing after Ctrl, Alt, Shift or Win.")]
     OnlyHeld,
+    /// `whkd` has no name for this key.
+    #[error("whkd doesn't know \"{0}\". Use another key, or a script of AutoHotkey.")]
+    NotInWhkd(String),
 }
