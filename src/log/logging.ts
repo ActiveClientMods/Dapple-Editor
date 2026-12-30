@@ -48,16 +48,29 @@ export async function startLogging(backend: Pick<Backend, "writeLog">): Promise<
 }
 
 /**
+ * Logs that a part of the window can't be shown.
+ *
+ * @param error - What was thrown.
+ */
+export function logBrokenPage(error: unknown): void {
+  getLogger([ROOT, "errors"]).error("The window can't be shown: {error}", { error: describeError(error) });
+}
+
+/**
  * Logs errors that nothing in the window handles.
  *
  * @param target - The window.
+ * @param onmistake - Called afterwards, so that the user hears of it too.
  */
-export function logUncaughtErrors(target: Pick<Window, "addEventListener">): void {
+export function logUncaughtErrors(target: Pick<Window, "addEventListener">, onmistake: () => void): void {
   const logger = getLogger([ROOT, "errors"]);
   target.addEventListener("error", ({ error }) => {
     logger.error("Uncaught error: {error}", { error: describeError(error) });
+    // The browser also reports things without an error, for example that it measures something in the next moment
+    if (error instanceof Error) onmistake();
   });
   target.addEventListener("unhandledrejection", ({ reason }) => {
     logger.error("Unhandled rejection: {error}", { error: describeError(reason) });
+    onmistake();
   });
 }
