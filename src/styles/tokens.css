@@ -66,6 +66,9 @@
   --field: 13rem;
   --number: 7.5rem;
 
+  /* Pages always keep the place of their scrollbar, and take it from their edge */
+  --scrollbar: 0.75rem;
+
   /* Corners. An inner corner is the outer one minus the distance between them, but at least 4px */
   --radius-inner: 4px;
   --radius: 8px;

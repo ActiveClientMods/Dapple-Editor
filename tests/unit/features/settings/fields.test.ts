@@ -62,6 +62,38 @@ describe("Given a number with a default", () => {
   });
 });
 
+describe("Given a setting whose default is written in the file", () => {
+  describe("When a switch is turned off and on again", () => {
+    test("Then only the value that isn't the default can be reset", async () => {
+      const border = describeSetting("border", { kind: "switch" }, { default: true });
+      const { backend } = await showPage([border], { border: true });
+      expect(screen.queryByRole("button", { name: /Use default/ })).toBeNull();
+
+      await fireEvent.click(screen.getByRole("switch"));
+      expect(await screen.findByRole("button", { name: "Use default: Border" })).toBeTruthy();
+
+      await fireEvent.click(screen.getByRole("switch"));
+      await waitFor(() => {
+        expect(screen.queryByRole("button", { name: /Use default/ })).toBeNull();
+      });
+      expect(backend.current).toEqual({ border: true });
+    });
+  });
+
+  describe("When a number goes past the saved one and the default", () => {
+    test("Then the default is named all the time", async () => {
+      const { backend } = await showPage([describeSetting("border_width", WHOLE, { default: 8 })], { border_width: 6 });
+      for (const value of [7, 8, 9, 6]) {
+        await write(screen.getByRole("spinbutton"), String(value));
+        await waitFor(() => {
+          expect(backend.current).toEqual({ border_width: value });
+        });
+        expect(screen.getByText(/Default:/).textContent).toContain("8");
+      }
+    });
+  });
+});
+
 describe("Given a number with a decimal point", () => {
   const share = describeSetting("curve", { kind: "number", isWhole: false, smallest: -5, largest: 5 });
 

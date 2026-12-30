@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
+  import FieldProblem from "./FieldProblem.svelte";
 
   /** What the field needs. */
   interface Props {
@@ -83,15 +84,15 @@
     />
     {@render after?.()}
   </span>
-  {#if reason}<span class="reason" {id} role="alert">{reason}</span>{/if}
+  {#if reason}<FieldProblem {id} text={reason} />{/if}
 </span>
 
 <style>
   .field {
     display: grid;
     flex: 1 1 auto;
-    gap: var(--space-1);
     min-width: 0;
+    anchor-scope: --field;
   }
 
   .frame {
@@ -101,6 +102,7 @@
     border: 1px solid var(--control-rule);
     border-radius: var(--radius);
     background: var(--sheet);
+    anchor-name: --field;
   }
 
   .frame:hover {
@@ -145,10 +147,5 @@
     flex: 0 1 auto;
     width: var(--number);
     max-width: 100%;
-  }
-
-  .reason {
-    color: var(--danger);
-    font: var(--type-small);
   }
 </style>

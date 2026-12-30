@@ -13,7 +13,8 @@ The values are in `src/styles/tokens.css`. Components use only these tokens and 
 3. **The file belongs to the person.** Its path is always in view. "Review" shows the exact lines that change.
 4. **One sheet for what belongs together.** Settings lie on sheets, with thin lines between them. A sheet never lies on another one. What is inside of a setting lies a little deeper, on the colour of the page.
 5. **One ink.** Green marks what can be done, what is chosen and what was changed. Nothing else uses it.
-6. **Say where the app guesses.** If komorebi doesn't run or has another version, the preview says so.
+6. **Nothing moves under the pointer.** Changing a value never moves the fields and buttons around it. What comes and goes has its place already, or floats above the page.
+7. **Say where the app guesses.** If komorebi doesn't run or has another version, the preview says so.
 
 ## Logo
 
@@ -82,9 +83,9 @@ The navigation is on the left, the page on the right. The lower edge has the pat
 
 The search is above the navigation, and Ctrl+F leads to it. While someone looks for something, the results take the place of the page. Afterwards the page is as it was. A result says where its setting is and leads right to its field.
 
-When another program changed the file, a strip above everything says so and asks what to do. It never covers the page, so the person can look at their changes first.
+When another program changed the file, a strip between the page and the lower edge says so and asks what to do. There it neither covers the page nor moves it, so the person can look at their changes first.
 
-A page of settings is a sheet with rows. Each has the name of the setting on the left, with its explanation below, and the field on the right. All fields of a page end at the same place, so the eye can follow them down. A changed setting has a dot in the ink before its name. If the file has another value than the default, the row names the default, and a round arrow beside the field brings it back. A setting that holds others opens below its row.
+A page of settings is a sheet with rows. Each has the name of the setting on the left, with its explanation below, and the field on the right. All fields of a page end at the same place, so the eye can follow them down. A changed setting has a dot in the ink in the margin before its name. The row always names the default. If the file has another value, a round arrow beside the field brings the default back, and its place stays free when it isn't needed. A setting that holds others opens below its row.
 
 Each page has an icon in the navigation, so that it is found again without reading. The page for Dapple itself is apart from the others at the lower edge. Its rows look like those of settings, but have no dot and no arrow, as a change there counts at once.
 
@@ -95,6 +96,19 @@ A preview stands next to the settings it shows and stays there while they scroll
 Borders, tabs, transparency and themes share one preview, a part of a desktop to scale. Only there, colours come from the settings and not from the tokens. The stripes behind the windows show how transparent they are.
 
 A rule is a sentence, such as "Program is player.exe". It opens to change its parts. A new one only gets into the file when it has a text, because an empty one could fit every window. An open window can be picked instead of writing the text.
+
+### What comes and goes
+
+Someone who clicks an arrow ten times should not have to follow it with the mouse. So these keep their place:
+
+- A problem with a value floats below its field, above the next rows.
+- A note about a preview lies on the lower edge of the picture.
+- A button whose words change, such as "Review 3 changes", is as wide as its longest form.
+- The dot of a change hangs in the margin, and the round arrow has its own column.
+- The names in the navigation are as wide as when they are chosen.
+- Pages keep the place of the scrollbar.
+
+Only what someone opens, adds or removes on purpose moves what is below it.
 
 ## Motion
 

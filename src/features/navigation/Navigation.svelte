@@ -42,7 +42,7 @@
               }}
             >
               <Icon size="1rem" />
-              <span class="title">{title}</span>
+              <span class="title" data-title={title}>{title}</span>
               {#if changes > 0}
                 <span class="count" aria-hidden="true">{changes}</span>
                 <span class="unseen">{changes === 1 ? "1 change" : `${changes} changes`}</span>
@@ -78,6 +78,7 @@
   }
 
   button {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -103,7 +104,17 @@
   }
 
   .title {
+    display: grid;
     flex: 1 1 auto;
+  }
+
+  /* The title of the current page is wider. All others have the space for it, so nothing moves */
+  .title::after {
+    visibility: hidden;
+    overflow: hidden;
+    height: 0;
+    content: attr(data-title) / "";
+    font: var(--type-control);
   }
 
   [aria-current="page"] {
@@ -144,6 +155,18 @@
 
     h2 {
       display: none;
+    }
+
+    /* Only a dot on the icon, as a number would push the other pages aside */
+    .count {
+      position: absolute;
+      top: 0.25rem;
+      left: 1.125rem;
+      width: 0.5rem;
+      min-width: 0;
+      height: 0.5rem;
+      padding: 0;
+      font-size: 0;
     }
 
     ul {

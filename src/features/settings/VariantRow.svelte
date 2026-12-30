@@ -36,7 +36,7 @@
 
 <div id={rowId(path)}>
   <div class="head">
-    <RowLabel {id} {setting} value={editor.valueAt(path)} isChanged={editor.isChanged(path)} />
+    <RowLabel {id} {setting} isChanged={editor.isChanged(path)} />
     <div class="fields">
       <VariantSelect {editor} {path} {variants} fallback={setting.default} labelledby={id} />
       {#if kind && isShort(kind)}{@render field()}{/if}

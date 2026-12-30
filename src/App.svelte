@@ -51,7 +51,6 @@
 <svelte:window onfocus={() => void saving.look()} />
 
 <div class="window">
-  <DiskNotice {saving} />
   {#if editor && openFile.file && content?.kind === "editable"}
     <SettingsPages {backend} {place} {preview} {editor} {openFile} {saving} {monitors} file={openFile.file} {content} />
   {:else}
@@ -63,6 +62,8 @@
       {/if}
     </main>
   {/if}
+  <!-- Below the page, so that nothing jumps when someone comes back and clicks -->
+  <DiskNotice {saving} />
   {#if openFile.file}
     <footer>
       <FilePath {openFile} {saving} />
@@ -77,13 +78,16 @@
 <style>
   .window {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
     height: 100vh;
   }
 
   main {
     overflow: auto;
+    scrollbar-gutter: stable;
     padding: var(--space-8);
+    /* The place of the scrollbar is a part of it */
+    padding-inline-end: calc(var(--space-8) - var(--scrollbar));
   }
 
   footer {

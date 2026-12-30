@@ -1,6 +1,7 @@
 <!-- A workspace as komorebi will arrange it, with as many windows as the user likes. -->
 <script lang="ts">
   import type { Monitor } from "../../backend/generated/Monitor";
+  import Pictured from "../../components/Pictured.svelte";
   import Slider from "../../components/Slider.svelte";
   import type { WorkspacePlan } from "../../settings/plan-workspace";
   import { splitWords } from "../../settings/words";
@@ -24,10 +25,19 @@
   let { monitor, plan, layout, count = $bindable() }: Props = $props();
   const id = $props.id();
   const words = $derived(count === 1 ? "1 window" : `${count} windows`);
+  /** What the picture can't show, or why it differs from the chosen layout. */
+  const notes = $derived.by(() => {
+    if (plan.kind === "loose") return ["komorebi doesn't arrange windows on this workspace."];
+    if (plan.kind === "unknown") return [`Dapple can't draw the layout ${splitWords(plan.layout)}.`];
+    if (plan.layout === layout) return [];
+    return [`With ${words}, a rule changes the layout to ${splitWords(plan.layout)}.`];
+  });
 </script>
 
 <div class="preview" role="group" aria-label="Preview">
-  <WindowPicture {...monitor} windows={plan.kind === "drawn" ? plan.windows : []} hasNumbers />
+  <Pictured {notes}>
+    <WindowPicture {...monitor} windows={plan.kind === "drawn" ? plan.windows : []} hasNumbers />
+  </Pictured>
   <div class="count">
     <Slider
       value={count}
@@ -42,13 +52,6 @@
     />
     <span {id}>{words}</span>
   </div>
-  {#if plan.kind === "loose"}
-    <p>komorebi doesn't arrange windows on this workspace.</p>
-  {:else if plan.kind === "unknown"}
-    <p>Dapple can't draw the layout {splitWords(plan.layout)}.</p>
-  {:else if plan.layout !== layout}
-    <p>With {words}, a rule changes the layout to {splitWords(plan.layout)}.</p>
-  {/if}
 </div>
 
 <style>
@@ -66,9 +69,5 @@
   /* The slider keeps its length when the number changes */
   .count span {
     min-width: 4.5rem;
-  }
-
-  p {
-    color: var(--text-muted);
   }
 </style>

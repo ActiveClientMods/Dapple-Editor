@@ -32,7 +32,7 @@
 </script>
 
 <div class={["row", { below: isBelow, small: SMALL.includes(setting.kind.kind) }]} id={rowId(path)}>
-  <RowLabel {id} {setting} value={editor.valueAt(path)} isChanged={editor.isChanged(path)} />
+  <RowLabel {id} {setting} isChanged={editor.isChanged(path)} />
   <div class="field">
     {#if own}
       {@render own(id)}

@@ -90,9 +90,10 @@
 
   .name {
     display: flex;
-    justify-content: center;
-    gap: var(--space-1);
+    justify-self: center;
     min-width: 0;
+    /* Leaves space for the dot */
+    max-width: calc(100% - var(--space-2));
   }
 
   .text {

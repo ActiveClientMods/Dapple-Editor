@@ -1,8 +1,9 @@
-<!-- Takes a setting out of the file, so that its default counts again. The place stays when there is no button. -->
+<!-- Takes a setting out of the file, so that its default counts again. The place stays when it already does. -->
 <script lang="ts">
   import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
   import type { Setting } from "../../backend/generated/Setting";
   import IconButton from "../../components/IconButton.svelte";
+  import { canGoBack } from "../../settings/going-back";
   import type { SettingsPath } from "../../settings/values";
   import { toWords } from "../../settings/words";
   import type { Editor } from "../../state/editor.svelte";
@@ -18,7 +19,7 @@
   }
 
   const { editor, path, setting }: Props = $props();
-  const isShown = $derived(editor.valueAt(path) !== undefined && !setting.isRequired);
+  const isShown = $derived(canGoBack(setting, path, editor.valueAt(path), editor.settings));
   const verb = $derived(setting.default === null ? "Remove" : "Use default");
 </script>
 

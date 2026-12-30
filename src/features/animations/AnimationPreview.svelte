@@ -5,6 +5,8 @@
   import { onDestroy } from "svelte";
   import Button from "../../components/Button.svelte";
   import Choices from "../../components/Choices.svelte";
+  import Pictured from "../../components/Pictured.svelte";
+  import Steady from "../../components/Steady.svelte";
   import { ANIMATED, type Animated, readAnimation } from "../../settings/animation";
   import { type Handles, ownCurve } from "../../settings/curves";
   import { readLook } from "../../settings/look";
@@ -69,6 +71,16 @@
   onDestroy(() => {
     playback.stop();
   });
+
+  /** What the picture can't show. */
+  const notes = $derived.by(() => {
+    const found = curve ? [] : ["Dapple doesn't know how komorebi draws this curve."];
+    if (!isOn) found.push(`Animations for ${animated} are off.`);
+    else if (animated === "transparency" && !look.isTransparent) {
+      found.push("Transparency is off, so there is nothing to fade.");
+    }
+    return found;
+  });
 </script>
 
 <div class="preview" role="group" aria-label="Preview">
@@ -83,9 +95,13 @@
         animated = name;
       }}
     />
-    <Button icon={isPlaying ? Square : Play} isDisabled={!curve} onclick={toggle}>{isPlaying ? "Stop" : "Play"}</Button>
+    <Button icon={isPlaying ? Square : Play} isDisabled={!curve} onclick={toggle}>
+      <Steady text={isPlaying ? "Stop" : "Play"} longest="Stop" />
+    </Button>
   </div>
-  <MovingWindows {animated} progress={isOver ? 1 - progress : progress} opacity={look.fadedOpacity} />
+  <Pictured {notes}>
+    <MovingWindows {animated} progress={isOver ? 1 - progress : progress} opacity={look.fadedOpacity} />
+  </Pictured>
   {#if curve && frame}
     <CurvePicture {curve} {frame} time={playback.time}>
       {#if saved && handles}
@@ -100,12 +116,6 @@
       {/if}
     </CurvePicture>
   {/if}
-  {#if !isOn}
-    <p>Animations for {animated} are off.</p>
-  {:else if animated === "transparency" && !look.isTransparent}
-    <p>Transparency is off, so there is nothing to fade.</p>
-  {/if}
-  {#if !curve}<p>Dapple doesn't know how komorebi draws this curve.</p>{/if}
 </div>
 
 <style>
@@ -121,9 +131,5 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-  }
-
-  p {
-    color: var(--text-muted);
   }
 </style>

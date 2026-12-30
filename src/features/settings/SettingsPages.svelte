@@ -194,7 +194,9 @@
     /* Text that is only for screen readers stays inside, so it can't make the window scroll */
     position: relative;
     overflow: auto;
-    padding: var(--space-6) var(--space-8) var(--space-8);
+    scrollbar-gutter: stable;
+    /* The place of the scrollbar is a part of the distance on the right */
+    padding: var(--space-6) calc(var(--space-8) - var(--scrollbar)) var(--space-8) var(--space-8);
   }
 
   /* The same width as in Navigation.svelte */
@@ -215,7 +217,7 @@
     }
 
     main {
-      padding: var(--space-6) var(--space-4);
+      padding: var(--space-6) calc(var(--space-4) - var(--scrollbar)) var(--space-6) var(--space-4);
     }
   }
 </style>
