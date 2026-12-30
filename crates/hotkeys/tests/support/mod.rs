@@ -6,7 +6,9 @@
     reason = "each test file uses a part of it, and a wrong name should stop the test"
 )]
 
-use hotkeys::{Action, Edit, EditError, HotkeyId, NewAction, Script};
+pub mod whkd;
+
+use hotkeys::{Action, Edit, EditError, Hotkey, HotkeyId, HotkeyText, NewAction, Script};
 
 /// An invented script with everything that people usually have.
 pub const INVENTED: &str = include_str!("../../../../tests/fixtures/hotkeys.ahk");
@@ -16,24 +18,35 @@ pub fn script(text: &str) -> Script {
     Script::from_text(text.to_owned())
 }
 
-/// Each hotkey as one line: its keys and what it does.
+/// Each hotkey of a script as one line: its keys and what it does.
 pub fn listed(script: &Script) -> Vec<String> {
+    lines_of(script.hotkeys())
+}
+
+/// Each hotkey as one line: its keys and what it does.
+pub fn lines_of(hotkeys: &[Hotkey]) -> Vec<String> {
     let action = |action: &Action| match action {
         Action::Command(command) => format!("> {command}"),
         Action::Code(code) => code.clone(),
         Action::LikeNext => "(like next)".to_owned(),
         Action::Function => "(function)".to_owned(),
+        Action::PerProgram(lines) => format!("[{lines}]"),
     };
-    let line = |one: &hotkeys::Hotkey| format!("{}: {}", one.keys.text(), action(&one.action));
-    script.hotkeys().iter().map(line).collect()
+    let line = |one: &Hotkey| format!("{}: {}", one.keys.text(), action(&one.action));
+    hotkeys.iter().map(line).collect()
 }
 
-/// Names the first hotkey with these keys.
+/// Names the first hotkey with these keys, as a script writes them.
 pub fn id(script: &Script, keys: &str) -> HotkeyId {
-    let index = script
+    id_in(&script.clone().into(), keys)
+}
+
+/// Names the first hotkey with these keys, as the file writes them.
+pub fn id_in(file: &HotkeyText, keys: &str) -> HotkeyId {
+    let index = file
         .hotkeys()
         .iter()
-        .position(|one| one.keys.to_script() == keys)
+        .position(|one| file.keys_as_written(one) == keys)
         .unwrap();
     HotkeyId {
         index,

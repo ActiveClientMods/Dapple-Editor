@@ -34,6 +34,7 @@
     if (action.kind === "command") return { text: action.command, isFile: true };
     if (action.kind === "likeNext") return { text: "The same as the next one", isFile: false };
     if (action.kind === "function") return { text: "Calls the function below it", isFile: false };
+    if (action.kind === "perProgram") return { text: "Different in each program", isFile: false };
     const lines = action.code.split("\n").map((line) => line.trim());
     const first = lines.find((line) => !/^[{}]?$/.test(line)) ?? "";
     const isMore = lines.filter((line) => !/^[{}]?$/.test(line)).length > 1;
@@ -84,6 +85,7 @@
           {:else}
             <ActionFields
               commands={hotkeys.commands}
+              program={hotkeys.program}
               {action}
               problem={refused?.hotkey === hotkey ? refused.reason : undefined}
               onchange={(next: NewHotkeyAction | undefined) => void change(next)}

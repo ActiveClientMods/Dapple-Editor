@@ -1,8 +1,9 @@
-//! What the window can do with the script that has the hotkeys.
+//! What the window can do with the file that has the hotkeys.
 //!
-//! The window never names a path. It can only open the script that Dapple finds, or the one that the user
+//! The window never names a path. It can only open the file that Dapple finds, or the one that the user
 //! chose in the dialog of Windows.
 
+use hotkeys::Program;
 use komorebi::{ArgumentInfo, CommandInfo};
 use tauri::{State, Window};
 use tauri_plugin_dialog::DialogExt;
@@ -16,22 +17,22 @@ use crate::files::{EarlierVersion, FileOnDisk, Reapplied, SaveOutcome};
 use crate::question::ask;
 use crate::unsaved::may_go_on;
 
-/// Opens the script with the hotkeys for komorebi, or answers with nothing if nobody finds one.
+/// Opens the file with the hotkeys for komorebi, or answers with nothing if nobody finds one.
 ///
 /// # Errors
 ///
-/// Fails with a sentence for the user when the script can't be read.
+/// Fails with a sentence for the user when the file can't be read.
 #[tauri::command(async)]
 pub fn find_hotkeys(hotkeys: State<'_, Hotkeys>) -> Result<Option<HotkeyFile>, String> {
     hotkeys.find()
 }
 
-/// Lets the user choose a script and opens it. Dapple opens it again after the next start. The answer is nothing
+/// Lets the user choose a file and opens it. Dapple opens it again after the next start. The answer is nothing
 /// when they choose none, or when they want to keep changes that are not saved yet.
 ///
 /// # Errors
 ///
-/// Fails with a sentence for the user when the script can't be read.
+/// Fails with a sentence for the user when the file can't be read.
 #[tauri::command(async)]
 pub fn choose_hotkeys(
     window: Window,
@@ -44,15 +45,22 @@ pub fn choose_hotkeys(
         .dialog()
         .file()
         .set_parent(&window)
-        .set_title("Choose a script of AutoHotkey")
-        .add_filter("Scripts (*.ahk)", &["ahk"]);
-    if let Some(folder) = hotkeys
-        .path()
-        .ok()
-        .as_deref()
-        .and_then(|path| path.parent())
-    {
-        dialog = dialog.set_directory(folder);
+        .set_title("Choose the file with your hotkeys");
+    // The dialog starts with the first of them. A file for whkd usually has no ending
+    let mut filters = [
+        ("AutoHotkey scripts (*.ahk)", "ahk"),
+        ("All files, also whkdrc", "*"),
+    ];
+    if let Ok(open) = hotkeys.path() {
+        if Program::of(&open) == Program::Whkd {
+            filters.reverse();
+        }
+        if let Some(folder) = open.parent() {
+            dialog = dialog.set_directory(folder);
+        }
+    }
+    for (name, ending) in filters {
+        dialog = dialog.add_filter(name, &[ending]);
     }
     let Some(chosen) = dialog.blocking_pick_file() else {
         return Ok(None);
@@ -66,12 +74,12 @@ pub fn choose_hotkeys(
     Ok(Some(file))
 }
 
-/// Reads the open script again. Its changes are gone then, so the user is asked first, unless they have already
+/// Reads the open file again. Its changes are gone then, so the user is asked first, unless they have already
 /// decided. The answer is nothing when they keep the changes.
 ///
 /// # Errors
 ///
-/// Fails with a sentence for the user when no script is open or it can't be read.
+/// Fails with a sentence for the user when no file is open or it can't be read.
 #[tauri::command(async)]
 pub fn read_hotkeys_again(
     window: Window,
@@ -84,18 +92,18 @@ pub fn read_hotkeys_again(
     hotkeys.open(&hotkeys.path()?).map(Some)
 }
 
-/// Shows the script in its folder. Opening it would run it.
+/// Shows the file in its folder. Opening a script would run it.
 ///
 /// # Errors
 ///
-/// Fails with a sentence for the user when no script is open or Windows can't show it.
+/// Fails with a sentence for the user when no file is open or Windows can't show it.
 #[tauri::command(async)]
 pub fn show_hotkeys_in_folder(hotkeys: State<'_, Hotkeys>) -> Result<(), String> {
     let path = hotkeys.path()?;
     tauri_plugin_opener::reveal_item_in_dir(&path).map_err(|cause| {
-        error!(%cause, "Could not show the script in its folder");
+        error!(%cause, "Could not show the hotkeys in their folder");
         format!(
-            "Windows can't show the folder. Your script is \"{}\".",
+            "Windows can't show the folder. Your file is \"{}\".",
             path.display()
         )
     })
@@ -115,7 +123,7 @@ pub fn edit_hotkeys(hotkeys: State<'_, Hotkeys>, edit: HotkeyEdit) -> Result<Hot
 ///
 /// # Errors
 ///
-/// Fails with a sentence for the user when no script can be edited.
+/// Fails with a sentence for the user when no file can be edited.
 #[tauri::command(async)]
 pub fn undo_hotkeys(hotkeys: State<'_, Hotkeys>) -> Result<HotkeyFile, String> {
     hotkeys.change(|draft| {
@@ -128,7 +136,7 @@ pub fn undo_hotkeys(hotkeys: State<'_, Hotkeys>) -> Result<HotkeyFile, String> {
 ///
 /// # Errors
 ///
-/// Fails with a sentence for the user when no script can be edited.
+/// Fails with a sentence for the user when no file can be edited.
 #[tauri::command(async)]
 pub fn redo_hotkeys(hotkeys: State<'_, Hotkeys>) -> Result<HotkeyFile, String> {
     hotkeys.change(|draft| {
@@ -147,27 +155,27 @@ pub fn review_hotkeys(hotkeys: State<'_, Hotkeys>) -> Result<Vec<Vec<ComparedLin
     hotkeys.review()
 }
 
-/// Saves all changes and lets a running script use them.
+/// Saves all changes and lets a running file use them.
 ///
 /// # Errors
 ///
-/// Fails with a sentence for the user that says what happened to the script.
+/// Fails with a sentence for the user that says what happened to the file.
 #[tauri::command(async)]
 pub fn save_hotkeys(hotkeys: State<'_, Hotkeys>) -> Result<SaveOutcome<HotkeyFile>, String> {
     hotkeys.save()
 }
 
-/// Looks whether somebody else changed the open script.
+/// Looks whether somebody else changed the open file.
 ///
 /// # Errors
 ///
-/// Fails with a sentence for the user when no script is open or it can't be read.
+/// Fails with a sentence for the user when no file is open or it can't be read.
 #[tauri::command(async)]
 pub fn compare_hotkeys_with_disk(hotkeys: State<'_, Hotkeys>) -> Result<FileOnDisk, String> {
     hotkeys.compare_with_disk()
 }
 
-/// Reads the open script again and makes the changes in it once more, as far as they fit.
+/// Reads the open file again and makes the changes in it once more, as far as they fit.
 ///
 /// # Errors
 ///
@@ -179,11 +187,11 @@ pub fn reapply_hotkeys(
     hotkeys.reapply()
 }
 
-/// Lists the earlier versions of the open script, the newest one first.
+/// Lists the earlier versions of the open file, the newest one first.
 ///
 /// # Errors
 ///
-/// Fails with a sentence for the user when no script is open or the list can't be read.
+/// Fails with a sentence for the user when no file is open or the list can't be read.
 #[tauri::command(async)]
 pub fn list_hotkey_backups(hotkeys: State<'_, Hotkeys>) -> Result<Vec<EarlierVersion>, String> {
     hotkeys.versions()?.list()
@@ -202,7 +210,7 @@ pub fn compare_with_hotkey_backup(
     hotkeys.compare_with_backup(id)
 }
 
-/// Deletes one earlier version of the open script for good, or all of them without an `id`. It asks first. The
+/// Deletes one earlier version of the open file for good, or all of them without an `id`. It asks first. The
 /// answer is whether the user agreed.
 ///
 /// # Errors
@@ -217,7 +225,7 @@ pub fn delete_hotkey_backups(
     let text = match id {
         Some(_) => "Delete this backup? It can't be brought back.",
         None => {
-            "Delete all backups of this script, also the first one? They can't be brought back. \
+            "Delete all backups of this file, also the first one? They can't be brought back. \
              Your hotkeys stay as they are."
         }
     };
@@ -227,12 +235,12 @@ pub fn delete_hotkey_backups(
     hotkeys.versions()?.delete(id).map(|()| true)
 }
 
-/// Replaces the script by an earlier version. The answer is nothing when the user wants to keep changes that are
+/// Replaces the file by an earlier version. The answer is nothing when the user wants to keep changes that are
 /// not saved yet.
 ///
 /// # Errors
 ///
-/// Fails with a sentence for the user that says what happened to the script.
+/// Fails with a sentence for the user that says what happened to the file.
 #[tauri::command(async)]
 pub fn restore_hotkey_backup(
     window: Window,

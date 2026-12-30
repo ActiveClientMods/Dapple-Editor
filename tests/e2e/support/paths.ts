@@ -24,6 +24,12 @@ export const SAMPLE_SCRIPT = resolve(ROOT, "tests/fixtures/hotkeys.ahk");
 /** The script of the app under test. */
 export const SCRIPT = resolve(SETTINGS, "komorebi.ahk");
 
+/** The invented file for whkd. Only the tests about it use it. */
+export const SAMPLE_WHKDRC = resolve(ROOT, "tests/fixtures/whkdrc");
+
+/** The file for whkd of the app under test. */
+export const WHKDRC = resolve(SETTINGS, "whkdrc");
+
 /** The commands that the stand-in for komorebic got. */
 export const SENT_COMMANDS = resolve(OUTPUT, "sent-commands.txt");
 

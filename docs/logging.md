@@ -8,7 +8,7 @@ The file is `%LOCALAPPDATA%\io.github.activeclientmods.dapple\logs\dapple.log`. 
 
 - When the app started, and its version
 - When a settings file was opened, its size, and the line of a mistake in it
-- When a script with hotkeys was opened, and its size, but not its name
+- When a file with hotkeys was opened, and its size, but not its name
 - When Dapple waited for keys to record, and whether it got some, but not which ones
 - When a file was saved, its new size, or in a few words why it was not
 - When changes were moved to a newer version of the file, and how many of them were lost

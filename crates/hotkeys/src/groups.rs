@@ -126,6 +126,12 @@ impl Grouping {
         }
     }
 
+    /// Goes on with a hotkey that can't be read. It keeps its title for the others.
+    pub fn unreadable(&mut self) {
+        self.above = None;
+        self.is_used = true;
+    }
+
     /// Goes on with another condition.
     pub fn condition(&mut self) {
         self.above = None;

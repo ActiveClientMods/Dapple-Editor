@@ -1,0 +1,26 @@
+# Invented hotkeys for development and tests. Nobody uses them.
+.shell powershell
+.pause ctrl + alt + p
+
+# Different in each program
+alt + n [
+    Default       : komorebic toggle-float
+    Invented Game : Ignore
+]
+
+# Windows
+alt + q               : komorebic close
+alt + m               : komorebic minimize
+alt + return          : Start-Process "invented-terminal.exe"
+
+# Focus
+alt + h               : komorebic focus left
+alt + l               : komorebic focus right # The other side
+# alt + j             : komorebic focus down
+
+# Sizes
+alt + oem_plus        : komorebic.exe resize-axis horizontal increase
+alt + shift + prior   : komorebic resize-axis vertical increase; komorebic retile
+
+# Other
+f9 : Get-Date

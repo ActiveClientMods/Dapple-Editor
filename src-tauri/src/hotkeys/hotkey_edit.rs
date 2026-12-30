@@ -1,18 +1,29 @@
 //! A change of a hotkey that the window asks for.
 
-use hotkeys::{Edit, HotkeyId, NewAction};
+use hotkeys::{BrokenId, Edit, HotkeyId, NewAction};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// Names a hotkey in the script.
+/// Names a hotkey in the file.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct HotkeyName {
     /// Its position, counted from 0.
     pub index: usize,
-    /// Its keys as the script writes them. They have to fit, so nobody changes another one by accident.
+    /// Its keys as the file writes them. They have to fit, so nobody changes another one by accident.
     pub keys: String,
+}
+
+/// Names lines that `whkd` can't read.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BrokenName {
+    /// The first of them, counted from 0.
+    pub first: usize,
+    /// Their text. It has to fit, so nobody changes other lines by accident.
+    pub text: String,
 }
 
 /// What a hotkey should do.
@@ -29,6 +40,11 @@ pub enum NewHotkeyAction {
     Code {
         /// The code, which can have several lines.
         code: String,
+    },
+    /// Do something else for each program. Only `whkd` has this.
+    PerProgram {
+        /// One line for each program, such as `notepad : komorebic close`.
+        lines: String,
     },
 }
 
@@ -65,6 +81,13 @@ pub enum HotkeyEdit {
         /// What it does.
         action: NewHotkeyAction,
     },
+    /// Replaces lines that `whkd` can't read.
+    Correct {
+        /// The lines.
+        broken: BrokenName,
+        /// The new ones, which `whkd` has to understand. Without a text, the lines are removed.
+        text: String,
+    },
 }
 
 impl From<HotkeyName> for HotkeyId {
@@ -73,11 +96,18 @@ impl From<HotkeyName> for HotkeyId {
     }
 }
 
+impl From<BrokenName> for BrokenId {
+    fn from(BrokenName { first, text }: BrokenName) -> Self {
+        Self { first, text }
+    }
+}
+
 impl From<NewHotkeyAction> for NewAction {
     fn from(action: NewHotkeyAction) -> Self {
         match action {
             NewHotkeyAction::Command { command } => Self::Command(command),
             NewHotkeyAction::Code { code } => Self::Code(code),
+            NewHotkeyAction::PerProgram { lines } => Self::PerProgram(lines),
         }
     }
 }
@@ -104,6 +134,10 @@ impl From<HotkeyEdit> for Edit {
                 after: after.map(Into::into),
                 keys,
                 action: action.into(),
+            },
+            HotkeyEdit::Correct { broken, text } => Self::Correct {
+                broken: broken.into(),
+                text,
             },
         }
     }

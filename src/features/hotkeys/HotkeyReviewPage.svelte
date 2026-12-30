@@ -1,18 +1,18 @@
-<!-- The lines of the script that saving would change. -->
+<!-- The lines of the file that saving would change. -->
 <script lang="ts">
   import { untrack } from "svelte";
   import LineComparison from "../../components/LineComparison.svelte";
   import Notice from "../../components/Notice.svelte";
   import PageHeading from "../../components/PageHeading.svelte";
   import Sheet from "../../components/Sheet.svelte";
-  import { toScriptTokens } from "../../hotkeys/script-tokens";
+  import { PROGRAMS } from "../../hotkeys/programs";
   import { HOTKEY_REVIEW } from "../../settings/pages";
   import { AboutFile } from "../../state/about-file.svelte";
   import type { Hotkeys } from "../../state/hotkeys.svelte";
 
   /** What the page needs. */
   interface Props {
-    /** The script and its changes. */
+    /** The file and its changes. */
     hotkeys: Hotkeys;
   }
 
@@ -27,13 +27,13 @@
 <section>
   <PageHeading
     title={HOTKEY_REVIEW}
-    summary="What saving would change in your script. All other lines stay as they are."
+    summary="What saving would change in your file. All other lines stay as they are."
   />
   {#if preview.failure}<Notice text={preview.failure} />{/if}
   {#if hotkeys.script.changes.length === 0}
     <p>No change waits to be saved.</p>
   {:else if preview.answer}
-    <Sheet><LineComparison parts={preview.answer} split={toScriptTokens} /></Sheet>
+    <Sheet><LineComparison parts={preview.answer} split={PROGRAMS[hotkeys.program].split} /></Sheet>
   {/if}
 </section>
 

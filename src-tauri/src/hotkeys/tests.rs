@@ -1,4 +1,4 @@
-//! Tests with invented scripts on the real disk, and an invented `AutoHotkey`.
+//! Tests with invented files on the real disk, and invented programs for hotkeys.
 
 use std::ffi::OsStr;
 use std::fs;
@@ -6,26 +6,31 @@ use std::io;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use autohotkey::{Checked, RecordError, ScriptError, Started};
+use hotkey_programs::{Checked, RecordError, ScriptError, Started};
 use programs::{CommandRunner, Finished, RunError};
 use saving::WindowsFiles;
 use tempfile::{TempDir, tempdir};
 
 use super::hotkey_edit::{HotkeyName, NewHotkeyAction};
-use super::hotkey_file::{HotkeyAction, HotkeyGroup, HotkeyView};
+use super::hotkey_file::{
+    HotkeyAction, HotkeyGroup, HotkeyProgram as HotkeyProgramName, HotkeyView,
+};
 use super::*;
 use crate::files::comparison::LineKind;
 use crate::files::{FileOnDisk, SaveOutcome};
+
+/// An invented file for `whkd`.
+const WHKDRC: &str = ".shell cmd\r\nalt + q : komorebic close\r\nalt + oem_1 : dir\r\n";
 
 /// An invented script. Only "komorebic" in it is real.
 const SCRIPT: &str = "Komorebic(command) {\r\n    RunWait(\"komorebic.exe \" command, , \"Hide\")\r\n}\r\n\r\n; --- Windows ---\r\n!q:: Komorebic(\"close\") ; Bye\r\n!o:: Reload\r\n\r\n#HotIf WinActive(\"x\")\r\nh:: Beep()\r\n#HotIf\r\n";
 
 /// An invented `AutoHotkey`. It refuses a script with "refuse me".
 struct FakeProgram {
-    /// The script that it finds.
-    found: Option<PathBuf>,
-    /// Whether it is installed and can look for mistakes.
-    is_installed: bool,
+    /// The file that it finds.
+    found: Option<FoundFile>,
+    /// What it says about a file without a mistake.
+    checked: Checked,
     /// How starting a script again ends.
     started: Started,
     /// How often a script was started again.
@@ -33,21 +38,20 @@ struct FakeProgram {
 }
 
 impl HotkeyProgram for FakeProgram {
-    fn find(&self) -> io::Result<Option<PathBuf>> {
+    fn find(&self) -> io::Result<Option<FoundFile>> {
         Ok(self.found.clone())
     }
 
     fn check_file(&self, script: &Path) -> Result<Checked, ScriptError> {
-        if !self.is_installed {
-            return Ok(Checked::Unknown);
-        }
-        if fs::read_to_string(script).unwrap().contains("refuse me") {
+        if self.checked == Checked::Right
+            && fs::read_to_string(script).unwrap().contains("refuse me")
+        {
             return Err(ScriptError::Mistake {
                 line: 2,
                 text: "I said so".to_owned(),
             });
         }
-        Ok(Checked::Right)
+        Ok(self.checked)
     }
 
     fn start_again(&self, _: &Path) -> io::Result<Started> {
@@ -76,33 +80,62 @@ impl CommandRunner for NoCommands {
     }
 }
 
-/// A folder with a script, and what happens around it.
+/// A folder with a file, and what happens around it.
 struct Place {
     /// The folder. It is removed at the end of the test.
     folder: TempDir,
-    /// The script.
+    /// The file with the hotkeys.
     path: PathBuf,
+    /// The files that `AutoHotkey` and `whkd` find, and whether each runs.
+    found: [Option<FoundFile>; 2],
     /// Whether `AutoHotkey` is installed.
     is_installed: bool,
-    /// How starting the script again ends.
+    /// How starting the program again ends.
     started: Started,
-    /// How often it was started again.
-    starts: Arc<AtomicUsize>,
+    /// How often `AutoHotkey` and `whkd` were started again.
+    starts: [Arc<AtomicUsize>; 2],
 }
 
 impl Place {
-    /// Writes the script.
+    /// Writes a script, which runs.
     fn with(text: &str) -> Self {
-        let folder = tempdir().unwrap();
-        let path = folder.path().join("komorebi.ahk");
-        fs::write(&path, text).unwrap();
+        let mut place = Self::empty();
+        place.path = place.write("komorebi.ahk", text);
+        place.found[0] = place.found_file(true);
+        place
+    }
+
+    /// Writes a file for `whkd`, which runs.
+    fn with_whkdrc(text: &str) -> Self {
+        let mut place = Self::empty();
+        place.path = place.write("whkdrc", text);
+        place.found[1] = place.found_file(true);
+        place
+    }
+
+    /// A folder without a file.
+    fn empty() -> Self {
         Self {
-            folder,
-            path,
+            folder: tempdir().unwrap(),
+            path: PathBuf::new(),
+            found: [None, None],
             is_installed: true,
             started: Started::Again,
-            starts: Arc::default(),
+            starts: Default::default(),
         }
+    }
+
+    /// Writes a file and returns its path.
+    fn write(&self, name: &str, text: &str) -> PathBuf {
+        let path = self.folder.path().join(name);
+        fs::write(&path, text).unwrap();
+        path
+    }
+
+    /// The file, as a program finds it.
+    fn found_file(&self, is_running: bool) -> Option<FoundFile> {
+        let path = self.path.clone();
+        Some(FoundFile { path, is_running })
     }
 
     /// What the user chose for Dapple in this folder.
@@ -111,18 +144,27 @@ impl Place {
         Arc::new(PreferenceStore::open(Box::new(WindowsFiles), path))
     }
 
-    /// Hotkeys without an open script.
+    /// Hotkeys without an open file.
     fn hotkeys(&self) -> Hotkeys {
-        let program = FakeProgram {
-            found: Some(self.path.clone()),
-            is_installed: self.is_installed,
-            started: self.started,
-            starts: Arc::clone(&self.starts),
+        let program = |index: usize, checked| {
+            Box::new(FakeProgram {
+                found: self.found[index].clone(),
+                checked,
+                started: self.started,
+                starts: Arc::clone(&self.starts[index]),
+            })
+        };
+        let checked = if self.is_installed {
+            Checked::Right
+        } else {
+            Checked::Unknown
         };
         let outside = Outside {
-            program: Box::new(program),
+            autohotkey: program(0, checked),
+            whkd: program(1, Checked::NotNeeded),
             komorebic: Komorebic::new("invented", Arc::new(NoCommands)),
             recorder: Box::new(FakeRecorder(Some("!+h".to_owned()))),
+            character_on: |key| (key == 0xBA).then_some('ü'),
             files: Box::new(WindowsFiles),
         };
         Hotkeys::new(
@@ -132,14 +174,14 @@ impl Place {
         )
     }
 
-    /// Opens the script.
+    /// Opens the file.
     fn open(&self) -> Hotkeys {
         let hotkeys = self.hotkeys();
         hotkeys.find().unwrap().unwrap();
         hotkeys
     }
 
-    /// The script on the disk.
+    /// The file on the disk.
     fn text(&self) -> String {
         fs::read_to_string(&self.path).unwrap()
     }
@@ -287,7 +329,7 @@ mod given_an_open_script {
 
         assert_eq!(messages, ["Saved. AutoHotkey uses the new hotkeys."]);
         assert_eq!(place.text(), SCRIPT.replace("!q", "!w"));
-        assert_eq!(place.starts.load(Ordering::SeqCst), 1);
+        assert_eq!(place.starts[0].load(Ordering::SeqCst), 1);
         assert!(!hotkeys.has_changes());
     }
 
@@ -323,6 +365,127 @@ mod given_an_open_script {
     }
 }
 
+/// Looking for the file.
+mod given_files_for_both_programs {
+    use super::*;
+
+    /// The program of the file that is opened, when the file of each program runs or not.
+    fn opened(is_script_running: bool, is_whkdrc_running: bool) -> HotkeyProgramName {
+        let mut place = Place::with(SCRIPT);
+        place.found[0] = place.found_file(is_script_running);
+        place.path = place.write("whkdrc", WHKDRC);
+        place.found[1] = place.found_file(is_whkdrc_running);
+        place.hotkeys().find().unwrap().unwrap().program
+    }
+
+    #[test]
+    fn when_only_one_runs_then_that_one_is_opened() {
+        assert_eq!(opened(true, false), HotkeyProgramName::AutoHotkey);
+        assert_eq!(opened(false, true), HotkeyProgramName::Whkd);
+    }
+
+    #[test]
+    fn when_both_or_none_run_then_the_script_is_opened() {
+        assert_eq!(opened(true, true), HotkeyProgramName::AutoHotkey);
+        assert_eq!(opened(false, false), HotkeyProgramName::AutoHotkey);
+    }
+
+    #[test]
+    fn when_there_is_none_then_nothing_is_opened() {
+        assert_eq!(Place::empty().hotkeys().find(), Ok(None));
+    }
+}
+
+/// The other program.
+mod given_a_file_for_whkd {
+    use super::*;
+
+    #[test]
+    fn when_it_is_opened_then_the_keys_have_the_signs_of_the_keyboard() {
+        let file = Place::with_whkdrc(WHKDRC)
+            .hotkeys()
+            .find()
+            .unwrap()
+            .unwrap();
+        assert_eq!(file.program, HotkeyProgramName::Whkd);
+        assert_eq!(hotkey(file, 1).words, ["Alt", "Ü"]);
+    }
+
+    #[test]
+    fn when_it_is_saved_then_only_the_change_is_new_and_whkd_starts_again() {
+        let place = Place::with_whkdrc(WHKDRC);
+        let hotkeys = place.open();
+        hotkeys.edit(set_keys(0, "alt + q", "Win + Enter")).unwrap();
+        let action = NewHotkeyAction::PerProgram {
+            lines: "a : b".to_owned(),
+        };
+        let hotkey = HotkeyName {
+            index: 1,
+            keys: "alt + oem_1".to_owned(),
+        };
+        let file = hotkeys
+            .edit(HotkeyEdit::SetAction { hotkey, action })
+            .unwrap();
+        assert_eq!(editable(file).1, ["Alt + Ü", "Win + Enter"]);
+
+        let (messages, _) = saved(hotkeys.save().unwrap());
+
+        assert_eq!(messages, ["Saved. whkd uses the new hotkeys."]);
+        assert_eq!(
+            place.text(),
+            ".shell cmd\r\nalt + oem_1 [\r\n    a : b\r\n]\r\nwin + return : komorebic close\r\n"
+        );
+        let starts = place
+            .starts
+            .each_ref()
+            .map(|one| one.load(Ordering::SeqCst));
+        assert_eq!(starts, [0, 1]);
+    }
+
+    #[test]
+    fn when_whkd_does_not_accept_the_new_one_then_the_user_knows_what_to_do() {
+        let mut place = Place::with_whkdrc(WHKDRC);
+        place.started = Started::Failed;
+        let hotkeys = place.open();
+        hotkeys.edit(set_keys(0, "alt + q", "F9")).unwrap();
+        let (messages, _) = saved(hotkeys.save().unwrap());
+        assert!(messages[0].contains("Restore the backup"), "{messages:?}");
+    }
+
+    #[test]
+    fn when_it_does_not_start_like_one_then_the_line_is_shown() {
+        let place = Place::with_whkdrc("# a\nalt + h : b");
+        let file = place.hotkeys().find().unwrap().unwrap();
+        assert!(matches!(
+            file.content,
+            HotkeyContent::Broken { line: Some(2), .. }
+        ));
+    }
+
+    #[test]
+    fn when_it_has_a_line_that_whkd_cannot_read_then_it_can_be_corrected_and_saved() {
+        let place = Place::with_whkdrc(".shell cmd\r\nf1 : a\r\nenter : b\r\nf2 : c\r\n");
+        let hotkeys = place.hotkeys();
+        let file = hotkeys.find().unwrap().unwrap();
+        let HotkeyContent::Editable { groups, broken, .. } = file.content else {
+            panic!("It can't be edited");
+        };
+        assert_eq!(groups[0].hotkeys.len(), 2);
+        assert_eq!(broken[0].line, 3);
+
+        let edit = HotkeyEdit::Correct {
+            broken: broken[0].name.clone(),
+            text: broken[0].suggestion.clone().unwrap(),
+        };
+        assert_eq!(editable(hotkeys.edit(edit).unwrap()).1, ["Enter"]);
+        saved(hotkeys.save().unwrap());
+        assert_eq!(
+            place.text(),
+            ".shell cmd\r\nf1 : a\r\nreturn : b\r\nf2 : c\r\n"
+        );
+    }
+}
+
 /// Mistakes in a script.
 mod given_a_change_that_autohotkey_refuses {
     use super::*;
@@ -338,7 +501,7 @@ mod given_a_change_that_autohotkey_refuses {
         assert!(sentence.contains("I said so"), "{sentence}");
         assert_eq!(place.text(), SCRIPT);
         assert!(hotkeys.has_changes());
-        assert_eq!(place.starts.load(Ordering::SeqCst), 0);
+        assert_eq!(place.starts[0].load(Ordering::SeqCst), 0);
     }
 
     #[test]
@@ -432,7 +595,7 @@ mod given_a_saved_script {
 
         assert_eq!(messages, ["Restored. AutoHotkey uses the new hotkeys."]);
         assert_eq!(place.text(), SCRIPT);
-        assert_eq!(place.starts.load(Ordering::SeqCst), 2);
+        assert_eq!(place.starts[0].load(Ordering::SeqCst), 2);
     }
 
     #[test]

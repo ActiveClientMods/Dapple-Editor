@@ -1,25 +1,25 @@
-//! A script with changes that are not saved yet.
+//! A file with changes that are not saved yet.
 
 use similar::{Algorithm, DiffOp, capture_diff_slices};
 
 use crate::edit::{Edit, EditError, HotkeyId};
-use crate::hotkey::{Action, Hotkey};
-use crate::script::Script;
+use crate::hotkey::Action;
+use crate::hotkey_text::HotkeyText;
 
-/// A script as it is on the disk, with the changes on top of it.
+/// A file as it is on the disk, with the changes on top of it.
 #[derive(Debug, Clone)]
 pub struct Draft {
-    /// The script on the disk.
-    original: Script,
-    /// The script with all changes.
-    current: Script,
-    /// The changes, each with the script from before.
-    done: Vec<(Script, Edit)>,
-    /// Changes that were taken back, each with the script after it. The last one comes back first.
-    undone: Vec<(Script, Edit)>,
+    /// The file on the disk.
+    original: HotkeyText,
+    /// The file with all changes.
+    current: HotkeyText,
+    /// The changes, each with the file from before.
+    done: Vec<(HotkeyText, Edit)>,
+    /// Changes that were taken back, each with the file after it. The last one comes back first.
+    undone: Vec<(HotkeyText, Edit)>,
 }
 
-/// What differs from the script on the disk.
+/// What differs from the file on the disk.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Edited {
     /// The keys of the hotkeys that are new, different or gone, as people read them.
@@ -31,24 +31,25 @@ pub struct Edited {
 impl Draft {
     /// Starts without a change.
     #[must_use]
-    pub fn new(script: Script) -> Self {
+    pub fn new(file: impl Into<HotkeyText>) -> Self {
+        let file = file.into();
         Self {
-            current: script.clone(),
-            original: script,
+            current: file.clone(),
+            original: file,
             done: Vec::new(),
             undone: Vec::new(),
         }
     }
 
-    /// The script on the disk.
+    /// The file on the disk.
     #[must_use]
-    pub fn original(&self) -> &Script {
+    pub fn original(&self) -> &HotkeyText {
         &self.original
     }
 
-    /// The script with all changes.
+    /// The file with all changes.
     #[must_use]
-    pub fn script(&self) -> &Script {
+    pub fn current(&self) -> &HotkeyText {
         &self.current
     }
 
@@ -104,30 +105,45 @@ impl Draft {
     /// Finds the hotkeys that differ.
     #[must_use]
     pub fn edited(&self) -> Edited {
-        let (before, after) = (parts(&self.original), parts(&self.current));
+        let ((before, old_places), (after, places)) = (parts(&self.original), parts(&self.current));
+        let name = |file: &HotkeyText, part: &Part, place: Option<usize>| {
+            place.map_or_else(
+                || first_line(&part.0),
+                |index| file.hotkeys()[index].keys.text(),
+            )
+        };
+        let mut steps = capture_diff_slices(Algorithm::Myers, &before, &after);
+        steps.retain(|step| !matches!(step, DiffOp::Equal { .. }));
+        let new: Vec<&Part> = steps
+            .iter()
+            .flat_map(|step| &after[step.new_range()])
+            .collect();
+        // A hotkey that only moved is gone in one place and new in another one
+        let is_moved = |old: &Part| new.iter().any(|one| (&one.0, one.2) == (&old.0, old.2));
+
         let mut edited = Edited::default();
-        for step in capture_diff_slices(Algorithm::Myers, &before, &after) {
-            if matches!(step, DiffOp::Equal { .. }) {
-                continue;
+        for step in &steps {
+            for index in step.new_range() {
+                edited
+                    .keys
+                    .push(name(&self.current, &after[index], places[index]));
+                edited.positions.extend(places[index]);
             }
-            let (old, new) = (step.old_range(), step.new_range());
-            let gone = old.clone().skip(new.len());
-            let keys_of = |script: &Script, index: usize| script.hotkeys()[index].keys.text();
-            edited
-                .keys
-                .extend(new.clone().map(|index| keys_of(&self.current, index)));
-            edited
-                .keys
-                .extend(gone.map(|index| keys_of(&self.original, index)));
-            edited.positions.extend(new);
+            for index in step.old_range().skip(step.new_range().len()) {
+                if !is_moved(&before[index]) {
+                    edited
+                        .keys
+                        .push(name(&self.original, &before[index], old_places[index]));
+                }
+            }
         }
         edited
     }
 
-    /// Makes the changes once more in a newer version of the script. Also returns the keys of those that don't
+    /// Makes the changes once more in a newer version of the file. Also returns the keys of those that don't
     /// fit any more.
     #[must_use]
-    pub fn rebase(&self, newer: Script) -> (Self, Vec<String>) {
+    pub fn rebase(&self, newer: impl Into<HotkeyText>) -> (Self, Vec<String>) {
         let mut draft = Self::new(newer);
         let mut lost = Vec::new();
         for (before, edit) in &self.done {
@@ -139,26 +155,40 @@ impl Draft {
     }
 }
 
-/// What tells two hotkeys apart.
-type Part<'script> = (String, &'script Action, &'script Option<String>);
+/// What tells two hotkeys apart: the keys, what they do, and when. Lines that can't be read only have a text.
+type Part<'file> = (String, Option<&'file Action>, Option<&'file String>);
 
-/// All hotkeys of a script in a form that can be compared.
-fn parts(script: &Script) -> Vec<Part<'_>> {
-    let part = |hotkey: &'_ Hotkey| hotkey.keys.to_script();
-    script
-        .hotkeys()
-        .iter()
-        .map(|one| (part(one), &one.action, &one.condition))
-        .collect()
+/// All hotkeys of a file and all lines that can't be read, in their order and in a form that can be compared. Also
+/// the position of each hotkey.
+fn parts(file: &HotkeyText) -> (Vec<Part<'_>>, Vec<Option<usize>>) {
+    let hotkeys = file.hotkeys().iter().enumerate().map(|(index, one)| {
+        let part = (
+            one.keys.to_script(),
+            Some(&one.action),
+            one.condition.as_ref(),
+        );
+        (*one.lines.start(), part, Some(index))
+    });
+    let broken = file.broken().iter();
+    let broken = broken.map(|one| (*one.lines.start(), (one.text.clone(), None, None), None));
+    let mut all: Vec<_> = hotkeys.chain(broken).collect();
+    all.sort_by_key(|(line, ..)| *line);
+    all.into_iter().map(|(_, part, at)| (part, at)).unzip()
+}
+
+/// The first line of a text.
+fn first_line(text: &str) -> String {
+    text.lines().next().unwrap_or_default().to_owned()
 }
 
 /// The keys that a change is about, as people read them.
-fn keys_of(script: &Script, edit: &Edit) -> String {
+fn keys_of(file: &HotkeyText, edit: &Edit) -> String {
     match edit {
         Edit::Add { keys, .. } => keys.clone(),
+        Edit::Correct { broken, .. } => first_line(&broken.text),
         Edit::SetKeys { hotkey, .. } | Edit::SetAction { hotkey, .. } | Edit::Remove { hotkey } => {
             let HotkeyId { index, keys } = hotkey;
-            let found = script.hotkeys().get(*index);
+            let found = file.hotkeys().get(*index);
             found.map_or_else(|| keys.clone(), |hotkey| hotkey.keys.text())
         }
     }
