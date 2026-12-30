@@ -121,8 +121,8 @@
   }
 
   .border {
-    /* Without a known colour, only a pattern shows where it is */
-    border: var(--width) solid var(--colour, var(--control-rule));
+    /* Not a real border, as browsers round its width down to whole pixels. That would leave a gap */
+    box-shadow: inset 0 0 0 var(--width) var(--colour, var(--control-rule));
   }
 
   .border.round {
