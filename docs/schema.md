@@ -15,6 +15,7 @@ In some places komorebi reads the file differently from what its schema says. `c
 | `column_ratios`, `row_ratios` | Exactly 5 numbers | Takes fewer, and changes ratios to 0.1 to 0.9 |
 | `grid.rows` | From 0 on | Crashes with 0 |
 | `scrolling.columns` | From 0 on | Stops arranging the workspace with 0 |
+| `animation.fps` | From 0 on | Crashes with 0 as soon as a window moves |
 | An own curve for an animation | An object with the name `CubicBezier` | Takes only a plain list of 4 numbers |
 
 ## Good to know
@@ -28,9 +29,10 @@ In some places komorebi reads the file differently from what its schema says. `c
 
 komorebi reads the file again by itself when it changes, after about 2 seconds. New values count at once. But some old ones stay until komorebi is restarted. The app says so before and after saving, see `crates/komorebi/src/restart.rs`. All of this was measured with komorebi 0.1.41.
 
-- These settings don't go back to their default when they, or a part of them, are removed: `border`, `border_colours`, `border_offset`, `border_width`, `stackbar`, `transparency`, `transparency_alpha`, `window_hiding_behaviour`, `display_index_preferences`, `monitor_index_preferences`. The same is true for `work_area_offset` of a monitor, and for `layout` and `work_area_offset_rules` of a workspace.
+- These settings don't go back to their default when they, or a part of them, are removed: `animation`, `border`, `border_colours`, `border_offset`, `border_width`, `stackbar`, `transparency`, `transparency_alpha`, `window_hiding_behaviour`, `display_index_preferences`, `monitor_index_preferences`. The same is true for `work_area_offset` of a monitor, and for `layout` and `work_area_offset_rules` of a workspace.
 - Rules only add up. A rule that was removed or changed goes on in its old form, in `ignore_rules`, `manage_rules`, `layered_applications`, `object_name_change_applications`, `transparency_ignore_rules` and `tray_and_multi_window_applications`. For a workspace, `workspace_rules` follow the file.
-- Some settings don't show up in what `komorebic state` and `komorebic global-state` print, for example `floating_applications`, `animation` and `theme`. Nobody measured these.
+- One value for all animations also stays for a kind that is left out when the setting gets one value for each kind. If animations were on for all, `false` for one kind changes nothing until the restart.
+- Some settings don't show up in what `komorebic state` and `komorebic global-state` print, for example `floating_applications` and `theme`. Nobody measured these.
 
 ## The invented schema
 

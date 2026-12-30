@@ -143,3 +143,23 @@ export function kindInside(kind: Kind, value: JsonValue, step: PathStep): Kind {
       return { kind: "other" };
   }
 }
+
+/**
+ * Makes a value for another variant. If the old one fits somewhere, it goes on.
+ *
+ * @param kind - What the new value has to be.
+ * @param old - The value until now, if there was one.
+ * @returns The new value.
+ */
+export function convertValue(kind: Kind, old: JsonValue | undefined): JsonValue {
+  if (old === undefined) return startingValue(kind);
+  if (isObject(old)) {
+    const values = Object.values(old);
+    const [first] = values;
+    return first !== undefined && values.every((value) => hasForm(kind, value)) ? first : startingValue(kind);
+  }
+  if (kind.kind === "group" && kind.settings.every((setting) => hasForm(setting.kind, old))) {
+    return Object.fromEntries(kind.settings.map(({ name }) => [name, old]));
+  }
+  return startingValue(kind);
+}

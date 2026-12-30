@@ -99,3 +99,27 @@ export const RULE: Kind = {
     { title: null, description: null, kind: { kind: "list", item: CONDITION, fewest: null, most: null } },
   ],
 };
+
+/**
+ * Describes one value for each kind of animation.
+ *
+ * @param kind - The kind of the values.
+ * @returns The group with them.
+ */
+export function forEach(kind: Kind): Kind {
+  const settings = ["movement", "transparency"].map((name) => describeSetting(name, kind, { description: null }));
+  return { kind: "group", refusesOthers: true, settings };
+}
+
+/**
+ * Describes one value for all animations, or one for each kind of them.
+ *
+ * @param kind - The kind of the value.
+ * @returns The variants.
+ */
+export function perKind(kind: Kind): Extract<Kind, { kind: "variants" }> {
+  return {
+    kind: "variants",
+    variants: [forEach(kind), kind].map((one) => ({ title: null, description: null, kind: one })),
+  };
+}

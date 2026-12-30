@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Kind } from "../../../src/backend/generated/Kind";
-import { hasForm, kindInside, startingValue, toShare, variantOf } from "../../../src/settings/kinds";
-import { EDGES, LAYOUT, SHARE, THEME, WHOLE } from "../support/settings";
+import { convertValue, hasForm, kindInside, startingValue, toShare, variantOf } from "../../../src/settings/kinds";
+import { EDGES, forEach, LAYOUT, SHARE, THEME, WHOLE } from "../support/settings";
 
 describe("Given a kind of setting", () => {
   describe("When a value to start with is needed", () => {
@@ -48,6 +48,25 @@ describe("Given a value with several variants", () => {
       const closed: Kind = { kind: "group", refusesOthers: true, settings: [] };
       expect(hasForm(closed, {})).toBeTrue();
       expect(hasForm(closed, { x: 1 })).toBeFalse();
+    });
+  });
+});
+
+describe("Given a value that changes its variant", () => {
+  describe("When it is split up or put together", () => {
+    test("Then it keeps what komorebi does", () => {
+      expect(convertValue(forEach(WHOLE), 7)).toEqual({ movement: 7, transparency: 7 });
+      expect(convertValue(WHOLE, { movement: 3, transparency: 5 })).toBe(3);
+    });
+  });
+
+  describe("When the old value doesn't fit", () => {
+    test("Then it starts anew", () => {
+      expect(convertValue(forEach(WHOLE), "text")).toEqual({});
+      expect(convertValue(WHOLE, {})).toBe(0);
+      expect(convertValue(WHOLE, undefined)).toBe(0);
+      const own = THEME.kind === "variants" ? THEME.variants.at(-1)?.kind : undefined;
+      expect(convertValue(own ?? WHOLE, { palette: "Soft", name: "x" })).toEqual({ palette: "Own", colour: "#808080" });
     });
   });
 });

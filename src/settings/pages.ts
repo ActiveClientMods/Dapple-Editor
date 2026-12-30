@@ -21,6 +21,9 @@ export interface PageGroup {
 /** The title of the page with the monitors and their workspaces. */
 export const MONITORS = "Monitors";
 
+/** The title of the page with the animations. */
+export const ANIMATIONS = "Animations";
+
 /** The pages for the settings that Dapple knows by name. All others are on the page "More". */
 export const PAGE_GROUPS: readonly PageGroup[] = [
   {
@@ -99,7 +102,7 @@ export const PAGE_GROUPS: readonly PageGroup[] = [
         summary: "How far you can see through windows without the focus.",
         names: ["transparency", "transparency_alpha", "transparency_ignore_rules"],
       },
-      { title: "Animations", summary: "Windows that glide instead of jumping.", names: ["animation"] },
+      { title: ANIMATIONS, summary: "Windows that glide instead of jumping.", names: ["animation"] },
       { title: "Theme", summary: "Colours for borders and tabs that fit together.", names: ["theme"] },
     ],
   },

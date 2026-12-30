@@ -135,11 +135,27 @@ const VARIANTS: Readonly<Record<Kind["kind"], string>> = {
 };
 
 /**
- * Names a variant.
+ * Tells whether a variant is a group that has the value of another variant once for each of its names.
  *
- * @param variant - The variant.
- * @returns Its title, or a word for its kind.
+ * @param group - The variant that may be the group.
+ * @param other - The other variant.
+ * @returns Whether it is.
  */
-export function nameVariant({ title, kind }: Variant): string {
-  return title ? toWords(title) : VARIANTS[kind.kind];
+function repeats({ kind: group }: Variant, { kind }: Variant): boolean {
+  if (group.kind !== "group" || group.settings.length === 0) return false;
+  return group.settings.every((setting) => JSON.stringify(setting.kind) === JSON.stringify(kind));
+}
+
+/**
+ * Names the variants of a value.
+ *
+ * @param variants - The variants.
+ * @returns For each one its title, or words for what it is.
+ */
+export function nameVariants(variants: readonly Variant[]): string[] {
+  return variants.map((variant) => {
+    if (variants.some((other) => repeats(variant, other))) return "One for each";
+    if (variants.some((other) => repeats(other, variant))) return "One for all";
+    return variant.title ? toWords(variant.title) : VARIANTS[variant.kind.kind];
+  });
 }

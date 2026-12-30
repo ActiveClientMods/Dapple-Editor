@@ -1,7 +1,7 @@
 //! Corrects the schema of komorebi where the program itself reads the file differently.
 //!
-//! All of this was found with komorebi 0.1.41 by trying values, see `docs/layouts.md` and
-//! `docs/schema.md`. What isn't there or has another form is left alone, as a newer version may have
+//! All of this was found with komorebi 0.1.41 by trying values, see `docs/layouts.md`,
+//! `docs/animations.md` and `docs/schema.md`. What isn't there or has another form is left alone, as a newer version may have
 //! it right.
 
 use serde_json::{Map, Value, json};
@@ -55,12 +55,20 @@ fn correct_ratios(properties: &mut Map<String, Value>) {
 
 /// Forbids 0 where komorebi crashes or gets stuck with it.
 fn correct_counts(properties: &mut Map<String, Value>) {
-    for name in ["rows", "columns"] {
+    for name in ["rows", "columns", "fps"] {
         if let Some(Value::Object(count)) = properties.get_mut(name)
-            && count.get("type") == Some(&json!("integer"))
+            && is_whole(count)
         {
             count.insert("minimum".to_owned(), json!(1));
         }
+    }
+}
+
+/// Whether a value is a whole number, or may be nothing instead.
+fn is_whole(keywords: &Map<String, Value>) -> bool {
+    match keywords.get("type") {
+        Some(Value::Array(types)) => types.contains(&json!("integer")),
+        other => other == Some(&json!("integer")),
     }
 }
 

@@ -8,7 +8,8 @@ use document::{Change, Step};
 use serde_json::Value;
 
 /// Settings that keep their value when they, or a part of them, are taken out of the file.
-const KEPT: [&str; 10] = [
+const KEPT: [&str; 11] = [
+    "animation",
     "border",
     "border_colours",
     "border_offset",
@@ -37,6 +38,9 @@ const KEPT_OF_MONITOR: [&str; 1] = ["work_area_offset"];
 /// The same as [`KEPT`] for a workspace.
 const KEPT_OF_WORKSPACE: [&str; 2] = ["layout", "work_area_offset_rules"];
 
+/// The kinds of animations. Each can have values of its own.
+const ANIMATED: [&str; 2] = ["movement", "transparency"];
+
 /// Whether komorebi goes on using the old value after this change.
 pub fn is_kept(change: &Change) -> bool {
     let is_gone = matches!(change.after, None | Some(Value::Null));
@@ -44,6 +48,7 @@ pub fn is_kept(change: &Change) -> bool {
         [Step::Name(name), inside @ ..] if RULES.contains(&name.as_str()) => {
             !inside.is_empty() || loses_rule(change)
         }
+        [Step::Name(name), Step::Name(_)] if name == "animation" => is_gone || is_split(change),
         [Step::Name(name), ..] if KEPT.contains(&name.as_str()) => is_gone,
         [Step::Name(_), Step::Index(_), Step::Name(name)] => {
             is_gone && KEPT_OF_MONITOR.contains(&name.as_str())
@@ -57,6 +62,19 @@ pub fn is_kept(change: &Change) -> bool {
         ] => is_gone && KEPT_OF_WORKSPACE.contains(&name.as_str()),
         _ => false,
     }
+}
+
+/// Whether one value for all animations was replaced by values that leave out a kind. The old one still
+/// counts for this kind. An animation that is on for all can't be turned off for one kind either.
+fn is_split(change: &Change) -> bool {
+    let (Some(before), Some(Value::Object(after))) = (&change.before, &change.after) else {
+        return false;
+    };
+    ANIMATED.iter().any(|kind| match before {
+        Value::Null | Value::Object(_) | Value::Bool(false) => false,
+        Value::Bool(true) => after.get(*kind) != Some(&Value::Bool(true)),
+        _ => !after.contains_key(*kind),
+    })
 }
 
 /// Whether one of the old rules isn't in the new list.

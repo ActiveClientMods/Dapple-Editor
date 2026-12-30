@@ -44,7 +44,7 @@ mod given_a_removed_setting {
 
     #[test]
     fn when_komorebi_goes_back_to_the_default_then_it_is_not_kept() {
-        let before = json!({ "border_style": "Square", "resize_delta": 7, "animation": {} });
+        let before = json!({ "border_style": "Square", "resize_delta": 7 });
         assert!(kept(&before, &json!({})).is_empty());
     }
 
@@ -86,6 +86,53 @@ mod given_another_value {
         let before = json!({ "border_width": 5, "border_colours": { "single": "#ffffff" } });
         let after = json!({ "border_width": 6, "border_colours": { "single": "#000000" } });
         assert!(kept(&before, &after).is_empty());
+    }
+}
+
+/// Animations, with values for everything or for each kind.
+mod given_animations {
+    use super::*;
+
+    #[test]
+    fn when_they_or_a_part_are_removed_then_they_are_kept() {
+        let before = json!({ "animation": { "enabled": true, "duration": 900 } });
+        assert_eq!(kept(&before, &json!({})), ["animation"]);
+        let after = json!({ "animation": { "enabled": true } });
+        assert_eq!(kept(&before, &after), ["animation.duration"]);
+    }
+
+    #[test]
+    fn when_one_value_for_all_is_split_then_it_is_kept_for_what_is_left_out() {
+        let before = json!({ "animation": { "enabled": true, "duration": 900 } });
+        let after = |enabled: Value, duration: Value| json!({ "animation": { "enabled": enabled, "duration": duration } });
+        assert_eq!(
+            kept(
+                &before,
+                &after(
+                    json!({ "transparency": true }),
+                    json!({ "transparency": 9 })
+                )
+            ),
+            ["animation.enabled", "animation.duration"]
+        );
+        let both = json!({ "movement": 1, "transparency": 2 });
+        assert_eq!(
+            kept(
+                &before,
+                &after(json!({ "movement": true, "transparency": true }), both)
+            ),
+            [""; 0]
+        );
+    }
+
+    #[test]
+    fn when_all_are_on_and_one_kind_is_turned_off_then_it_is_kept() {
+        let before = json!({ "animation": { "enabled": true } });
+        let after =
+            json!({ "animation": { "enabled": { "movement": false, "transparency": true } } });
+        assert_eq!(kept(&before, &after), ["animation.enabled"]);
+        assert!(kept(&after, &before).is_empty());
+        assert!(kept(&json!({ "animation": { "enabled": false } }), &after).is_empty());
     }
 }
 

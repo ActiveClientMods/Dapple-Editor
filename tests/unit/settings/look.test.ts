@@ -18,7 +18,7 @@ const lookOf = (whole: JsonObject) => readLook(whole, KNOWN);
 describe("Given a file without any settings for the look", () => {
   describe("When it is read", () => {
     test("Then it has the defaults of the schema, and otherwise those that were measured", () => {
-      const { border, tabs, opacity } = lookOf({});
+      const { border, tabs, isTransparent } = lookOf({});
       expect(border).toMatchObject({ width: 6, offset: -1, isThin: false, isRound: true });
       expect(border?.colours).toEqual({
         single: "#42a5f5",
@@ -28,7 +28,7 @@ describe("Given a file without any settings for the look", () => {
         unfocused: "#808080",
       });
       expect(tabs).toMatchObject({ mode: "never", hasTitles: false, width: 200, height: 40, background: "#333333" });
-      expect(opacity).toBe(1);
+      expect(isTransparent).toBeFalse();
     });
   });
 });
@@ -36,7 +36,7 @@ describe("Given a file without any settings for the look", () => {
 describe("Given a file with settings for the look", () => {
   describe("When single settings are there", () => {
     test("Then they count, and the others keep their default", () => {
-      const { border, tabs, opacity } = lookOf({
+      const { border, tabs, isTransparent, fadedOpacity } = lookOf({
         border_colours: { single: { r: 255, g: 0, b: 16 } },
         border_style: "Square",
         stackbar: { mode: "OnStack", label: "Title", tabs: { font_size: 0, font_family: "Consolas" } },
@@ -46,11 +46,11 @@ describe("Given a file with settings for the look", () => {
       expect(border?.colours).toMatchObject({ single: "#ff0010", stack: "#00a542" });
       expect(border?.isRound).toBeFalse();
       expect(tabs).toMatchObject({ mode: "onStack", hasTitles: true, size: undefined, family: "Consolas", width: 200 });
-      expect(opacity).toBe(0.2);
+      expect([isTransparent, fadedOpacity]).toEqual([true, 0.2]);
     });
 
     test("Then a transparency that is off doesn't count, and neither do borders", () => {
-      expect(lookOf({ transparency_alpha: 10 }).opacity).toBe(1);
+      expect(lookOf({ transparency_alpha: 10 }).isTransparent).toBeFalse();
       expect(lookOf({ border: false }).border).toBeUndefined();
     });
 
