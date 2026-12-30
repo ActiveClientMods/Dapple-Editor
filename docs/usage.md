@@ -75,6 +75,18 @@ komorebi goes on using some old values until it is restarted, for example rules 
 
 The first backup stays, however often you save. You can delete each one, or all of them at once. Dapple asks before, as nothing brings them back. After you deleted all, the next save makes a first one again.
 
+## Switch between profiles
+
+A profile keeps all your settings under a name, for example one for work and one for games. "Profiles" has them. Write a name and click "Add profile". It gets a copy of your settings file as it is on the disk, so save first if changes wait.
+
+"Use" replaces your settings by those of the profile. Each profile opens to show what that changes. Dapple checks a profile like any other change, and makes a backup. "Bring the old version back" takes the switch back.
+
+When you save later, the profile stays as it was, and the list says that your file has changed since. "Update" puts your settings as they are now into it. Dapple asks before, as nothing brings the old content back.
+
+Hotkeys don't belong to a profile. They are in another file and stay the same.
+
+"Open the folder" shows the files. Each profile is a usual settings file, so you can copy one to give it away, or put one there. Dapple lists it when you open the page again.
+
 ## Change Dapple itself
 
 "Preferences" at the lower left has what isn't about komorebi:

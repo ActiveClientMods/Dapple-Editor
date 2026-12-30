@@ -37,7 +37,7 @@ Dapple never looks for updates. Watch the releases on GitHub to hear about them:
 
 Open the settings of Windows, choose "Apps", "Installed apps" and "Dapple", and uninstall it. Your `komorebi.json` stays as it is.
 
-The backups, your preferences and the log stay in `%LOCALAPPDATA%\io.github.activeclientmods.dapple`, unless you choose to delete the data of the app. That also deletes the backups.
+The backups, your profiles, your preferences and the log stay in `%LOCALAPPDATA%\io.github.activeclientmods.dapple`, unless you choose to delete the data of the app. That also deletes the backups and the profiles.
 
 ## What is installed
 
