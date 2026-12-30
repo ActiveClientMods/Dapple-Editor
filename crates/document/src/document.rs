@@ -6,6 +6,7 @@ use jsonc_parser::common::Ranged;
 use jsonc_parser::{CollectOptions, CommentCollectionStrategy, ParseOptions, parse_to_ast};
 use serde_json::Value;
 
+use crate::depth::find_too_deep;
 use crate::node::Node;
 use crate::path::ValuePath;
 
@@ -44,6 +45,10 @@ impl Document {
 
     /// Reads a text that no longer contains its byte order mark.
     fn parse(has_byte_order_mark: bool, text: String) -> Result<Self, DocumentError> {
+        if let Some(place) = find_too_deep(&text) {
+            let line = line_at(text.as_bytes(), place);
+            return Err(DocumentError::TooDeep { line });
+        }
         let collect = CollectOptions {
             comments: CommentCollectionStrategy::Separate,
             tokens: false,
@@ -160,6 +165,14 @@ pub enum DocumentError {
         /// What is wrong, in the words of the parser.
         reason: String,
     },
+    /// Too many lists and groups are inside of each other.
+    #[error(
+        "Line {line} has more lists and groups inside of each other than settings ever need, so the file isn't read. Correct it in a text editor and open the file again."
+    )]
+    TooDeep {
+        /// The line of the first bracket that is too deep, counted from 1.
+        line: usize,
+    },
     /// A number has more digits or a larger exponent than programs can work with.
     #[error(
         "The number in line {line} is too large to be read. Correct it in a text editor and open the file again."
@@ -176,9 +189,10 @@ impl DocumentError {
     pub fn line(&self) -> Option<usize> {
         match self {
             Self::Empty => None,
-            Self::NotUtf8 { line } | Self::Syntax { line, .. } | Self::NumberTooLarge { line } => {
-                Some(*line)
-            }
+            Self::NotUtf8 { line }
+            | Self::Syntax { line, .. }
+            | Self::TooDeep { line }
+            | Self::NumberTooLarge { line } => Some(*line),
         }
     }
 }

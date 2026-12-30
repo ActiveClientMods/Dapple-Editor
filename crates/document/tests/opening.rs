@@ -121,3 +121,17 @@ fn given_a_text_when_the_line_of_a_value_is_asked_for_then_it_is_that_of_its_nam
         assert_eq!(document.line_of(&path), line, "{path}");
     }
 }
+
+/// A file that somebody made to break the app.
+mod given_a_file_with_very_deep_values {
+    use super::*;
+
+    #[test]
+    fn when_it_is_opened_then_it_is_refused_with_the_line() {
+        for (open, close) in [("{\"a\":", "}"), ("[", "]")] {
+            let text = format!("\n{}1{}", open.repeat(500), close.repeat(500));
+            let error = Document::from_bytes(text.as_bytes()).unwrap_err();
+            assert_eq!(error.line(), Some(2), "{error}");
+        }
+    }
+}

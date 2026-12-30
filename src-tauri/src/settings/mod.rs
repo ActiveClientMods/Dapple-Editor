@@ -36,6 +36,10 @@ const NOTHING_OPEN: &str = "No settings file is open. Choose one first.";
 const NOT_RUNNING: &str =
     "komorebi isn't running, so nobody can tell which windows it arranges. Start it and try again.";
 
+/// The sentence for a file that can't hold settings. Windows would run some of them instead of showing their text.
+const NO_SETTINGS_FILE: &str =
+    "This is no settings file. Choose one whose name ends with \".json\".";
+
 /// The sentence for a step that needs settings without a mistake.
 const HAS_MISTAKE: &str = "The settings file has a mistake. Correct it first.";
 
@@ -95,8 +99,12 @@ impl Settings {
     ///
     /// # Errors
     ///
-    /// Fails with a sentence for the user when the file can't be read.
+    /// Fails with a sentence for the user when the file is of another kind or can't be read.
     fn open(&self, path: &Path) -> Result<SettingsFile, String> {
+        let ending = path.extension().unwrap_or_default();
+        if !ending.eq_ignore_ascii_case("json") {
+            return Err(NO_SETTINGS_FILE.to_owned());
+        }
         let file = self.read(path)?;
         if self.path().is_ok_and(|open| open != path) {
             // Afterwards nobody knows what the old file says
