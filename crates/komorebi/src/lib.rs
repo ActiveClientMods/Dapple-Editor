@@ -7,7 +7,9 @@
 mod command_runner;
 mod corrections;
 mod direct;
+mod in_use;
 mod komorebic;
+mod live;
 mod monitor;
 mod open_window;
 mod restart;
@@ -19,6 +21,7 @@ mod system_commands;
 
 pub use command_runner::{CommandRunner, Finished, RunError};
 pub use komorebic::{Komorebic, KomorebicError};
+pub use live::Live;
 pub use monitor::{Area, Monitor};
 pub use open_window::OpenWindow;
 pub use settings_program::{CheckError, DescribeError, FindError, Komorebi, SettingsProgram};

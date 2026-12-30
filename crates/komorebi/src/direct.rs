@@ -13,8 +13,43 @@ use crate::shown::Shown;
 pub struct DirectCommand {
     /// Its name.
     pub name: &'static str,
-    /// Its options and values.
-    pub arguments: Vec<String>,
+    /// Its options, for example for which kind of window a colour is.
+    options: Vec<String>,
+    /// The positions of the monitor and the workspace that it is for, as far as it needs them.
+    place: Vec<String>,
+    /// The new values.
+    values: Vec<String>,
+}
+
+impl DirectCommand {
+    /// Everything after the name. Two dashes keep a negative number from being read as an option.
+    pub fn arguments(&self) -> Vec<String> {
+        let dashes = ["--".to_owned()];
+        [&self.options[..], &dashes, &self.place, &self.values].concat()
+    }
+
+    /// Whether both change the same thing, no matter to which value.
+    pub fn has_target_of(&self, other: &Self) -> bool {
+        let target =
+            |command: &Self| (command.name, command.options.clone(), command.place.clone());
+        target(self) == target(other)
+    }
+
+    /// The positions of the monitor and the workspace, if it is for a workspace.
+    pub fn workspace(&self) -> Option<(usize, usize)> {
+        let [monitor, workspace] = &self.place[..] else {
+            return None;
+        };
+        Some((monitor.parse().ok()?, workspace.parse().ok()?))
+    }
+
+    /// The command that takes an offset away again. It needs no old value, as none is the same as zero.
+    pub fn without_offset(&self) -> Option<Self> {
+        self.name.ends_with("work-area-offset").then(|| Self {
+            values: vec!["0".to_owned(); 4],
+            ..self.clone()
+        })
+    }
 }
 
 /// How a value is written on the command line.
@@ -113,13 +148,13 @@ pub fn needs_workspaces(before: &Value, after: &Value) -> bool {
 }
 
 /// All commands that lead to these settings. `newest` tells which monitor is which.
-fn commands_of(settings: &Value, newest: &Value, shown: &[Shown]) -> Vec<DirectCommand> {
+pub fn commands_of(settings: &Value, newest: &Value, shown: &[Shown]) -> Vec<DirectCommand> {
     let mut commands = from_table(&TOP, settings, &[]);
     commands.extend(colours_of(settings));
     for (index, shown) in shown.iter().enumerate() {
         let monitor = settings.pointer(&format!("/monitors/{index}"));
         if let Some(monitor) = monitor.filter(|_| is_at_its_place(newest, shown, index)) {
-            commands.extend(of_monitor(settings, monitor, index, shown.workspace));
+            commands.extend(of_monitor(settings, monitor, index, &shown.workspaces));
         }
     }
     commands
@@ -146,21 +181,39 @@ fn colours_of(settings: &Value) -> Vec<DirectCommand> {
         let [red, green, blue] = read_colour(settings.get("border_colours")?.get(name)?)?;
         let options = ["-w", kind].map(str::to_owned);
         let values = [red, green, blue].map(|part| part.to_string());
-        Some(command("border-colour", &options, &values))
+        Some(DirectCommand {
+            name: "border-colour",
+            options: options.to_vec(),
+            place: Vec::new(),
+            values: values.to_vec(),
+        })
     };
     COLOURS.iter().filter_map(colour).collect()
 }
 
-/// The commands for a monitor and the workspace at the position `number`, which can be seen.
+/// The commands for a monitor and its workspaces at the positions `numbers`.
 fn of_monitor(
+    settings: &Value,
+    monitor: &Value,
+    index: usize,
+    numbers: &[usize],
+) -> Vec<DirectCommand> {
+    let offset = [("/work_area_offset", "monitor-work-area-offset", Form::Sides)];
+    let mut commands = from_table(&offset, monitor, &[index.to_string()]);
+    for number in numbers {
+        commands.extend(of_workspace(settings, monitor, index, *number));
+    }
+    commands
+}
+
+/// The commands for the workspace at the position `number`. There are none if the file doesn't have it.
+fn of_workspace(
     settings: &Value,
     monitor: &Value,
     index: usize,
     number: usize,
 ) -> Vec<DirectCommand> {
-    let place = [index.to_string()];
-    let offset = [("/work_area_offset", "monitor-work-area-offset", Form::Sides)];
-    let mut commands = from_table(&offset, monitor, &place);
+    let mut commands = Vec::new();
     let Some(workspace) = monitor.pointer(&format!("/workspaces/{number}")) else {
         return commands;
     };
@@ -181,8 +234,7 @@ fn of_monitor(
             .into_iter()
             .flatten()
             .find(|value| !value.is_null())?;
-        let written = write(value, Form::Number)?;
-        Some(command(name, &[], &[&place[..], &written].concat()))
+        Some(command(name, &place, write(value, Form::Number)?))
     }));
     commands
 }
@@ -194,18 +246,22 @@ fn from_table(
     place: &[String],
 ) -> Vec<DirectCommand> {
     let read = |(pointer, name, form): &(&str, &'static str, Form)| {
-        let values = write(settings.pointer(pointer)?, *form)?;
-        Some(command(name, &[], &[place, &values].concat()))
+        Some(command(
+            name,
+            place,
+            write(settings.pointer(pointer)?, *form)?,
+        ))
     };
     table.iter().filter_map(read).collect()
 }
 
-/// Builds a command. Two dashes keep a negative number from being read as an option.
-fn command(name: &'static str, options: &[String], values: &[String]) -> DirectCommand {
-    let dashes = ["--".to_owned()];
+/// Builds a command without options.
+fn command(name: &'static str, place: &[String], values: Vec<String>) -> DirectCommand {
     DirectCommand {
         name,
-        arguments: [options, &dashes, values].concat(),
+        options: Vec::new(),
+        place: place.to_vec(),
+        values,
     }
 }
 

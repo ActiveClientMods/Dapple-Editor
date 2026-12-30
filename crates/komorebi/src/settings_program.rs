@@ -8,8 +8,9 @@ use schema::{Kind, Problem, Setting};
 use serde_json::Value;
 
 use crate::corrections::correct;
-use crate::direct::{find_commands, needs_workspaces};
+use crate::direct::{commands_of, find_commands, needs_workspaces};
 use crate::komorebic::{Komorebic, KomorebicError};
+use crate::live::Live;
 use crate::monitor::Monitor;
 use crate::open_window::OpenWindow;
 use crate::restart::is_kept;
@@ -70,6 +71,21 @@ pub trait SettingsProgram: Send + Sync {
     ///
     /// Fails at the first step that the program refuses. The rest then waits for the file.
     fn apply_at_once(&self, before: &Value, after: &Value) -> Result<(), KomorebicError>;
+
+    /// Lets the running program show changes that are not saved yet, or lets it go back when `wanted` is the
+    /// same as `saved`. What it can't show, or couldn't take back, waits until the changes are saved.
+    ///
+    /// `live` remembers what the program shows. It has to be the same one for each call.
+    ///
+    /// # Errors
+    ///
+    /// Fails at the first step that the program refuses. The next call goes on from there.
+    fn show_live(
+        &self,
+        saved: &Value,
+        wanted: &Value,
+        live: &mut Live,
+    ) -> Result<(), KomorebicError>;
 
     /// Whether the program is running.
     ///
@@ -152,6 +168,27 @@ impl Komorebi {
         }
     }
 
+    /// The new settings with the defaults of those that were taken out of the saved ones, as far as komorebi
+    /// tells them. Others stay out, as their value in use can be another one.
+    fn with_defaults(&self, saved: &Value, wanted: &Value) -> Result<Value, KomorebicError> {
+        let mut wanted = wanted.clone();
+        let (Some(saved), Some(all)) = (saved.as_object(), wanted.as_object_mut()) else {
+            return Ok(wanted);
+        };
+        let is_set = |value: Option<&Value>| value.is_some_and(|value| !value.is_null());
+        let is_taken_out = |name: &str| is_set(saved.get(name)) && !is_set(all.get(name));
+        if !saved.keys().any(|name| is_taken_out(name)) {
+            return Ok(wanted);
+        }
+        let mut described = self.describe().map_err(|error| error.0)?;
+        described.retain(|setting| is_taken_out(&setting.name));
+        let defaults = described
+            .into_iter()
+            .filter_map(|setting| Some((setting.name, setting.default?)));
+        all.extend(defaults);
+        Ok(wanted)
+    }
+
     /// Describes the whole file as one group.
     fn whole(&self) -> Result<Kind, DescribeError> {
         Ok(Kind::Group {
@@ -215,6 +252,33 @@ impl SettingsProgram for Komorebi {
         find_commands(before, after, &shown)
             .iter()
             .try_for_each(|command| self.komorebic.send(command))
+    }
+
+    fn show_live(
+        &self,
+        saved: &Value,
+        wanted: &Value,
+        live: &mut Live,
+    ) -> Result<(), KomorebicError> {
+        let mut shown = if live.has_workspaces() || needs_workspaces(saved, wanted) {
+            self.komorebic.shown()?
+        } else {
+            Vec::new()
+        };
+        live.add_workspaces(&mut shown);
+        let before = commands_of(saved, wanted, &shown);
+        let after = commands_of(&self.with_defaults(saved, wanted)?, wanted, &shown);
+        let in_use = if live.lacks_way_back(&before, &after) {
+            commands_of(&self.komorebic.settings_in_use()?, wanted, &[])
+        } else {
+            Vec::new()
+        };
+        for step in live.steps(&before, &after, &in_use) {
+            self.komorebic.send(step.command())?;
+            live.remember(step);
+        }
+        live.forget_saved(&before);
+        Ok(())
     }
 
     fn is_running(&self) -> Result<bool, KomorebicError> {

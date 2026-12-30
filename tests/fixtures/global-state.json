@@ -1,0 +1,13 @@
+{
+  "border_enabled": true,
+  "border_width": 4,
+  "border_offset": 0,
+  "border_style": "System",
+  "border_colours": {
+    "single": { "r": 92, "g": 138, "b": 100 },
+    "monocle": { "r": 10, "g": 20, "b": 30 }
+  },
+  "stackbar_mode": "OnStack",
+  "transparency_enabled": false,
+  "transparency_alpha": 200
+}
