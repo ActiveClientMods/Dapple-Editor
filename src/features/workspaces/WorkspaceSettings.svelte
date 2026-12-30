@@ -14,6 +14,7 @@
   import type { Editor } from "../../state/editor.svelte";
   import SettingRows from "../settings/SettingRows.svelte";
   import { rowId } from "../settings/target";
+  import WithPreview from "../settings/WithPreview.svelte";
   import FlipPicker from "./FlipPicker.svelte";
   import LayoutPicker from "./LayoutPicker.svelte";
   import WorkspacePreview from "./WorkspacePreview.svelte";
@@ -108,11 +109,11 @@
   {/if}
 {/snippet}
 
-<div class="workspace" id={rowId(path)}>
-  <div class="preview">
-    <WorkspacePreview {monitor} plan={plan(count)} layout={layoutName} bind:count />
-  </div>
-  <div class="settings">
+<div id={rowId(path)}>
+  <WithPreview>
+    {#snippet preview()}
+      <WorkspacePreview {monitor} plan={plan(count)} layout={layoutName} bind:count />
+    {/snippet}
     <SettingRows {editor} {path} settings={ordered} {fields} />
     <Button
       icon={X}
@@ -122,47 +123,11 @@
     >
       Remove this workspace
     </Button>
-  </div>
+  </WithPreview>
 </div>
 
 <style>
-  .workspace {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 24rem;
-    align-items: start;
-    gap: var(--space-4) var(--space-8);
-  }
-
-  /* It stays in view while the settings scroll by */
-  .preview {
-    position: sticky;
-    grid-area: 1 / 2;
-    inset-block-start: 0;
-  }
-
-  .settings {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
-    container: page / inline-size;
-  }
-
   p {
     color: var(--text-muted);
-  }
-
-  .settings > :global(ul) {
-    justify-self: stretch;
-  }
-
-  @container page (width < 46rem) {
-    .workspace {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .preview {
-      position: static;
-      grid-area: auto;
-    }
   }
 </style>

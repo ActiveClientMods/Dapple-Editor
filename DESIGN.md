@@ -72,6 +72,8 @@ The monitors are drawn to scale, as they stand on the desk, with a strip where t
 
 A preview stands next to the settings it shows and stays there while they scroll by. In a narrow window it stands above them. Choices that have a shape, such as layouts, are chosen by their picture.
 
+Borders, tabs, transparency and themes share one preview, a part of a desktop to scale. Only there, colours come from the settings and not from the tokens. The stripes behind the windows show how transparent they are.
+
 A rule is a sentence, such as "Program is player.exe". It opens to change its parts. A new one only gets into the file when it has a text, because an empty one could fit every window. An open window can be picked instead of writing the text.
 
 ## Motion

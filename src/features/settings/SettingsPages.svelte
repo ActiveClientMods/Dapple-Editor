@@ -5,6 +5,7 @@
   import type { Content } from "../../backend/generated/Content";
   import type { SettingsFile } from "../../backend/generated/SettingsFile";
   import { BACKUPS, FILE, MONITORS, MORE, otherSettings, PAGE_GROUPS, REVIEW, settingsOf } from "../../settings/pages";
+  import type { Focus } from "../../settings/look";
   import { listSettings, search } from "../../settings/search";
   import { isObject } from "../../settings/values";
   import { OpenWindows } from "../../state/open-windows.svelte";
@@ -17,6 +18,7 @@
   import BackupsPage from "../backups/BackupsPage.svelte";
   import FilePage from "../file/FilePage.svelte";
   import { setWindows } from "../rules/windows";
+  import LookPage from "../look/LookPage.svelte";
   import MonitorsPage from "../monitors/MonitorsPage.svelte";
   import Navigation from "../navigation/Navigation.svelte";
   import ReviewPage from "../review/ReviewPage.svelte";
@@ -50,8 +52,17 @@
 
   setWindows(new OpenWindows(untrack(() => backend)));
 
+  /** What has the focus in the preview of a page. Pages without one have none. */
+  const STARTS: Readonly<Record<string, Focus>> = {
+    Borders: "single",
+    Stackbar: "stack",
+    Transparency: "single",
+    Theme: "stack",
+  };
+
   const pages = PAGE_GROUPS.flatMap((group) => group.pages);
   const page = $derived(pages.find(({ title }) => title === place.page));
+  const start = $derived(STARTS[place.page]);
   const others = $derived(
     otherSettings(editor.settings, isObject(content.current) ? Object.keys(content.current) : []),
   );
@@ -116,6 +127,8 @@
           settings={settingsOf(page, editor.settings)}
           target={place.target}
         />
+      {:else if page && start}
+        <LookPage {...page} {editor} settings={settingsOf(page, editor.settings)} target={place.target} {start} />
       {:else if page}
         <SettingsPage {...page} {editor} settings={settingsOf(page, editor.settings)} target={place.target} />
       {:else if place.page === MORE}
