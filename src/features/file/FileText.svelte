@@ -1,74 +1,106 @@
 <!--
-  The text of the settings file with the numbers of its lines. One line can be marked. The browser
-  makes what scrolls reachable with the keyboard.
+  The text of the settings file in colours, with the numbers of its lines. Lines can be marked. The
+  browser makes what scrolls reachable with the keyboard.
 -->
 <script lang="ts">
+  import { tick } from "svelte";
+  import Code from "../../components/Code.svelte";
+  import { toLines } from "../../settings/json-tokens";
+
   /** What it shows. */
   interface Props {
     /** The text. */
     text: string;
-    /** The line to mark and to scroll to, counted from 1. */
-    marked?: number | null;
+    /** The numbers of lines to mark, counted from 1. A `problem` stops something, with a `warning` it goes on. */
+    marks?: ReadonlyMap<number, "problem" | "warning">;
+    /** The line to scroll to, counted from 1. Asking for the same line again needs a new object. */
+    target?: { readonly line: number } | undefined;
   }
 
-  const { text, marked }: Props = $props();
-  const lines = $derived(text.split(/\r?\n/));
-  const numbers = $derived(lines.map((_, index) => index + 1).join("\n"));
-  const at = $derived(marked ? marked - 1 : lines.length);
-  const before = $derived(lines.slice(0, at).map((line) => `${line}\n`));
-  const after = $derived(lines.slice(at + 1));
+  const { text, marks = new Map(), target }: Props = $props();
+  const lines = $derived(toLines(text).map((tokens, index) => ({ tokens, kind: marks.get(index + 1) })));
+  let shown: HTMLElement | undefined;
 
-  /**
-   * Scrolls to the marked line.
-   *
-   * @param line - The marked line.
-   */
-  function show(line: HTMLElement): void {
-    line.scrollIntoView({ block: "center" });
-  }
+  $effect(() => {
+    if (!target) return;
+    const { line } = target;
+    void tick().then(() => {
+      shown?.querySelector(`[data-line="${line}"]`)?.scrollIntoView({ block: "center" });
+    });
+  });
 </script>
 
-<div class="file" role="region" aria-label="Text of the settings file">
-  <pre class="numbers" aria-hidden="true">{numbers}</pre>
-  <pre class="text">{before.join("")}{#if marked}<mark {@attach show}>{`${lines[at] ?? ""}\n`}</mark>{/if}{after.join(
-      "\n",
-    )}</pre>
+<div class="file" role="region" aria-label="Text of the settings file" bind:this={shown}>
+  <div class="lines">
+    {#each lines as { tokens, kind }, index (index)}
+      <div class={["line", kind]} data-line={index + 1}>
+        <span class="number" aria-hidden="true">{index + 1}</span>
+        <pre>{#if kind}<mark><Code {tokens} /></mark>{:else}<Code {tokens} />{/if}</pre>
+      </div>
+    {/each}
+  </div>
 </div>
 
 <style>
   .file {
-    display: grid;
-    grid-template-columns: max-content minmax(max-content, 1fr);
     /* Something above it can be long. Then the page scrolls too */
     min-height: 12rem;
     overflow: auto;
-    border-block: 1px solid var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--sheet);
+    font: var(--type-file);
+  }
+
+  .lines {
+    width: max-content;
+    min-width: 100%;
+    padding-block: var(--space-2);
+  }
+
+  .line {
+    display: grid;
+    grid-template-columns: 5ch max-content;
+    gap: var(--space-4);
+    border-inline-start: 3px solid transparent;
+  }
+
+  .number {
+    position: sticky;
+    left: 0;
+    background: var(--sheet);
+    color: var(--text-muted);
+    text-align: end;
+    user-select: none;
   }
 
   pre {
+    /* Also for an empty line */
+    min-height: 1lh;
     margin: 0;
-    padding-block: var(--space-3);
-    font: var(--type-file);
+    padding-inline-end: var(--space-4);
+    font: inherit;
     tab-size: 4;
-  }
-
-  .numbers {
-    position: sticky;
-    left: 0;
-    padding-inline: 0 var(--space-4);
-    background: var(--paper);
-    color: var(--text-muted);
-    text-align: end;
-  }
-
-  .text {
-    overflow: visible;
     user-select: text;
   }
 
+  .problem,
+  .problem .number,
+  .warning,
+  .warning .number {
+    background: var(--hover);
+  }
+
+  .problem {
+    border-color: var(--danger);
+  }
+
+  .warning {
+    border-color: var(--warning);
+  }
+
   mark {
-    display: block;
-    background: var(--selected);
+    background: none;
     color: inherit;
   }
 </style>

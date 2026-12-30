@@ -11,6 +11,7 @@ mod monitor;
 mod open_window;
 mod restart;
 mod rules;
+mod schema_address;
 mod settings_program;
 mod system_commands;
 

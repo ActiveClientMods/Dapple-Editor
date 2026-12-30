@@ -35,8 +35,11 @@ Each colour is a pair in OKLCH, written once with `light-dark()`. The window fol
 | Text | `--text` | Headings, names of settings |
 | | `--text-muted` | Explanations, defaults, labels |
 | Ink | `--action`, `--action-hover`, `--on-action` | The main button, focus, the chosen page, the mark of a change |
+| Settings file | `--code-name`, `--code-text`, `--code-number`, `--code-word` | Names and values in the text of the file |
 | Problem | `--danger` | Something can't be saved or done |
 | Warning | `--warning` | Something works, but not as expected |
+
+The text of the settings file is the only place with more than one ink, as its parts are found faster by colour. Signs and comments stay muted there.
 
 Problems and warnings always come with an icon and a sentence, so nobody needs to tell colours apart. Text has a contrast of at least 4.5 to 1 on every surface, the edge of a control 3 to 1. A unit test checks each pair in both modes.
 

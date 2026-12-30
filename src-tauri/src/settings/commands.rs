@@ -9,6 +9,7 @@ use tauri_plugin_dialog::DialogExt;
 use tracing::error;
 
 use super::Settings;
+use super::check::FileCheck;
 use super::comparison::ComparedLine;
 use super::restore::EarlierVersion;
 use super::review::Review;
@@ -150,6 +151,16 @@ pub fn redo_edit(settings: State<'_, Settings>) -> Result<SettingsFile, String> 
 #[tauri::command(async)]
 pub fn review_settings(settings: State<'_, Settings>) -> Result<Review, String> {
     settings.review()
+}
+
+/// Checks the whole file with all changes, not only what was changed.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user when nothing can be checked or komorebi doesn't answer.
+#[tauri::command(async)]
+pub fn check_settings(settings: State<'_, Settings>) -> Result<FileCheck, String> {
+    settings.check_whole()
 }
 
 /// Saves all changes.

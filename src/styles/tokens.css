@@ -30,6 +30,12 @@
   --danger: light-dark(oklch(47% 0.165 27), oklch(77% 0.125 25));
   --warning: light-dark(oklch(46% 0.1 65), oklch(81% 0.115 80));
 
+  /* The text of a settings file */
+  --code-name: light-dark(oklch(43% 0.1 250), oklch(80% 0.085 250));
+  --code-text: light-dark(oklch(45% 0.1 45), oklch(82% 0.08 60));
+  --code-number: light-dark(oklch(42% 0.08 185), oklch(81% 0.085 185));
+  --code-word: light-dark(oklch(45% 0.13 315), oklch(81% 0.09 315));
+
   /* Type */
   --family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --family-file: "Cascadia Mono", Consolas, monospace;

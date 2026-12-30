@@ -1,7 +1,9 @@
 <!-- The lines of the file that change, with a few lines around them. -->
 <script lang="ts">
+  import { toTokens } from "../settings/json-tokens";
   import type { ComparedLine } from "../backend/generated/ComparedLine";
   import type { LineKind } from "../backend/generated/LineKind";
+  import Code from "./Code.svelte";
 
   /** What it shows. */
   interface Props {
@@ -27,7 +29,9 @@
           <span class="number" aria-hidden="true">{number}</span>
           <span aria-hidden="true">{SIGNS[kind].sign}</span>
           <span class="text">
-            {#if SIGNS[kind].word}<span class="unseen">{SIGNS[kind].word}</span>{/if}{text}
+            {#if SIGNS[kind].word}<span class="unseen">
+                {SIGNS[kind].word}
+              </span>{/if}{#if kind === "removed"}{text}{:else}<Code tokens={toTokens(text)} />{/if}
           </span>
         </div>
       {/each}

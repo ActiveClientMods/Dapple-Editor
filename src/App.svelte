@@ -2,6 +2,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import type { Backend } from "./backend/backend";
+  import type { Review } from "./backend/generated/Review";
   import FilePage from "./features/file/FilePage.svelte";
   import FilePath from "./features/file/FilePath.svelte";
   import NoFile from "./features/file/NoFile.svelte";
@@ -16,7 +17,7 @@
   import { setPreferences } from "./features/preferences/preferences";
   import type { PreferenceState } from "./state/preferences.svelte";
   import type { Place } from "./state/place.svelte";
-  import type { SavePreview } from "./state/save-preview.svelte";
+  import type { AboutFile } from "./state/about-file.svelte";
   import type { Saving } from "./state/saving.svelte";
 
   /** What the window needs. */
@@ -30,7 +31,7 @@
     /** Saves the file and compares it with the disk. */
     saving: Saving;
     /** Knows what saving would do. */
-    preview: SavePreview;
+    preview: AboutFile<Review>;
     /** What is connected to this computer. */
     monitors: ConnectedMonitors;
     /** The page that is shown. */

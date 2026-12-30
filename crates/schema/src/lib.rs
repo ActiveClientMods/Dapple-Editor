@@ -6,10 +6,12 @@
 
 mod check;
 mod expected;
+mod hint;
 mod node;
 mod reader;
 mod setting;
 
 pub use check::{Problem, check};
+pub use hint::find_hints;
 pub use reader::read;
 pub use setting::{Choice, Kind, Setting, Variant};

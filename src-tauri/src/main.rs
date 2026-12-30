@@ -41,6 +41,7 @@ fn main() -> tauri::Result<()> {
             log::window_entry::write_log,
             preferences::commands::change_preferences,
             preferences::commands::describe_dapple,
+            settings::commands::check_settings,
             settings::commands::choose_settings,
             settings::commands::compare_with_backup,
             settings::commands::compare_with_disk,

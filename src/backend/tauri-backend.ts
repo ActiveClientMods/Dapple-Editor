@@ -4,6 +4,7 @@ import type { AboutDapple } from "./generated/AboutDapple";
 import type { ComparedLine } from "./generated/ComparedLine";
 import type { Desktop } from "./generated/Desktop";
 import type { EarlierVersion } from "./generated/EarlierVersion";
+import type { FileCheck } from "./generated/FileCheck";
 import type { FileOnDisk } from "./generated/FileOnDisk";
 import type { OpenWindow } from "./generated/OpenWindow";
 import type { Preferences } from "./generated/Preferences";
@@ -154,6 +155,15 @@ export class TauriBackend implements Backend {
    */
   reviewSettings(): Promise<Review> {
     return invoke("review_settings");
+  }
+
+  /**
+   * Checks the whole file with all changes, not only what was changed.
+   *
+   * @returns What was found, with the lines.
+   */
+  checkSettings(): Promise<FileCheck> {
+    return invoke("check_settings");
   }
 
   /**

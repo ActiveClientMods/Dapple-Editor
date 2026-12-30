@@ -5,7 +5,7 @@ import { Descriptions } from "../../../src/state/descriptions.svelte";
 import { OpenFile } from "../../../src/state/open-file.svelte";
 import { Place } from "../../../src/state/place.svelte";
 import { PreferenceState } from "../../../src/state/preferences.svelte";
-import { SavePreview } from "../../../src/state/save-preview.svelte";
+import { AboutFile } from "../../../src/state/about-file.svelte";
 import { Saving } from "../../../src/state/saving.svelte";
 import type { FakeBackend } from "./fake-backend";
 
@@ -19,7 +19,7 @@ export async function startApp(backend: FakeBackend): Promise<void> {
   const openFile = new OpenFile(backend);
   const descriptions = new Descriptions(backend);
   const saving = new Saving(backend, openFile);
-  const preview = new SavePreview(backend, openFile);
+  const preview = new AboutFile(openFile, () => backend.reviewSettings());
   const monitors = new ConnectedMonitors(backend);
   const preferences = new PreferenceState(backend);
   await preferences.load();

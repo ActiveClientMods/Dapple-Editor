@@ -12,7 +12,7 @@ import { Descriptions } from "./state/descriptions.svelte";
 import { OpenFile } from "./state/open-file.svelte";
 import { Place } from "./state/place.svelte";
 import { PreferenceState } from "./state/preferences.svelte";
-import { SavePreview } from "./state/save-preview.svelte";
+import { AboutFile } from "./state/about-file.svelte";
 import { Saving } from "./state/saving.svelte";
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -27,7 +27,7 @@ if (!target) throw new Error("The page has no element for the app.");
 const openFile = new OpenFile(backend);
 const descriptions = new Descriptions(backend);
 const saving = new Saving(backend, openFile);
-const preview = new SavePreview(backend, openFile);
+const preview = new AboutFile(openFile, () => backend.reviewSettings());
 const monitors = new ConnectedMonitors(backend);
 const preferences = new PreferenceState(backend);
 // What the user doesn't want to see shouldn't flash up either

@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 use crate::expected::expected;
 use crate::setting::{Kind, Setting, Variant};
 
-/// A value that a program would refuse.
+/// Something about a value that the user should know. Usually a program would refuse it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Problem {
     /// Where it is, seen from the checked value.

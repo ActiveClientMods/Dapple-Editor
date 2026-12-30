@@ -1,5 +1,6 @@
 //! The settings file that is open in the window.
 
+mod check;
 pub mod commands;
 mod comparison;
 mod only_inside;

@@ -3,7 +3,7 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use document::Change;
+use document::{Change, ValuePath};
 use schema::{Kind, Problem, Setting};
 use serde_json::Value;
 
@@ -13,6 +13,7 @@ use crate::monitor::Monitor;
 use crate::open_window::OpenWindow;
 use crate::restart::is_kept;
 use crate::rules::find_wrong_patterns;
+use crate::schema_address::{self, find_other_version};
 
 /// A program with a settings file. The app knows nothing else about it.
 pub trait SettingsProgram: Send + Sync {
@@ -36,6 +37,20 @@ pub trait SettingsProgram: Send + Sync {
     ///
     /// Fails with a sentence for the user when the program can't tell what it allows.
     fn find_problems(&self, settings: &Value) -> Result<Vec<Problem>, DescribeError>;
+
+    /// Finds everything in the settings that the program accepts, but probably not as it was meant.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when the program can't tell what it allows.
+    fn find_hints(&self, settings: &Value) -> Result<Vec<Problem>, DescribeError>;
+
+    /// The installed version.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when nobody can tell.
+    fn version(&self) -> Result<String, KomorebicError>;
 
     /// Lets the program itself read a file, without using it.
     ///
@@ -127,6 +142,14 @@ impl Komorebi {
             config_home,
         }
     }
+
+    /// Describes the whole file as one group.
+    fn whole(&self) -> Result<Kind, DescribeError> {
+        Ok(Kind::Group {
+            settings: self.describe()?,
+            refuses_others: false,
+        })
+    }
 }
 
 impl SettingsProgram for Komorebi {
@@ -146,13 +169,21 @@ impl SettingsProgram for Komorebi {
     }
 
     fn find_problems(&self, settings: &Value) -> Result<Vec<Problem>, DescribeError> {
-        let whole = Kind::Group {
-            settings: self.describe()?,
-            refuses_others: false,
-        };
-        let mut problems = schema::check(&whole, settings);
+        let mut problems = schema::check(&self.whole()?, settings);
         problems.extend(find_wrong_patterns(settings));
         Ok(problems)
+    }
+
+    fn find_hints(&self, settings: &Value) -> Result<Vec<Problem>, DescribeError> {
+        let mut hints = schema::find_hints(&self.whole()?, settings);
+        let address = ValuePath::new(vec![schema_address::NAME.into()]);
+        hints.retain(|hint| hint.path != address);
+        hints.extend(find_other_version(settings, &self.version()?));
+        Ok(hints)
+    }
+
+    fn version(&self) -> Result<String, KomorebicError> {
+        self.komorebic.version()
     }
 
     fn check_file(&self, file: &Path) -> Result<(), CheckError> {

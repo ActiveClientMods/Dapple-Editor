@@ -4,7 +4,9 @@ Dapple has no list of komorebi's settings. It asks the installed version with `k
 
 `crates/schema` turns it into descriptions: name, explanation, default and the kind of value. It knows only JSON Schema and nothing about komorebi. A part that it doesn't understand can still be edited as JSON.
 
-The same descriptions check values. `komorebic check` then reads the finished file as well, before it replaces the old one.
+The same descriptions check values. Saving only looks at problems. The page "Settings file" also has hints, such as names that komorebi ignores, see `crates/schema/src/hint.rs`. The address in `$schema` is never loaded. It is only compared with the installed version.
+
+`komorebic check` then reads the finished file as well, before it replaces the old one.
 
 ## Corrections
 

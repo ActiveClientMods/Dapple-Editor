@@ -3,6 +3,7 @@ import type { AboutDapple } from "../../../src/backend/generated/AboutDapple";
 import type { ComparedLine } from "../../../src/backend/generated/ComparedLine";
 import type { Desktop } from "../../../src/backend/generated/Desktop";
 import type { EarlierVersion } from "../../../src/backend/generated/EarlierVersion";
+import type { FileCheck } from "../../../src/backend/generated/FileCheck";
 import type { FileOnDisk } from "../../../src/backend/generated/FileOnDisk";
 import type { FoundProblem } from "../../../src/backend/generated/FoundProblem";
 import type { OpenWindow } from "../../../src/backend/generated/OpenWindow";
@@ -28,6 +29,9 @@ export class FakeBackend implements Backend {
 
   /** What the review finds. */
   problems: FoundProblem[] = [];
+
+  /** What a check of the whole file finds. */
+  check: FileCheck = { version: "0.1.41", findings: [] };
 
   /** What is connected. A test can plug something in or out. */
   desktop: Desktop = { monitors: [], isCertain: true, unmeasuredVersion: null };
@@ -243,6 +247,15 @@ export class FakeBackend implements Backend {
       text: JSON.stringify(after),
     }));
     return Promise.resolve({ problems: this.problems, keptUntilRestart: [], lines: added.length > 0 ? [added] : [] });
+  }
+
+  /**
+   * Checks nothing.
+   *
+   * @returns What a test wants it to find.
+   */
+  checkSettings(): Promise<FileCheck> {
+    return Promise.resolve(this.check);
   }
 
   /**

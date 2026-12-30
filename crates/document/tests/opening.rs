@@ -2,7 +2,7 @@
 
 mod support;
 
-use document::{Document, DocumentError};
+use document::{Document, DocumentError, ValuePath};
 use serde_json::json;
 
 /// Texts that are written in unusual ways.
@@ -100,4 +100,24 @@ fn given_an_extension_of_json_that_komorebi_does_not_read_when_it_is_opened_then
 fn given_a_number_that_is_too_large_when_the_file_is_opened_then_the_error_names_the_line() {
     let error = Document::from_bytes(b"{\n\n  \"a\": 1e999\n}").unwrap_err();
     assert_eq!(error, DocumentError::NumberTooLarge { line: 3 });
+}
+
+#[test]
+fn given_a_text_when_the_line_of_a_value_is_asked_for_then_it_is_that_of_its_name() {
+    let text = "// first\n{\n  \"a\":\n    [1,\n    { \"b\": 2 }],\n  \"c\": 3,\n  \"c\": 4\n}";
+    let document = Document::from_bytes(text.as_bytes()).unwrap();
+    for (path, line) in [
+        (vec![], 2),
+        (vec!["a".into()], 3),
+        (vec!["a".into(), 0.into()], 4),
+        (vec!["a".into(), 1.into(), "b".into()], 5),
+        // The last one counts
+        (vec!["c".into()], 7),
+        // Not there, so it is where it is missing
+        (vec!["a".into(), 1.into(), "x".into()], 5),
+        (vec!["x".into(), "y".into()], 2),
+    ] {
+        let path = ValuePath::new(path);
+        assert_eq!(document.line_of(&path), line, "{path}");
+    }
 }
