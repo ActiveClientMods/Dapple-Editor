@@ -3,6 +3,7 @@
   import LineComparison from "../../components/LineComparison.svelte";
   import Notice from "../../components/Notice.svelte";
   import PageHeading from "../../components/PageHeading.svelte";
+  import Sheet from "../../components/Sheet.svelte";
   import type { Editor } from "../../state/editor.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
   import type { Place } from "../../state/place.svelte";
@@ -42,7 +43,7 @@
     {#if review && review.lines.length > 0}
       <div>
         <h2>Lines in the file</h2>
-        <LineComparison parts={review.lines} />
+        <Sheet><LineComparison parts={review.lines} /></Sheet>
       </div>
     {/if}
   {/if}

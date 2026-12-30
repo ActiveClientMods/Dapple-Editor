@@ -4,6 +4,7 @@
   import type { SettingChange } from "../../backend/generated/SettingChange";
   import Button from "../../components/Button.svelte";
   import Notice from "../../components/Notice.svelte";
+  import Sheet from "../../components/Sheet.svelte";
   import { nameOf, writePath } from "../../settings/describe-change";
   import type { Editor } from "../../state/editor.svelte";
   import type { Place } from "../../state/place.svelte";
@@ -40,36 +41,38 @@
 
 <div>
   <h2>Changes</h2>
-  <ul>
-    {#each changes as change (writePath(change.path))}
-      <li>
-        <div class="what">
-          <ChangedValues {change} />
-          {#if kept.has(writePath(change.path))}
-            <Notice kind="warning" text="komorebi keeps using the old value until you restart it." />
-          {/if}
-        </div>
-        <div class="actions">
-          <Button
-            label={`Show: ${nameOf(change.path)}`}
-            onclick={() => {
-              place.show(change.path);
-            }}
-          >
-            Show
-          </Button>
-          <Button
-            label={`Discard: ${nameOf(change.path)}`}
-            onclick={(button: HTMLElement) => {
-              discard(change, button);
-            }}
-          >
-            Discard
-          </Button>
-        </div>
-      </li>
-    {/each}
-  </ul>
+  <Sheet>
+    <ul>
+      {#each changes as change (writePath(change.path))}
+        <li>
+          <div class="what">
+            <ChangedValues {change} />
+            {#if kept.has(writePath(change.path))}
+              <Notice kind="warning" text="komorebi keeps using the old value until you restart it." />
+            {/if}
+          </div>
+          <div class="actions">
+            <Button
+              label={`Show: ${nameOf(change.path)}`}
+              onclick={() => {
+                place.show(change.path);
+              }}
+            >
+              Show
+            </Button>
+            <Button
+              label={`Discard: ${nameOf(change.path)}`}
+              onclick={(button: HTMLElement) => {
+                discard(change, button);
+              }}
+            >
+              Discard
+            </Button>
+          </div>
+        </li>
+      {/each}
+    </ul>
+  </Sheet>
 </div>
 
 <style>
@@ -84,7 +87,10 @@
     align-items: start;
     justify-content: space-between;
     gap: var(--space-2) var(--space-4);
-    padding-block: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  li + li {
     border-block-start: 1px solid var(--rule);
   }
 

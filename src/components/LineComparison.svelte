@@ -40,7 +40,6 @@
     /* Text that is only for screen readers stays inside, so it can't make the window scroll */
     position: relative;
     overflow-x: auto;
-    border-block: 1px solid var(--rule);
     font: var(--type-file);
     tab-size: 4;
     user-select: text;
