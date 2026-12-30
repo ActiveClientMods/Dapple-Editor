@@ -15,6 +15,7 @@ use super::review::Review;
 use super::save::{FileOnDisk, Reapplied, SaveOutcome};
 use super::settings_edit::SettingsEdit;
 use super::settings_file::SettingsFile;
+use crate::question::ask;
 use crate::unsaved::may_go_on;
 
 /// Opens the settings file that komorebi uses, or answers with nothing if there is none yet.
@@ -202,6 +203,31 @@ pub fn compare_with_backup(
     id: u64,
 ) -> Result<Vec<Vec<ComparedLine>>, String> {
     settings.compare_with_backup(id)
+}
+
+/// Deletes one earlier version of the open file for good, or all of them without an `id`. It asks first.
+/// The answer is whether the user agreed.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user when a version can't be deleted.
+#[tauri::command(async)]
+pub fn delete_backups(
+    window: Window,
+    settings: State<'_, Settings>,
+    id: Option<u64>,
+) -> Result<bool, String> {
+    let text = match id {
+        Some(_) => "Delete this backup? It can't be brought back.",
+        None => {
+            "Delete all backups of this file, also the first one? They can't be brought back. \
+             Your settings stay as they are."
+        }
+    };
+    if !ask(&window, text, "Delete", "Cancel").blocking_show() {
+        return Ok(false);
+    }
+    settings.delete_backups(id).map(|()| true)
 }
 
 /// Replaces the file by an earlier version. The answer is nothing when the user wants to keep changes

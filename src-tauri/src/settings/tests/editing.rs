@@ -122,7 +122,9 @@ mod given_no_file {
     fn when_komorebi_is_missing_then_the_user_hears_about_it() {
         let komorebic = Komorebic::new("komorebic", Arc::new(NoPrograms));
         let program = Komorebi::new(komorebic, None);
-        let settings = Settings::new(Box::new(program), Box::new(WindowsFiles), PathBuf::new());
+        let files = Box::new(WindowsFiles);
+        let preferences = Place::with("{}").preferences();
+        let settings = Settings::new(Box::new(program), files, PathBuf::new(), preferences);
         assert!(settings.find().unwrap_err().contains("Install komorebi"));
     }
 }

@@ -11,6 +11,7 @@ import { ConnectedMonitors } from "./state/connected-monitors.svelte";
 import { Descriptions } from "./state/descriptions.svelte";
 import { OpenFile } from "./state/open-file.svelte";
 import { Place } from "./state/place.svelte";
+import { PreferenceState } from "./state/preferences.svelte";
 import { SavePreview } from "./state/save-preview.svelte";
 import { Saving } from "./state/saving.svelte";
 import "./styles/tokens.css";
@@ -28,5 +29,11 @@ const descriptions = new Descriptions(backend);
 const saving = new Saving(backend, openFile);
 const preview = new SavePreview(backend, openFile);
 const monitors = new ConnectedMonitors(backend);
-mount(App, { target, props: { backend, openFile, descriptions, saving, preview, monitors, place: new Place() } });
+const preferences = new PreferenceState(backend);
+// What the user doesn't want to see shouldn't flash up either
+await preferences.load();
+mount(App, {
+  target,
+  props: { backend, openFile, descriptions, saving, preview, monitors, preferences, place: new Place() },
+});
 await Promise.all([openFile.find(), descriptions.load()]);

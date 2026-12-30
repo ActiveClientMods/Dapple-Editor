@@ -2,6 +2,7 @@
 
 mod editing;
 mod keeping_changes;
+mod preferring;
 mod restoring;
 mod saving_changes;
 
@@ -100,7 +101,14 @@ impl Place {
     fn settings(&self, used: Option<PathBuf>, is_running: bool) -> Settings {
         let program = FakeProgram { used, is_running };
         let backups = self.folder.path().join("backups");
-        Settings::new(Box::new(program), Box::new(WindowsFiles), backups)
+        let files = Box::new(WindowsFiles);
+        Settings::new(Box::new(program), files, backups, self.preferences())
+    }
+
+    /// The preferences of a new start.
+    fn preferences(&self) -> Arc<PreferenceStore> {
+        let folder = self.folder.path().join("data");
+        Arc::new(PreferenceStore::open(Box::new(WindowsFiles), folder))
     }
 
     /// What is in the file now.
@@ -118,7 +126,7 @@ impl Place {
         fs::read_dir(self.folder.path())
             .unwrap()
             .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-            .filter(|name| name != "komorebi.json" && name != "backups")
+            .filter(|name| name != "komorebi.json" && name != "backups" && name != "data")
             .collect()
     }
 }

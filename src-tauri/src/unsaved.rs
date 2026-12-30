@@ -1,11 +1,10 @@
 //! Asks before changes are lost that are not saved yet.
 
 use tauri::{Manager, Runtime, Window, WindowEvent};
-use tauri_plugin_dialog::{
-    DialogExt, MessageDialogBuilder, MessageDialogButtons, MessageDialogKind,
-};
+use tauri_plugin_dialog::MessageDialogBuilder;
 use tracing::error;
 
+use crate::question::ask;
 use crate::settings::Settings;
 
 /// Asks before the window closes while changes wait. Without changes it just closes.
@@ -37,14 +36,6 @@ pub fn may_go_on<R: Runtime>(window: &Window<R>, settings: &Settings) -> bool {
 
 /// The question, with a button that gives the changes up.
 fn question<R: Runtime>(window: &Window<R>, give_up: &str) -> MessageDialogBuilder<R> {
-    window
-        .dialog()
-        .message("Some changes are not saved yet. They will be lost.")
-        .title("Dapple")
-        .kind(MessageDialogKind::Warning)
-        .parent(window)
-        .buttons(MessageDialogButtons::OkCancelCustom(
-            give_up.to_owned(),
-            "Keep editing".to_owned(),
-        ))
+    let text = "Some changes are not saved yet. They will be lost.";
+    ask(window, text, give_up, "Keep editing")
 }

@@ -30,4 +30,5 @@ if (!existsSync(file)) copyFileSync(resolve(ROOT, "tests/fixtures/komorebi.json"
 
 // Windows looks next to the app first, so the app finds this one and not an installed one
 await run("cargo", "build", "--package", "test-komorebic");
-await run("bun", "--bun", "tauri", "dev");
+// Another name keeps backups, preferences and the log away from those of an installed Dapple
+await run("bun", "--bun", "tauri", "dev", "--config", "src-tauri/tauri.dev.conf.json");

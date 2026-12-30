@@ -7,10 +7,10 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use crate::file_system::FileSystem;
 use crate::reason::Reason;
 
-/// How many backups of a file are kept besides the first one.
+/// How many backups of a file are kept besides the first one, if nobody chose another number.
 const KEPT: usize = 10;
 
-/// What the name of the first backup of a file starts with. It is never removed.
+/// What the name of the first backup of a file starts with. Only the user can remove it.
 const FIRST: &str = "first-";
 
 /// The end of the name of every backup.
@@ -81,13 +81,25 @@ pub struct Backups<'files> {
     files: &'files dyn FileSystem,
     /// Holds one folder for each file.
     folder: PathBuf,
+    /// How many backups of a file are kept besides the first one.
+    kept: usize,
 }
 
 impl<'files> Backups<'files> {
     /// Uses this folder, which doesn't have to exist yet.
     #[must_use]
     pub fn new(files: &'files dyn FileSystem, folder: PathBuf) -> Self {
-        Self { files, folder }
+        Self {
+            files,
+            folder,
+            kept: KEPT,
+        }
+    }
+
+    /// Keeps another number of backups of each file besides the first one.
+    #[must_use]
+    pub fn keeping(self, kept: usize) -> Self {
+        Self { kept, ..self }
     }
 
     /// The backups of a file, the newest one first.
@@ -174,20 +186,29 @@ impl<'files> Backups<'files> {
             .map_err(write_error)
     }
 
-    /// Removes the oldest backups of a file. The first one and the last ten always stay.
+    /// Removes the oldest backups of a file. The first one and the last few always stay.
     ///
     /// # Errors
     ///
     /// Fails when a backup can't be removed.
     pub fn remove_old(&self, file: &Path) -> Result<(), BackupError> {
         let backups = self.list(file)?;
-        let old = backups.iter().filter(|backup| !backup.is_first).skip(KEPT);
-        for backup in old {
-            self.files
-                .remove(&backup.path)
-                .map_err(|error| BackupError::Remove(error.into()))?;
-        }
-        Ok(())
+        let mut old = backups
+            .iter()
+            .filter(|backup| !backup.is_first)
+            .skip(self.kept);
+        old.try_for_each(|backup| self.remove(backup))
+    }
+
+    /// Removes a backup for good, also the first one of a file.
+    ///
+    /// # Errors
+    ///
+    /// Fails when it can't be removed.
+    pub fn remove(&self, backup: &Backup) -> Result<(), BackupError> {
+        self.files
+            .remove(&backup.path)
+            .map_err(|error| BackupError::Remove(error.into()))
     }
 
     /// The folder for the backups of a file. Its name is the path, so that people can find it.
@@ -228,7 +249,7 @@ pub enum BackupError {
     /// A new backup has other content than it should.
     #[error("The backup reads back differently from what was written. Check the disk for errors.")]
     Different,
-    /// An old backup can't be removed.
-    #[error("An old backup can't be removed. {0}")]
+    /// A backup can't be removed.
+    #[error("A backup can't be deleted. {0}")]
     Remove(Reason),
 }

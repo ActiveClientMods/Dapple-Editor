@@ -1,11 +1,10 @@
 import { render } from "@testing-library/svelte";
 import type { Setting } from "../../../src/backend/generated/Setting";
-import { WINDOWS } from "../../../src/features/rules/windows";
 import SettingsPage from "../../../src/features/settings/SettingsPage.svelte";
 import type { JsonObject } from "../../../src/settings/values";
 import { Editor } from "../../../src/state/editor.svelte";
-import { OpenWindows } from "../../../src/state/open-windows.svelte";
 import { OpenFile } from "../../../src/state/open-file.svelte";
+import { contextsFor } from "./contexts";
 import { FakeBackend } from "./fake-backend";
 
 /** A page that is shown, and what is behind it. */
@@ -28,6 +27,6 @@ export async function showPage(settings: readonly Setting[], saved: JsonObject =
   const openFile = new OpenFile(backend);
   await openFile.find();
   const props = { title: "Page", summary: "About it.", editor: new Editor(openFile, settings), settings };
-  render(SettingsPage, { props, context: new Map([[WINDOWS, new OpenWindows(backend)]]) });
+  render(SettingsPage, { props, context: contextsFor(backend) });
   return { backend, openFile };
 }

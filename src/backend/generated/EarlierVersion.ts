@@ -10,6 +10,6 @@ export type EarlierVersion = {
  */
 id: number, 
 /**
- * Whether it is the version from before the first change that Dapple saved.
+ * Whether it is the first one. It stays until the user deletes it.
  */
 isFirst: boolean, };

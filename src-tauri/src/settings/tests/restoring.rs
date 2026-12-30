@@ -51,6 +51,37 @@ mod given_earlier_versions {
     }
 
     #[test]
+    fn when_one_is_deleted_then_only_the_others_are_left() {
+        let place = Place::with(FIRST);
+        let settings = place.open();
+        let first = save(&settings, 2);
+        let second = save(&settings, 3);
+
+        settings.delete_backups(Some(first)).unwrap();
+
+        let left: Vec<_> = settings.backups().unwrap();
+        assert_eq!(left.iter().map(|one| one.id).collect::<Vec<_>>(), [second]);
+        let again = settings.delete_backups(Some(first)).unwrap_err();
+        assert!(again.contains("isn't there any more"), "{again}");
+    }
+
+    #[test]
+    fn when_all_are_deleted_then_the_file_stays_and_the_next_save_makes_a_first_one_again() {
+        let place = Place::with(FIRST);
+        let settings = place.open();
+        save(&settings, 2);
+        save(&settings, 3);
+        let text = place.text();
+
+        settings.delete_backups(None).unwrap();
+
+        assert_eq!(settings.backups(), Ok(Vec::new()));
+        assert_eq!(place.text(), text);
+        save(&settings, 4);
+        assert!(settings.backups().unwrap()[0].is_first);
+    }
+
+    #[test]
     fn when_one_is_restored_then_the_file_has_its_bytes_and_the_newer_version_is_kept() {
         let place = Place::with(FIRST);
         let settings = place.open();

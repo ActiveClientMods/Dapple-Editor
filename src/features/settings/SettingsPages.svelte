@@ -12,6 +12,7 @@
     MORE,
     otherSettings,
     PAGE_GROUPS,
+    PREFERENCES,
     REVIEW,
     settingsOf,
   } from "../../settings/pages";
@@ -33,6 +34,7 @@
   import MonitorsPage from "../monitors/MonitorsPage.svelte";
   import { iconOf } from "../navigation/icons";
   import Navigation from "../navigation/Navigation.svelte";
+  import PreferencesPage from "../preferences/PreferencesPage.svelte";
   import ReviewPage from "../review/ReviewPage.svelte";
   import SearchField from "../search/SearchField.svelte";
   import SearchResults from "../search/SearchResults.svelte";
@@ -104,6 +106,7 @@
         { title: FILE, icon: iconOf(FILE), changes: 0 },
       ],
     },
+    { title: "Dapple", entries: [{ title: PREFERENCES, icon: iconOf(PREFERENCES), changes: 0 }] },
   ]);
 </script>
 
@@ -157,7 +160,9 @@
       {:else if place.page === REVIEW}
         <ReviewPage {editor} {openFile} {preview} {place} />
       {:else if place.page === BACKUPS}
-        <BackupsPage {backend} {openFile} {saving} />
+        <BackupsPage {backend} {openFile} {saving} {place} />
+      {:else if place.page === PREFERENCES}
+        <PreferencesPage {backend} />
       {:else}
         <FilePage {backend} {openFile} {saving} {file} />
       {/if}

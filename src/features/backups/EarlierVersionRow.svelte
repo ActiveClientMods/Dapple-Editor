@@ -1,10 +1,12 @@
-<!-- One earlier version: when it was replaced, how it differs, and a button that restores it. -->
+<!-- One earlier version: when it was replaced, how it differs, and buttons that restore and delete it. -->
 <script lang="ts">
+  import Trash2 from "@lucide/svelte/icons/trash-2";
   import type { Backend } from "../../backend/backend";
   import { describeFailure } from "../../backend/describe-failure";
   import type { EarlierVersion } from "../../backend/generated/EarlierVersion";
   import Button from "../../components/Button.svelte";
   import Fold from "../../components/Fold.svelte";
+  import IconButton from "../../components/IconButton.svelte";
   import LineComparison from "../../components/LineComparison.svelte";
   import Notice from "../../components/Notice.svelte";
   import type { Saving } from "../../state/saving.svelte";
@@ -17,9 +19,11 @@
     saving: Saving;
     /** The version. */
     version: EarlierVersion;
+    /** Deletes the version. */
+    ondelete: () => void;
   }
 
-  const { backend, saving, version }: Props = $props();
+  const { backend, saving, version, ondelete }: Props = $props();
   const time = $derived(
     new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "medium" }).format(version.id),
   );
@@ -31,7 +35,7 @@
       {#snippet title()}
         <span class="title">
           <span class="time">Until {time}</span>
-          {#if version.isFirst}<span class="first">Before the first change</span>{/if}
+          {#if version.isFirst}<span class="first">First backup</span>{/if}
         </span>
       {/snippet}
       {#await backend.compareWithBackup(version.id) then parts}
@@ -46,8 +50,9 @@
       {/await}
     </Fold>
   </div>
-  <div class="restore">
+  <div class="actions">
     <Button label={`Restore: until ${time}`} onclick={() => void saving.restore(version.id)}>Restore</Button>
+    <IconButton icon={Trash2} label={`Delete: until ${time}`} onclick={ondelete} />
   </div>
 </div>
 
@@ -61,11 +66,11 @@
     align-content: center;
     justify-items: start;
     grid-template-columns: minmax(0, 1fr);
-    min-height: 2.375rem;
+    min-height: var(--control);
   }
 
   .about > :global(button) {
-    max-width: calc(100% - 7rem);
+    max-width: calc(100% - 8.5rem);
   }
 
   .about > :global(div) {
@@ -73,8 +78,10 @@
     margin-block-start: var(--space-3);
   }
 
-  /* The button stays on the line with the time, also when the comparison is open */
-  .restore {
+  /* The buttons stay on the line with the time, also when the comparison is open */
+  .actions {
+    display: flex;
+    gap: var(--space-1);
     position: absolute;
     inset-block-start: 0;
     inset-inline-end: 0;

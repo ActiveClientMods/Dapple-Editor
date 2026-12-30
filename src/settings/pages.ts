@@ -117,6 +117,9 @@ export const FILE = "Settings file";
 /** The title of the page with earlier versions of the file. */
 export const BACKUPS = "Backups";
 
+/** The title of the page for Dapple itself. */
+export const PREFERENCES = "Preferences";
+
 /** The title of the page that shows what saving would do. The navigation doesn't have it. */
 export const REVIEW = "Review";
 

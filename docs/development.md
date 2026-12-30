@@ -26,11 +26,14 @@ src/                  the window, in Svelte. It never touches files itself
 src-tauri/            the app, in Rust
   src/desktop.rs      which monitors are connected, from komorebi or else from Windows
   src/log/            writes the log file, see logging.md
+  src/preferences/    what the user chose for Dapple itself
+  src/question.rs     asks before something is lost
   src/settings/       the settings file that is open: editing, reviewing and saving it
   src/unsaved.rs      asks before changes are lost
   src/window.rs       opens the window and keeps WebView2 as quiet as it can be
   capabilities/       what the window may use
   tauri.conf.json     the window, its security policy and the build
+  tauri.dev.conf.json the other name of the app during development
   tauri.e2e.conf.json what the build for the end-to-end tests may do besides
   tauri.installer.conf.json  adds the licences of all libraries to the installer
   installer/          the picture in the installer, and what it does besides
@@ -71,7 +74,7 @@ komorebi is not open source, and its license restricts sharing software that is 
 
 `bun run dev` and the tests never touch the settings or the komorebi of your computer. They set `KOMOREBI_CONFIG_HOME` to a folder with invented settings, `target/dev` or `tests/out/settings`. The stand-in from `crates/test-komorebic` lies next to the app as `komorebic.exe`, where Windows looks first. It fails when the variable isn't set, instead of looking for a real file.
 
-On many computers `KOMOREBI_CONFIG_HOME` already leads to real settings. So a build for development reads any file, but it only writes to the folder in `DAPPLE_INVENTED_SETTINGS` and to its own backups. The same scripts set this variable. See `OnlyInside` in `src-tauri/src/settings`.
+On many computers `KOMOREBI_CONFIG_HOME` already leads to real settings. So a build for development reads any file, but it only writes to the folder in `DAPPLE_INVENTED_SETTINGS` and to the one where Dapple keeps its own files. The same scripts set this variable, and give the app another name, so that an installed Dapple keeps its backups and preferences for itself. See `OnlyInside` in `src-tauri/src/settings`.
 
 ## Saving
 

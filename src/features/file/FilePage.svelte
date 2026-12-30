@@ -16,7 +16,7 @@
   /** What it needs. */
   interface Props {
     /** The Rust part of the app. */
-    backend: Pick<Backend, "openLog" | "listBackups" | "compareWithBackup">;
+    backend: Pick<Backend, "openLog" | "listBackups" | "compareWithBackup" | "deleteBackups">;
     /** The state of the settings file. */
     openFile: OpenFile;
     /** Restores an earlier version. */

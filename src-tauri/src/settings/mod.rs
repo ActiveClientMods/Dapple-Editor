@@ -11,7 +11,7 @@ mod settings_edit;
 mod settings_file;
 
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use document::Draft;
 use komorebi::{Monitor, OpenWindow, SettingsProgram};
@@ -23,6 +23,7 @@ pub use self::only_inside::OnlyInside;
 use self::opened_file::OpenedFile;
 use self::settings_edit::SettingsEdit;
 use self::settings_file::{Content, SettingsFile};
+use crate::preferences::PreferenceStore;
 
 /// The sentence for a step that needs an open file.
 const NOTHING_OPEN: &str = "No settings file is open. Choose one first.";
@@ -42,6 +43,8 @@ pub struct Settings {
     files: Box<dyn FileSystem>,
     /// Where earlier versions of the file go.
     backup_folder: PathBuf,
+    /// What the user chose for Dapple itself.
+    preferences: Arc<PreferenceStore>,
     /// The file that is open.
     opened: Mutex<Option<OpenedFile>>,
 }
@@ -52,21 +55,28 @@ impl Settings {
         program: Box<dyn SettingsProgram>,
         files: Box<dyn FileSystem>,
         backup_folder: PathBuf,
+        preferences: Arc<PreferenceStore>,
     ) -> Self {
         Self {
             program,
             files,
             backup_folder,
+            preferences,
             opened: Mutex::new(None),
         }
     }
 
-    /// Opens the file that the program uses. There is nothing to open if it doesn't exist yet.
+    /// Opens the file that the user wants at the start. Usually that is the one that the program uses.
+    /// There is nothing to open if it doesn't exist yet.
     ///
     /// # Errors
     ///
     /// Fails with a sentence for the user when the file can't be found or read.
     fn find(&self) -> Result<Option<SettingsFile>, String> {
+        let last = self.preferences.start_file();
+        if let Some(last) = last.filter(|path| path.exists()) {
+            return self.open(&last).map(Some);
+        }
         let found = self.program.find().map_err(|error| {
             warn!("The settings file was not found");
             error.to_string()
@@ -90,6 +100,7 @@ impl Settings {
             "Opened the settings file"
         );
         *self.lock() = Some(opened);
+        self.preferences.remember_file(path);
         Ok(view)
     }
 
@@ -226,7 +237,8 @@ impl Settings {
 
     /// The earlier versions of all files.
     fn backup_store(&self) -> Backups<'_> {
-        Backups::new(&*self.files, self.backup_folder.clone())
+        let kept = self.preferences.preferences().kept_backups;
+        Backups::new(&*self.files, self.backup_folder.clone()).keeping(kept.into())
     }
 
     /// The open file. Nobody else can use it until the result is dropped.

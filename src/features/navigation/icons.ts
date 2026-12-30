@@ -7,10 +7,11 @@ import ListFilter from "@lucide/svelte/icons/list-filter";
 import Monitor from "@lucide/svelte/icons/monitor";
 import Palette from "@lucide/svelte/icons/palette";
 import PanelTop from "@lucide/svelte/icons/panel-top";
+import Settings from "@lucide/svelte/icons/settings";
 import Spline from "@lucide/svelte/icons/spline";
 import Square from "@lucide/svelte/icons/square";
 import type { Component } from "svelte";
-import { ANIMATIONS, BACKUPS, FILE, MONITORS } from "../../settings/pages";
+import { ANIMATIONS, BACKUPS, FILE, MONITORS, PREFERENCES } from "../../settings/pages";
 
 /** The picture of each page in the navigation. */
 const ICONS: Readonly<Record<string, Component<{ size: string }>>> = {
@@ -24,6 +25,7 @@ const ICONS: Readonly<Record<string, Component<{ size: string }>>> = {
   Theme: Palette,
   [BACKUPS]: History,
   [FILE]: FileBraces,
+  [PREFERENCES]: Settings,
 };
 
 /**

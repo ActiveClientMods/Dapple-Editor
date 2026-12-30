@@ -7,6 +7,7 @@ import type { JsonObject, SettingsPath } from "../../../../src/settings/values";
 import { ConnectedMonitors } from "../../../../src/state/connected-monitors.svelte";
 import { Editor } from "../../../../src/state/editor.svelte";
 import { OpenFile } from "../../../../src/state/open-file.svelte";
+import { contextsFor } from "../../support/contexts";
 import { FakeBackend } from "../../support/fake-backend";
 import { inventDesktop } from "../../support/monitors";
 import { describeSetting, WHOLE } from "../../support/settings";
@@ -57,8 +58,8 @@ async function show({ saved = {}, isCertain = true, settings = SETTINGS, target 
   const monitors = new ConnectedMonitors(backend);
   await monitors.look();
   const editor = new Editor(openFile, settings);
-  // `target` is also a name that `render` knows, so the properties need their own object
-  render(MonitorsPage, { props: { title: "Monitors", summary: "About them.", editor, monitors, settings, target } });
+  const props = { title: "Monitors", summary: "About them.", editor, monitors, settings, target };
+  render(MonitorsPage, { props, context: contextsFor(backend) });
   return backend;
 }
 
