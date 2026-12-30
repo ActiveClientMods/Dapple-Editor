@@ -1,7 +1,7 @@
 <!-- One earlier version: when it was replaced, how it differs, and buttons that restore and delete it. -->
 <script lang="ts">
   import Trash2 from "@lucide/svelte/icons/trash-2";
-  import type { Backend } from "../../backend/backend";
+  import type { FileBackend } from "../../backend/file-backend";
   import { describeFailure } from "../../backend/describe-failure";
   import type { EarlierVersion } from "../../backend/generated/EarlierVersion";
   import Button from "../../components/Button.svelte";
@@ -9,21 +9,24 @@
   import IconButton from "../../components/IconButton.svelte";
   import LineComparison from "../../components/LineComparison.svelte";
   import Notice from "../../components/Notice.svelte";
+  import type { Splitter } from "../../settings/json-tokens";
   import type { Saving } from "../../state/saving.svelte";
 
   /** What the row needs. */
   interface Props {
     /** Compares versions. */
-    backend: Pick<Backend, "compareWithBackup">;
+    backend: Pick<FileBackend<unknown, never, unknown>, "compareWithBackup">;
     /** Restores the version. */
-    saving: Saving;
+    saving: Pick<Saving, "restore">;
     /** The version. */
     version: EarlierVersion;
     /** Deletes the version. */
     ondelete: () => void;
+    /** Splits a text into pieces that differ in colour. Without it, it is a settings file. */
+    split?: Splitter;
   }
 
-  const { backend, saving, version, ondelete }: Props = $props();
+  const { backend, saving, version, ondelete, split }: Props = $props();
   const time = $derived(
     new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "medium" }).format(version.id),
   );
@@ -43,7 +46,7 @@
           <p>Your file has the same content.</p>
         {:else}
           <p>What restoring it changes in your file:</p>
-          <LineComparison {parts} />
+          <LineComparison {parts} {...split && { split }} />
         {/if}
       {:catch failure}
         <Notice text={describeFailure(failure)} />

@@ -87,7 +87,7 @@ describe("Given a change", () => {
 
   describe("When it can't be saved", () => {
     test("Then the reason is known and the change stays", async () => {
-      const { openFile, saving } = await openAndChange({ saveSettings: () => fail("The disk is full.") });
+      const { openFile, saving } = await openAndChange({ saveFile: () => fail("The disk is full.") });
       expect(await saving.save()).toBeUndefined();
       expect(openFile.steps.failure).toBe("The disk is full.");
       expect(openFile.changes).toHaveLength(1);
@@ -135,10 +135,10 @@ describe("Given a saved change", () => {
 describe("Given no change", () => {
   describe("When it is saved", () => {
     test("Then nothing is written", async () => {
-      const saveSettings = mock(() => fail("Never."));
-      const { saving } = await open({ saveSettings });
+      const saveFile = mock(() => fail("Never."));
+      const { saving } = await open({ saveFile });
       expect(await saving.save()).toBeUndefined();
-      expect(saveSettings).not.toHaveBeenCalled();
+      expect(saveFile).not.toHaveBeenCalled();
     });
   });
 
@@ -263,7 +263,7 @@ describe("Given a file that is gone", () => {
 describe("Given a failure that the user hasn't read yet", () => {
   describe("When they come back to the window", () => {
     test("Then it is still there", async () => {
-      const { openFile, saving } = await openAndChange({ saveSettings: () => fail("The disk is full.") });
+      const { openFile, saving } = await openAndChange({ saveFile: () => fail("The disk is full.") });
       await saving.save();
       await saving.look();
       expect(openFile.steps.failure).toBe("The disk is full.");
@@ -289,7 +289,7 @@ describe("Given no file", () => {
   describe("When the user comes back", () => {
     test("Then nothing is compared", async () => {
       const compareWithDisk = mock(() => fail("Never."));
-      const { saving } = await open({ findSettings: () => Promise.resolve(null), compareWithDisk });
+      const { saving } = await open({ findFile: () => Promise.resolve(null), compareWithDisk });
       await saving.look();
       expect(compareWithDisk).not.toHaveBeenCalled();
     });

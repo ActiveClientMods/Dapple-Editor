@@ -79,6 +79,10 @@ impl<Files: FileSystem> FileSystem for OnlyInside<Files> {
     fn has_other_names(&self, path: &Path) -> io::Result<bool> {
         self.files.has_other_names(path)
     }
+
+    fn wait(&self) {
+        self.files.wait();
+    }
 }
 
 #[cfg(test)]

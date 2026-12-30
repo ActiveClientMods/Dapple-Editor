@@ -1,8 +1,8 @@
 //! Reviewing and saving.
 
 use super::*;
-use crate::settings::comparison::LineKind;
-use crate::settings::save::SaveOutcome;
+use crate::files::SaveOutcome;
+use crate::files::comparison::LineKind;
 
 /// The messages after saving. Fails the test if it didn't work.
 fn save(settings: &Settings) -> Vec<String> {

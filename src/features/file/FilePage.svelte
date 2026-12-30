@@ -67,7 +67,7 @@
     {/if}
   {/if}
   <div class="actions">
-    <Button look={mistake ? "primary" : "plain"} onclick={() => void openFile.openInEditor()}>Open in editor</Button>
+    <Button look={mistake ? "primary" : "plain"} onclick={() => void openFile.openOutside()}>Open in editor</Button>
     <Button onclick={() => void openFile.readAgain()}>Read again</Button>
     <Button onclick={() => void openFile.choose()}>Choose another file</Button>
     {#if mistake ?? descriptions}<OpenLog openLog={() => backend.openLog()} />{/if}

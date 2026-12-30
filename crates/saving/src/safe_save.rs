@@ -8,6 +8,9 @@ use crate::backups::{Backup, BackupError, Backups};
 use crate::file_system::FileSystem;
 use crate::reason::Reason;
 
+/// How many moments a save waits for another program that uses the file. Together they are about a second.
+const MOMENTS: usize = 20;
+
 /// A file and the content it had when it was read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenedFile {
@@ -56,7 +59,7 @@ pub struct Saved {
 /// A file that nobody needs any more and that couldn't be removed.
 #[derive(Debug, thiserror::Error)]
 pub enum Leftover {
-    /// The temporary file next to the settings file.
+    /// The temporary file next to the original.
     #[error("The temporary file \"{path}\" can't be removed. {reason}")]
     Candidate {
         /// The file that can be deleted.
@@ -156,8 +159,12 @@ impl<'files> SafeSave<'files> {
         let result = created
             .map_err(|error| SaveError::Candidate(error.into()))
             .and_then(|()| check(&candidate).map_err(SaveError::Rejected))
-            .and_then(|()| self.expect_unchanged(file))
-            .and_then(|()| self.put_in_place(file, &target, &candidate, content, &backup));
+            .and_then(|()| {
+                self.when_not_in_use(|| {
+                    self.expect_unchanged(file)?;
+                    self.put_in_place(file, &target, &candidate, content, &backup)
+                })
+            });
         let leftover = match &result {
             // The new content is only in the temporary file
             Err(SaveError::Moved { .. }) => None,
@@ -182,6 +189,24 @@ impl<'files> SafeSave<'files> {
                 .chain(old_backup.map(Leftover::Backup))
                 .collect(),
         })
+    }
+
+    /// Tries a step again for a while, as long as only another program is in the way.
+    ///
+    /// Virus scanners and search indexes open a file for a moment after it was written. The step has to compare
+    /// the file each time, as the other program may also be one that writes.
+    fn when_not_in_use(&self, step: impl Fn() -> Result<(), SaveError>) -> Result<(), SaveError> {
+        for _ in 0..MOMENTS {
+            match step() {
+                Err(SaveError::Replace(reason) | SaveError::Unreadable(reason))
+                    if reason.is_in_use() =>
+                {
+                    self.files.wait();
+                }
+                result => return result,
+            }
+        }
+        step()
     }
 
     /// Stops when another program wrote to the file or removed it.
@@ -260,23 +285,23 @@ fn candidate_path(target: &Path, now: SystemTime) -> PathBuf {
 #[derive(Debug, thiserror::Error)]
 pub enum SaveError {
     /// The file can't be read.
-    #[error("The settings file can't be read. {0}")]
+    #[error("The file can't be read. {0}")]
     Unreadable(Reason),
     /// The file is gone.
     #[error(
-        "The settings file isn't there any more, so nothing was saved. Put it back or open another one."
+        "The file isn't there any more, so nothing was saved. Put it back or open another one."
     )]
     Missing,
     /// Another program wrote to the file.
     #[error(
-        "Another program changed the settings file, so nothing was saved. Choose what to do with your changes."
+        "Another program changed the file, so nothing was saved. Choose what to do with your changes."
     )]
     ChangedOnDisk,
     /// The backup failed. Without one nothing is changed.
     #[error("Nothing was saved, as there would be no way back. {0}")]
     Backup(BackupError),
     /// The temporary file can't be written.
-    #[error("Nothing was saved, as no new file can be written next to the settings file. {0}")]
+    #[error("Nothing was saved, as no new file can be written next to it. {0}")]
     Candidate(Reason),
     /// There is already a file with the name of the temporary file.
     #[error("Nothing was saved, as there is already a file \"{0}\". Try again.")]
@@ -285,11 +310,11 @@ pub enum SaveError {
     #[error("Nothing was saved. {0}")]
     Rejected(String),
     /// The original can't be replaced. It is as before.
-    #[error("Nothing was saved, as the settings file can't be replaced. {0}")]
+    #[error("Nothing was saved, as the file can't be replaced. {0}")]
     Replace(Reason),
     /// Windows removed the original and couldn't rename the new file.
     #[error(
-        "The new settings are saved, but under the name \"{candidate}\". Rename that file to the name of your settings file. {reason}"
+        "The new content is saved, but under the name \"{candidate}\". Rename that file to the name of your own. {reason}"
     )]
     Moved {
         /// The file with the new content.
@@ -299,7 +324,7 @@ pub enum SaveError {
     },
     /// A file with several names could only be written in part.
     #[error(
-        "The settings file may be incomplete now. Restore the backup \"{backup}\" before you use it. {reason}"
+        "The file may be incomplete now. Restore the backup \"{backup}\" before you use it. {reason}"
     )]
     Overwrite {
         /// The complete version from before.

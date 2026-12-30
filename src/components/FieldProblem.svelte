@@ -1,6 +1,7 @@
 <!--
   Why a field refuses what was written. It floats below the part of the field with the anchor `--field`, so nothing
-  moves when it appears. As a popover, it isn't cut off by what is around the field.
+  moves when it appears. Fields are mostly at the right edge, so it grows to the left. One at the left edge sets
+  `--problem-side` to `span-right`. As a popover, it isn't cut off by what is around the field.
 -->
 <script lang="ts">
   /** What it shows. */
@@ -28,7 +29,7 @@
 <style>
   span {
     position-anchor: --field;
-    position-area: bottom span-left;
+    position-area: bottom var(--problem-side, span-left);
     position-try-fallbacks: flip-inline, flip-block;
     /* It goes with its field when that is scrolled away */
     position-visibility: anchors-visible;

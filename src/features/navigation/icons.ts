@@ -3,6 +3,7 @@ import Blend from "@lucide/svelte/icons/blend";
 import Ellipsis from "@lucide/svelte/icons/ellipsis";
 import FileBraces from "@lucide/svelte/icons/file-braces";
 import History from "@lucide/svelte/icons/history";
+import Keyboard from "@lucide/svelte/icons/keyboard";
 import ListFilter from "@lucide/svelte/icons/list-filter";
 import Monitor from "@lucide/svelte/icons/monitor";
 import Palette from "@lucide/svelte/icons/palette";
@@ -11,11 +12,12 @@ import Settings from "@lucide/svelte/icons/settings";
 import Spline from "@lucide/svelte/icons/spline";
 import Square from "@lucide/svelte/icons/square";
 import type { Component } from "svelte";
-import { ANIMATIONS, BACKUPS, FILE, MONITORS, PREFERENCES } from "../../settings/pages";
+import { ANIMATIONS, BACKUPS, FILE, HOTKEYS, MONITORS, PREFERENCES } from "../../settings/pages";
 
 /** The picture of each page in the navigation. */
 const ICONS: Readonly<Record<string, Component<{ size: string }>>> = {
   [MONITORS]: Monitor,
+  [HOTKEYS]: Keyboard,
   Rules: ListFilter,
   Behaviour: AppWindow,
   Borders: Square,

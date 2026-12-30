@@ -12,12 +12,17 @@ import type { Reapplied } from "./generated/Reapplied";
 import type { Review } from "./generated/Review";
 import type { SaveOutcome } from "./generated/SaveOutcome";
 import type { Setting } from "./generated/Setting";
+import type { SettingChange } from "./generated/SettingChange";
 import type { SettingsEdit } from "./generated/SettingsEdit";
 import type { SettingsFile } from "./generated/SettingsFile";
 import type { WindowEntry } from "./generated/WindowEntry";
+import { TauriHotkeyBackend } from "./tauri-hotkey-backend";
 
 /** Talks to the Rust part through Tauri. */
 export class TauriBackend implements Backend {
+  /** The same for the script with the hotkeys. */
+  readonly hotkeys = new TauriHotkeyBackend();
+
   /**
    * Writes an entry to the log file.
    *
@@ -61,7 +66,7 @@ export class TauriBackend implements Backend {
    *
    * @returns The file, or nothing if there is none yet.
    */
-  findSettings(): Promise<SettingsFile | null> {
+  findFile(): Promise<SettingsFile | null> {
     return invoke("find_settings");
   }
 
@@ -70,7 +75,7 @@ export class TauriBackend implements Backend {
    *
    * @returns The file, or nothing if the user chose none or keeps the changes.
    */
-  chooseSettings(): Promise<SettingsFile | null> {
+  chooseFile(): Promise<SettingsFile | null> {
     return invoke("choose_settings");
   }
 
@@ -80,7 +85,7 @@ export class TauriBackend implements Backend {
    * @param dropsChanges - Whether the user already agreed to that. Otherwise they are asked first.
    * @returns The file as it is now, or nothing if the user keeps the changes.
    */
-  readSettingsAgain(dropsChanges: boolean): Promise<SettingsFile | null> {
+  readFileAgain(dropsChanges: boolean): Promise<SettingsFile | null> {
     return invoke("read_settings_again", { dropsChanges });
   }
 
@@ -89,7 +94,7 @@ export class TauriBackend implements Backend {
    *
    * @returns A promise that is done when the program starts.
    */
-  openInEditor(): Promise<void> {
+  openOutside(): Promise<void> {
     return invoke("open_in_editor");
   }
 
@@ -126,7 +131,7 @@ export class TauriBackend implements Backend {
    * @param edit - The change.
    * @returns The file with all changes.
    */
-  editSettings(edit: SettingsEdit): Promise<SettingsFile> {
+  editFile(edit: SettingsEdit): Promise<SettingsFile> {
     return invoke("edit_settings", { edit });
   }
 
@@ -180,7 +185,7 @@ export class TauriBackend implements Backend {
    *
    * @returns How it ended.
    */
-  saveSettings(): Promise<SaveOutcome> {
+  saveFile(): Promise<SaveOutcome<SettingsFile>> {
     return invoke("save_settings");
   }
 
@@ -198,7 +203,7 @@ export class TauriBackend implements Backend {
    *
    * @returns The file, and the changes that don't fit any more.
    */
-  reapplyChanges(): Promise<Reapplied> {
+  reapplyChanges(): Promise<Reapplied<SettingsFile, SettingChange>> {
     return invoke("reapply_changes");
   }
 
@@ -237,7 +242,7 @@ export class TauriBackend implements Backend {
    * @param id - The version.
    * @returns How it ended, or nothing if the user keeps the changes.
    */
-  restoreBackup(id: number): Promise<SaveOutcome | null> {
+  restoreBackup(id: number): Promise<SaveOutcome<SettingsFile> | null> {
     return invoke("restore_backup", { id });
   }
 }

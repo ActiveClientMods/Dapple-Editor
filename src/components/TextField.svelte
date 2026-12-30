@@ -22,6 +22,8 @@
     after?: Snippet;
     /** Gets the element where the text is written. */
     attachment?: Attachment<HTMLInputElement>;
+    /** Why the text can't be used, if only others can tell. */
+    problem?: string | undefined;
     /** Says why a text isn't allowed. */
     check?: (text: string) => string | undefined;
     /** Called with the text while it is written, also when it isn't allowed. */
@@ -39,6 +41,7 @@
     before,
     after,
     attachment,
+    problem,
     check = () => undefined,
     oninput,
     onchange,
@@ -48,7 +51,7 @@
   /** Why the text in the field isn't allowed, together with the value that was there before. */
   let refused = $state.raw<{ reason: string; value: string | undefined }>();
   // Another value from outside, for example after undoing, makes the old reason pointless
-  const reason = $derived(refused?.value === value ? refused?.reason : undefined);
+  const reason = $derived(refused?.value === value ? refused?.reason : problem);
 
   /**
    * Passes a text on if it is allowed.

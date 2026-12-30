@@ -8,12 +8,15 @@
 
   /** What it needs. */
   interface Props {
-    /** The state of the settings file. */
-    openFile: OpenFile;
+    /** The state of the file. */
+    openFile: {
+      readonly file?: { readonly path: string } | undefined;
+      readonly steps: Pick<OpenFile["steps"], "failure">;
+    };
     /** Knows what just happened. */
-    saving: Saving;
-    /** Knows whether komorebi shows the changes. */
-    live: LiveChanges;
+    saving: Pick<Saving, "messages" | "canTakeBack" | "takeBack">;
+    /** Knows whether komorebi shows the changes. Only needed for a file where it can. */
+    live?: LiveChanges;
   }
 
   const { openFile, saving, live }: Props = $props();
@@ -22,7 +25,7 @@
 {#if openFile.file}
   <div class="path">
     {#if openFile.steps.failure}<Notice text={openFile.steps.failure} />{/if}
-    {#if live.failure}<Notice text={live.failure} />{/if}
+    {#if live?.failure}<Notice text={live.failure} />{/if}
     <!-- It is always there, as screen readers only read what appears in something they already know -->
     <div role="status">
       {#each saving.messages as message (message)}<p>{message}</p>{/each}

@@ -12,15 +12,20 @@ import type { Reapplied } from "../../../src/backend/generated/Reapplied";
 import type { Review } from "../../../src/backend/generated/Review";
 import type { SaveOutcome } from "../../../src/backend/generated/SaveOutcome";
 import type { Setting } from "../../../src/backend/generated/Setting";
+import type { SettingChange } from "../../../src/backend/generated/SettingChange";
 import type { SettingsEdit } from "../../../src/backend/generated/SettingsEdit";
 import type { SettingsFile } from "../../../src/backend/generated/SettingsFile";
 import type { JsonValue } from "../../../src/backend/generated/serde_json/JsonValue";
 import { isSame, type JsonObject, valueAt } from "../../../src/settings/values";
 import { fail } from "./fail";
+import { FakeHotkeyBackend } from "./fake-hotkey-backend";
 import { findChanges } from "./find-changes";
 
 /** Stands in for the Rust part. It keeps the settings in memory and changes them as the real one does. */
 export class FakeBackend implements Backend {
+  /** The script with the hotkeys. */
+  readonly hotkeys = new FakeHotkeyBackend();
+
   /** The settings on the pretended disk. A test can change them like another program. Without any, the file is gone. */
   disk: JsonObject | undefined;
 
@@ -143,7 +148,7 @@ export class FakeBackend implements Backend {
    *
    * @returns The file.
    */
-  findSettings(): Promise<SettingsFile | null> {
+  findFile(): Promise<SettingsFile | null> {
     return Promise.resolve(this.view());
   }
 
@@ -152,7 +157,7 @@ export class FakeBackend implements Backend {
    *
    * @returns The file.
    */
-  chooseSettings(): Promise<SettingsFile | null> {
+  chooseFile(): Promise<SettingsFile | null> {
     return Promise.resolve(this.view());
   }
 
@@ -162,7 +167,7 @@ export class FakeBackend implements Backend {
    * @returns The file without changes.
    * @throws An error if the file is gone.
    */
-  readSettingsAgain(): Promise<SettingsFile | null> {
+  readFileAgain(): Promise<SettingsFile | null> {
     this.#load();
     return Promise.resolve(this.view());
   }
@@ -172,7 +177,7 @@ export class FakeBackend implements Backend {
    *
    * @returns A promise that is done at once.
    */
-  openInEditor(): Promise<void> {
+  openOutside(): Promise<void> {
     return Promise.resolve();
   }
 
@@ -209,7 +214,7 @@ export class FakeBackend implements Backend {
    * @param edit - The change.
    * @returns The file with it.
    */
-  editSettings(edit: SettingsEdit): Promise<SettingsFile> {
+  editFile(edit: SettingsEdit): Promise<SettingsFile> {
     this.#past.push(this.current);
     this.#future = [];
     this.current = structuredClone(this.current);
@@ -283,7 +288,7 @@ export class FakeBackend implements Backend {
    *
    * @returns How it ended.
    */
-  saveSettings(): Promise<SaveOutcome> {
+  saveFile(): Promise<SaveOutcome<SettingsFile>> {
     if (this.problems.some(({ isNew }) => isNew)) return Promise.resolve({ kind: "hasProblems" });
     if (!isSame(this.disk, this.saved)) return Promise.resolve({ kind: "changedOnDisk" });
     return Promise.resolve(this.#write(this.current, "Saved."));
@@ -327,7 +332,7 @@ export class FakeBackend implements Backend {
    * @param id - The version.
    * @returns How it ended.
    */
-  restoreBackup(id: number): Promise<SaveOutcome | null> {
+  restoreBackup(id: number): Promise<SaveOutcome<SettingsFile> | null> {
     if (!isSame(this.disk, this.saved)) return Promise.resolve({ kind: "changedOnDisk" });
     return Promise.resolve(this.#write(this.versions[id] ?? {}, "Restored."));
   }
@@ -347,7 +352,7 @@ export class FakeBackend implements Backend {
    *
    * @returns The file and the changes that don't fit.
    */
-  reapplyChanges(): Promise<Reapplied> {
+  reapplyChanges(): Promise<Reapplied<SettingsFile, SettingChange>> {
     const changes = findChanges(this.saved, this.current);
     this.#load();
     const fits = changes.map(({ path, before }) => isSame(valueAt(this.saved, path), before ?? undefined));
@@ -366,7 +371,7 @@ export class FakeBackend implements Backend {
    * @param message - What to tell the user.
    * @returns How it ended.
    */
-  #write(settings: JsonObject, message: string): SaveOutcome {
+  #write(settings: JsonObject, message: string): SaveOutcome<SettingsFile> {
     const previous = this.versions.push(this.saved) - 1;
     this.disk = settings;
     this.#load();

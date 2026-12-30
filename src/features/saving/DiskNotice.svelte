@@ -1,27 +1,35 @@
 <!-- What the user has to know or decide because another program changed the file on the disk. -->
-<script lang="ts">
+<script lang="ts" generics="Lost">
+  import type { Snippet } from "svelte";
   import Button from "../../components/Button.svelte";
   import Notice from "../../components/Notice.svelte";
   import type { Saving } from "../../state/saving.svelte";
-  import ChangedValues from "./ChangedValues.svelte";
 
   /** What it needs. */
   interface Props {
     /** Knows what happened on the disk. */
-    saving: Saving;
+    saving: Pick<Saving, "failure" | "conflict" | "reapply" | "drop" | "keepEditing" | "look" | "forgetLost"> & {
+      readonly lost: readonly Lost[];
+    };
+    /** What the file is called in a sentence. */
+    name: string;
+    /** The title of the page where another file can be chosen. */
+    page: string;
+    /** Shows a change that didn't fit any more. */
+    change: Snippet<[Lost]>;
   }
 
-  const { saving }: Props = $props();
+  const { saving, name, page, change }: Props = $props();
   const isEmpty = $derived(!saving.conflict && !saving.failure && saving.lost.length === 0);
 </script>
 
 <!-- It is always there, as screen readers only read what appears in something they already know -->
-<div role="status" aria-label="Changes on the disk" class={{ filled: !isEmpty }}>
+<div role="status" aria-label={`Changes of the ${name} on the disk`} class={{ filled: !isEmpty }}>
   {#if saving.failure}<Notice text={saving.failure} />{/if}
   {#if saving.conflict === "changed"}
     <Notice
       kind="warning"
-      text="Another program changed the settings file. Your changes are still here, but they are not saved."
+      text={`Another program changed the ${name}. Your changes are still here, but they are not saved.`}
     />
     <div class="actions">
       <Button onclick={() => void saving.reapply()}>Load it and apply my changes again</Button>
@@ -37,7 +45,7 @@
   {:else if saving.conflict === "missing"}
     <Notice
       kind="warning"
-      text="The settings file isn't there any more. Put it back, or choose another one on the page “Settings file”."
+      text={`The ${name} isn't there any more. Put it back, or choose another one on the page “${page}”.`}
     />
     <div class="actions">
       <Button onclick={() => void saving.look()}>Look again</Button>
@@ -56,8 +64,8 @@
       text="These changes were not made again, as the same places are different in the new content."
     />
     <ul>
-      {#each saving.lost as change (change.path.join("\n"))}
-        <li><ChangedValues {change} /></li>
+      {#each saving.lost as lost, index (index)}
+        <li>{@render change(lost)}</li>
       {/each}
     </ul>
     <div class="actions">

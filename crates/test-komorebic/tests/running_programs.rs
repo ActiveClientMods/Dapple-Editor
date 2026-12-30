@@ -8,7 +8,7 @@ use std::fs;
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-use komorebi::{CommandRunner, RunError, SystemCommands};
+use programs::{CommandRunner, RunError, SystemCommands};
 use tempfile::tempdir;
 
 /// The stand-in.

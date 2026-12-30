@@ -57,7 +57,7 @@ impl Settings {
     /// Whether the program runs with this file.
     fn is_in_use(&self, path: &Path) -> Result<bool, String> {
         let used = self.program.find().map_err(|error| error.to_string())?;
-        if !used.is_some_and(|used| super::save::is_same_file(&used, path)) {
+        if !used.is_some_and(|used| crate::files::is_same_file(&used, path)) {
             return Ok(false);
         }
         self.program.is_running().map_err(|error| error.to_string())

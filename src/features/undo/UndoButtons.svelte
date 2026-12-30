@@ -7,8 +7,8 @@
 
   /** What the buttons need. */
   interface Props {
-    /** The state of the settings file. */
-    openFile: OpenFile;
+    /** The state of the file. */
+    openFile: Pick<OpenFile, "canUndo" | "canRedo" | "undo" | "redo">;
   }
 
   const { openFile }: Props = $props();

@@ -4,6 +4,8 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::os::windows::io::AsRawHandle;
 use std::path::{Path, PathBuf};
+use std::thread;
+use std::time::Duration;
 
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{
@@ -12,6 +14,9 @@ use windows::Win32::Storage::FileSystem::{
 use windows::core::{HSTRING, PCWSTR};
 
 use crate::file_system::FileSystem;
+
+/// How long a moment is.
+const MOMENT: Duration = Duration::from_millis(50);
 
 /// The files on the disks of this computer.
 #[derive(Debug, Clone, Copy, Default)]
@@ -101,6 +106,10 @@ impl FileSystem for WindowsFiles {
         // SAFETY: the file stays open until the call returns, and Windows only fills the structure
         unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle()), &raw mut information) }?;
         Ok(information.nNumberOfLinks > 1)
+    }
+
+    fn wait(&self) {
+        thread::sleep(MOMENT);
     }
 }
 

@@ -1,4 +1,4 @@
-//! Compares the text of the settings file before and after saving.
+//! Compares the text of a file before and after saving.
 
 use serde::Serialize;
 use similar::{ChangeTag, TextDiff};

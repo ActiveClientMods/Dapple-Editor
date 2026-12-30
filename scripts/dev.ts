@@ -1,6 +1,6 @@
 /**
- * Starts the app for development. It gets invented settings and a stand-in for `komorebic`, so
- * nothing touches the settings and the komorebi of this computer.
+ * Starts the app for development. It gets invented settings, invented hotkeys, and stand-ins for `komorebic`
+ * and AutoHotkey, so nothing touches the files and programs of this computer.
  *
  * @packageDocumentation
  */
@@ -25,10 +25,15 @@ async function run(...command: string[]): Promise<void> {
 }
 
 mkdirSync(SETTINGS, { recursive: true });
-const file = resolve(SETTINGS, "komorebi.json");
-if (!existsSync(file)) copyFileSync(resolve(ROOT, "tests/fixtures/komorebi.json"), file);
+for (const [sample, name] of [
+  ["komorebi.json", "komorebi.json"],
+  ["hotkeys.ahk", "komorebi.ahk"],
+] as const) {
+  const file = resolve(SETTINGS, name);
+  if (!existsSync(file)) copyFileSync(resolve(ROOT, "tests/fixtures", sample), file);
+}
 
-// Windows looks next to the app first, so the app finds this one and not an installed one
-await run("cargo", "build", "--package", "test-komorebic");
+// A build for development only uses the programs next to it, and no installed ones
+await run("cargo", "build", "--package", "test-komorebic", "--package", "test-autohotkey");
 // Another name keeps backups, preferences and the log away from those of an installed Dapple
 await run("bun", "--bun", "tauri", "dev", "--config", "src-tauri/tauri.dev.conf.json");

@@ -18,6 +18,27 @@ A dot marks what you changed, and the page has the number of its changes. Ctrl+Z
 - **Animations** has a preview that plays when you ask for it. With "Own curve", you can drag two handles.
 - **More** has everything that has no place on another page, also names that komorebi doesn't know. They are often spelling mistakes.
 
+## Change your hotkeys
+
+The page "Hotkeys" shows the keys in your script for AutoHotkey 2. Dapple looks for a running script that uses komorebi, and then for `komorebi.ahk` in the folder of your settings and in your user folder. "Choose another script" opens any other one, and Dapple remembers it.
+
+The hotkeys are in the order of the script and below its headings, such as `; --- Focus ---`. Some only work while a condition from `#HotIf` is true. Then the page says which one. Click a hotkey to change it:
+
+- **Keys:** write them, such as "Alt + H" or `!h`. Or click "Record" and press them. Other programs don't notice the keys while Dapple records, so nothing else happens.
+- **Action:** choose a command of komorebi. A few letters are enough to find it, and Dapple shows what it needs. "Own code" takes everything else that AutoHotkey can do.
+
+"Add hotkey" adds one at the end of its group, and the cross removes one. "The same as the next one" means that two hotkeys share their code.
+
+The lower edge belongs to the script while you are on this page. Undo, "Review" and "Save" work as they do for the settings, and the backups of the script are at the end of the page. AutoHotkey reads the script before it is saved. If it finds a mistake, nothing is saved. If the script is running, it then starts again with the new hotkeys, so what its variables held is gone.
+
+Dapple changes only the lines of the hotkeys that you edit. It doesn't show:
+
+- hotkeys that the code makes while it runs, with `Hotkey()`
+- hotkeys in other files that the script includes
+- texts that are replaced while you write, such as `::btw::by the way`
+
+They all stay as they are. Scripts for AutoHotkey 1 can't be edited.
+
 ## See it in komorebi
 
 komorebi shows some changes while you edit, before you save: borders, the mode of the stackbar, transparency, offsets, and the layout and paddings of the workspaces that you see. The settings file stays as it is until you save.
@@ -68,4 +89,4 @@ Dapple notices this when you come back to its window, and before it saves. If yo
 
 ## When something goes wrong
 
-If the file has a mistake, Dapple shows the line and can't edit it until it is corrected. For everything else, "Open log" on the page "Preferences" helps. It holds no settings, so you can attach it to an [issue](https://github.com/ActiveClientMods/Dapple-Editor/issues).
+If the file has a mistake, Dapple shows the line and can't edit it until it is corrected. For everything else, "Open log" on the page "Preferences" helps. It holds no settings and nothing from your script, so you can attach it to an [issue](https://github.com/ActiveClientMods/Dapple-Editor/issues).

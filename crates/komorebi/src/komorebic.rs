@@ -5,10 +5,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use programs::{CommandRunner, Finished, RunError};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::command_runner::{CommandRunner, Finished, RunError};
+use crate::command_help::{ArgumentInfo, CommandInfo, read_arguments, read_commands};
 use crate::direct::DirectCommand;
 use crate::in_use::in_form_of_file;
 use crate::monitor::{Monitor, State};
@@ -142,6 +143,39 @@ impl Komorebic {
         version
             .map(|version| version.trim().to_owned())
             .ok_or(KomorebicError::Unreadable { command })
+    }
+
+    /// All commands of the installed version, in its order.
+    ///
+    /// # Errors
+    ///
+    /// Fails when `komorebic` doesn't answer, or when its answer has no commands.
+    pub fn commands(&self) -> Result<Vec<CommandInfo>, KomorebicError> {
+        let command = "--help";
+        let commands = read_commands(&self.ask(command)?);
+        if commands.is_empty() {
+            return Err(KomorebicError::Unreadable { command });
+        }
+        Ok(commands)
+    }
+
+    /// What has to follow the name of a command. A command that doesn't exist has nothing.
+    ///
+    /// # Errors
+    ///
+    /// Fails when `komorebic` can't be asked.
+    pub fn arguments(&self, command: &str) -> Result<Vec<ArgumentInfo>, KomorebicError> {
+        // Only a name, so that nothing else can be run by it
+        let is_name = command.starts_with(|one: char| one.is_ascii_lowercase())
+            && command
+                .chars()
+                .all(|one| one.is_ascii_alphanumeric() || one == '-');
+        if !is_name {
+            return Ok(Vec::new());
+        }
+        let help = "help";
+        let finished = self.run(help, &[OsStr::new(command)])?;
+        Ok(read_arguments(&String::from_utf8_lossy(&finished.output)))
     }
 
     /// Lets the running komorebi change something at once. The settings file stays as it is.

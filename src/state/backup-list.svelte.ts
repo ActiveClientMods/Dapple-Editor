@@ -1,16 +1,22 @@
-import type { Backend } from "../backend/backend";
 import { describeFailure } from "../backend/describe-failure";
 import type { EarlierVersion } from "../backend/generated/EarlierVersion";
+import type { FileBackend } from "../backend/file-backend";
 import type { OpenFile } from "./open-file.svelte";
 import type { Saving } from "./saving.svelte";
+
+/** Lists and deletes earlier versions. */
+type VersionBackend = Pick<FileBackend<unknown, never, unknown>, "listBackups" | "deleteBackups">;
+
+/** The file, and when it was read. */
+type ReadFile = Pick<OpenFile, "readings" | "steps">;
 
 /** The earlier versions of the open file. */
 export class BackupList {
   /** Lists and deletes them. */
-  readonly #backend: Pick<Backend, "listBackups" | "deleteBackups">;
+  readonly #backend: VersionBackend;
 
   /** The file. */
-  readonly #openFile: OpenFile;
+  readonly #openFile: ReadFile;
 
   /** Has to know which versions are gone. */
   readonly #saving: Pick<Saving, "forgetVersion">;
@@ -28,11 +34,7 @@ export class BackupList {
    * @param openFile - The file.
    * @param saving - Has to know which versions are gone.
    */
-  constructor(
-    backend: Pick<Backend, "listBackups" | "deleteBackups">,
-    openFile: OpenFile,
-    saving: Pick<Saving, "forgetVersion">,
-  ) {
+  constructor(backend: VersionBackend, openFile: ReadFile, saving: Pick<Saving, "forgetVersion">) {
     this.#backend = backend;
     this.#openFile = openFile;
     this.#saving = saving;

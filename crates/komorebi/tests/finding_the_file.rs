@@ -6,7 +6,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use komorebi::{CommandRunner, Finished, Komorebi, Komorebic, RunError, SettingsProgram};
+use komorebi::{Komorebi, Komorebic, SettingsProgram};
+use programs::{CommandRunner, Finished, RunError};
 
 /// Gives the same answer to every command, and fails the test when another one is asked.
 struct Answer(fn() -> Result<Finished, RunError>);

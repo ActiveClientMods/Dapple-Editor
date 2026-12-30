@@ -1,24 +1,28 @@
 <!--
-  The text of the settings file in colours, with the numbers of its lines. Lines can be marked. The
+  The text of a file in colours, with the numbers of its lines. Lines can be marked. The
   browser makes what scrolls reachable with the keyboard.
 -->
 <script lang="ts">
   import { tick } from "svelte";
   import Code from "../../components/Code.svelte";
-  import { toLines } from "../../settings/json-tokens";
+  import { type Splitter, toLines } from "../../settings/json-tokens";
 
   /** What it shows. */
   interface Props {
     /** The text. */
     text: string;
+    /** What it is, for screen readers. */
+    label?: string;
+    /** Splits it into pieces that differ in colour. Without it, it is a settings file. */
+    split?: Splitter;
     /** The numbers of lines to mark, counted from 1. A `problem` stops something, with a `warning` it goes on. */
     marks?: ReadonlyMap<number, "problem" | "warning">;
     /** The line to scroll to, counted from 1. Asking for the same line again needs a new object. */
     target?: { readonly line: number } | undefined;
   }
 
-  const { text, marks = new Map(), target }: Props = $props();
-  const lines = $derived(toLines(text).map((tokens, index) => ({ tokens, kind: marks.get(index + 1) })));
+  const { text, label = "Text of the settings file", split, marks = new Map(), target }: Props = $props();
+  const lines = $derived(toLines(text, split).map((tokens, index) => ({ tokens, kind: marks.get(index + 1) })));
   let shown: HTMLElement | undefined;
 
   $effect(() => {
@@ -30,7 +34,7 @@
   });
 </script>
 
-<div class="file" role="region" aria-label="Text of the settings file" bind:this={shown}>
+<div class="file" role="region" aria-label={label} bind:this={shown}>
   <div class="lines">
     {#each lines as { tokens, kind }, index (index)}
       <div class={["line", kind]} data-line={index + 1}>

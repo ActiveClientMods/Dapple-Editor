@@ -1,24 +1,29 @@
-import type { Backend } from "../backend/backend";
 import { describeFailure } from "../backend/describe-failure";
+import type { FileBackend } from "../backend/file-backend";
 import type { FileOnDisk } from "../backend/generated/FileOnDisk";
 import type { SaveOutcome } from "../backend/generated/SaveOutcome";
-import type { SettingChange } from "../backend/generated/SettingChange";
 import type { SettingsFile } from "../backend/generated/SettingsFile";
-import type { OpenFile } from "./open-file.svelte";
+import type { ChangeOf, EditableFile, OpenFile } from "./open-file.svelte";
 
 /** The parts of the backend that save and compare. */
-type SavingBackend = Pick<
-  Backend,
-  "saveSettings" | "restoreBackup" | "compareWithDisk" | "reapplyChanges" | "readSettingsAgain"
+type SavingBackend<File extends EditableFile> = Pick<
+  FileBackend<File, never, ChangeOf<File>>,
+  "saveFile" | "restoreBackup" | "compareWithDisk" | "reapplyChanges" | "readFileAgain"
+>;
+
+/** What saving needs of the file with the changes. */
+type ChangedFile<File extends EditableFile> = Pick<
+  OpenFile<File, never>,
+  "file" | "changes" | "readings" | "steps" | "load"
 >;
 
 /** What happened to the file on the disk while it was open. */
 export type Conflict = Exclude<FileOnDisk, "same">;
 
 /** Something that just happened to a file. */
-interface News {
+interface News<File> {
   /** The file in the state that it is about. */
-  readonly file: SettingsFile;
+  readonly file: File;
   /** What to tell about it, as sentences for the user. */
   readonly messages: readonly string[];
   /** The version from before, if this can be taken back. */
@@ -28,22 +33,25 @@ interface News {
 /** What the user reads when the file was read again without asking. */
 const READ_AGAIN = "Another program changed the file. Dapple shows its new content.";
 
-/** Brings the changes to the disk, and notices when another program changed the file there. */
-export class Saving {
+/**
+ * Brings the changes to the disk, and notices when another program changed the file there. Without another type, it
+ * is the settings file.
+ */
+export class Saving<File extends EditableFile = SettingsFile> {
   /** Saves and compares. */
-  readonly #backend: SavingBackend;
+  readonly #backend: SavingBackend<File>;
 
   /** The file with the changes. */
-  readonly #openFile: OpenFile;
+  readonly #openFile: ChangedFile<File>;
 
   /** What happened on the disk since which reading, and whether the user goes on anyway. */
   #found = $state.raw<{ readonly reading: number; readonly conflict: Conflict; readonly isAccepted: boolean }>();
 
   /** The changes that didn't fit any more in which reading. */
-  #lost = $state.raw<{ readonly reading: number; readonly changes: readonly SettingChange[] }>();
+  #lost = $state.raw<{ readonly reading: number; readonly changes: readonly ChangeOf<File>[] }>();
 
   /** What to tell about which state of the file. */
-  #news = $state.raw<News>();
+  #news = $state.raw<News<File>>();
 
   /** Whether the file is being saved now. */
   isSaving = $state(false);
@@ -57,7 +65,7 @@ export class Saving {
    * @param backend - Saves and compares.
    * @param openFile - The file.
    */
-  constructor(backend: SavingBackend, openFile: OpenFile) {
+  constructor(backend: SavingBackend<File>, openFile: ChangedFile<File>) {
     this.#backend = backend;
     this.#openFile = openFile;
   }
@@ -77,7 +85,7 @@ export class Saving {
    *
    * @returns The changes, until the user has read them or the file is saved.
    */
-  get lost(): readonly SettingChange[] {
+  get lost(): readonly ChangeOf<File>[] {
     return this.#lost?.reading === this.#openFile.readings ? this.#lost.changes : [];
   }
 
@@ -104,7 +112,7 @@ export class Saving {
    *
    * @returns It, or nothing if the file was changed since.
    */
-  get #current(): News | undefined {
+  get #current(): News<File> | undefined {
     return this.#news?.file === this.#openFile.file ? this.#news : undefined;
   }
 
@@ -113,13 +121,13 @@ export class Saving {
    *
    * @returns How it ended, or nothing if there was nothing to save or the reason of a failure is known.
    */
-  async save(): Promise<SaveOutcome["kind"] | undefined> {
-    let ending: SaveOutcome["kind"] | undefined;
+  async save(): Promise<SaveOutcome<File>["kind"] | undefined> {
+    let ending: SaveOutcome<File>["kind"] | undefined;
     await this.#openFile.steps.run(async () => {
       if (this.#openFile.changes.length === 0) return;
       this.isSaving = true;
       try {
-        const outcome = await this.#backend.saveSettings();
+        const outcome = await this.#backend.saveFile();
         ending = outcome.kind;
         await this.#finish(outcome);
       } finally {
@@ -214,7 +222,7 @@ export class Saving {
    *
    * @param outcome - How it ended.
    */
-  async #finish(outcome: SaveOutcome): Promise<void> {
+  async #finish(outcome: SaveOutcome<File>): Promise<void> {
     if (outcome.kind === "saved") {
       this.#load(outcome.file, outcome.messages, outcome.previous);
     } else if (outcome.kind === "changedOnDisk") {
@@ -249,7 +257,7 @@ export class Saving {
    * @param messages - What to tell about it.
    */
   async #readAgain(messages: readonly string[]): Promise<void> {
-    const file = await this.#backend.readSettingsAgain(true);
+    const file = await this.#backend.readFileAgain(true);
     if (file) this.#load(file, messages);
   }
 
@@ -260,7 +268,7 @@ export class Saving {
    * @param messages - What to tell about it.
    * @param previous - The version from before, if this can be taken back.
    */
-  #load(file: SettingsFile, messages: readonly string[], previous?: number): void {
+  #load(file: File, messages: readonly string[], previous?: number): void {
     this.#openFile.load(file);
     this.#news = previous === undefined ? { file, messages } : { file, messages, previous };
   }

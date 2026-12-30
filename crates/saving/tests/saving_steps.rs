@@ -218,6 +218,53 @@ fn given_another_program_wrote_when_the_file_is_saved_then_its_content_stays() {
 }
 
 #[test]
+fn given_another_program_uses_the_file_for_a_moment_when_it_is_saved_then_the_save_waits() {
+    let files = MemoryFiles::with_settings(OLD);
+    let file = open(&files);
+    files.let_others_use(3);
+    let saved = save(&files, &file, NEW, at(1)).unwrap();
+    assert_eq!(files.get(FILE).unwrap(), NEW);
+    assert!(saved.leftovers.is_empty());
+    let waits = files.steps().iter().filter(|step| **step == "wait").count();
+    assert_eq!(waits, 3);
+}
+
+#[test]
+fn given_another_program_writes_while_a_save_waits_when_it_goes_on_then_their_content_stays() {
+    let start = || {
+        let files = MemoryFiles::with_settings(OLD);
+        let file = open(&files);
+        files.let_others_use(1);
+        (files, file)
+    };
+    let (files, file) = start();
+    save(&files, &file, NEW, at(1)).unwrap();
+    let wait = files.steps().iter().position(|step| *step == "wait");
+
+    let (files, file) = start();
+    files.let_others_write(wait.unwrap(), Some("theirs"));
+    let result = save(&files, &file, NEW, at(1));
+    assert!(
+        matches!(result, Err(SaveError::ChangedOnDisk)),
+        "{result:?}"
+    );
+    assert_eq!(files.get(FILE).unwrap(), "theirs");
+}
+
+#[test]
+fn given_another_program_keeps_using_the_file_when_it_is_saved_then_it_stays_and_this_is_told() {
+    let files = MemoryFiles::with_settings(OLD);
+    let file = open(&files);
+    files.let_others_use(usize::MAX);
+    let error = save(&files, &file, NEW, at(1)).unwrap_err();
+    assert!(
+        error.to_string().contains("Another program is using it"),
+        "{error}"
+    );
+    assert_eq!(files.get(FILE).unwrap(), OLD);
+}
+
+#[test]
 fn given_the_file_was_removed_when_it_is_saved_then_it_is_not_created_again() {
     let files = MemoryFiles::with_settings(OLD);
     let file = open(&files);

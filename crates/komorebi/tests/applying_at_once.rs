@@ -7,7 +7,8 @@ use std::ffi::OsStr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use komorebi::{CommandRunner, Finished, Komorebi, Komorebic, RunError, SettingsProgram};
+use komorebi::{Komorebi, Komorebic, SettingsProgram};
+use programs::{CommandRunner, Finished, RunError};
 use serde_json::{Value, json};
 
 /// Remembers every command that changes something, and answers with two monitors.

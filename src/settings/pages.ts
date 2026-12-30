@@ -108,6 +108,12 @@ export const PAGE_GROUPS: readonly PageGroup[] = [
   },
 ];
 
+/** The title of the page with the hotkeys. They are in another file than the settings. */
+export const HOTKEYS = "Hotkeys";
+
+/** The title of the page with the lines of the script that saving would change. The navigation doesn't have it. */
+export const HOTKEY_REVIEW = "Review hotkeys";
+
 /** The title of the page with everything that has no place on another one. */
 export const MORE = "More";
 

@@ -4,6 +4,7 @@ use tauri::{Manager, Runtime, Window, WindowEvent};
 use tauri_plugin_dialog::MessageDialogBuilder;
 use tracing::error;
 
+use crate::hotkeys::Hotkeys;
 use crate::question::ask;
 use crate::settings::Settings;
 
@@ -12,9 +13,10 @@ pub fn ask_before_closing<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
     let WindowEvent::CloseRequested { api, .. } = event else {
         return;
     };
-    let has_changes = window
-        .try_state::<Settings>()
-        .is_some_and(|settings| settings.has_changes());
+    let settings = window.try_state::<Settings>();
+    let hotkeys = window.try_state::<Hotkeys>();
+    let has_changes = settings.is_some_and(|settings| settings.has_changes())
+        || hotkeys.is_some_and(|hotkeys| hotkeys.has_changes());
     if !has_changes {
         return;
     }
@@ -30,8 +32,8 @@ pub fn ask_before_closing<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
 /// Asks before another file is opened while changes wait. Must not run in the main thread.
 ///
 /// Returns whether the user goes on, which they always do without changes.
-pub fn may_go_on<R: Runtime>(window: &Window<R>, settings: &Settings) -> bool {
-    !settings.has_changes() || question(window, "Go on without them").blocking_show()
+pub fn may_go_on<R: Runtime>(window: &Window<R>, has_changes: bool) -> bool {
+    !has_changes || question(window, "Go on without them").blocking_show()
 }
 
 /// The question, with a button that gives the changes up.

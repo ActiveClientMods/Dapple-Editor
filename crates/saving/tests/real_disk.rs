@@ -8,7 +8,8 @@ mod support;
 use std::fs;
 use std::os::windows::fs::{OpenOptionsExt, symlink_file};
 use std::path::PathBuf;
-use std::time::SystemTime;
+use std::thread;
+use std::time::{Duration, SystemTime};
 
 use saving::{Backups, FileSystem, OpenedFile, SafeSave, SaveError, Saved, WindowsFiles};
 use tempfile::TempDir;
@@ -93,6 +94,25 @@ fn given_a_file_in_use_when_it_is_saved_then_it_stays_and_the_reason_is_told() {
         "{error}"
     );
     assert_eq!(fs::read(&folder.file).unwrap(), b"old");
+    assert_eq!(folder.names().len(), 1);
+}
+
+#[test]
+fn given_a_file_in_use_for_a_moment_when_it_is_saved_then_it_has_the_new_content() {
+    const SHARE_READ: u32 = 1;
+    let folder = Folder::new();
+    let in_use = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(SHARE_READ)
+        .open(&folder.file)
+        .unwrap();
+    let other_program = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(200));
+        drop(in_use);
+    });
+    folder.save().unwrap();
+    other_program.join().unwrap();
+    assert_eq!(fs::read(&folder.file).unwrap(), b"new");
     assert_eq!(folder.names().len(), 1);
 }
 

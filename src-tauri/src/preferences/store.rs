@@ -25,6 +25,9 @@ struct Stored {
     preferences: Preferences,
     /// The settings file that was open last. The window never gets it.
     last_file: Option<PathBuf>,
+    /// The script with hotkeys that the user chose, if they don't want the one that Dapple finds. The window
+    /// never gets it.
+    script: Option<PathBuf>,
 }
 
 /// The preferences and the file with them.
@@ -94,7 +97,7 @@ impl PreferenceStore {
         let preferences = preferences.within_limits();
         let changed = Stored {
             preferences,
-            last_file: stored.last_file.clone(),
+            ..stored.clone()
         };
         self.replace(&mut stored, changed)?;
         info!("Changed the preferences");
@@ -109,8 +112,26 @@ impl PreferenceStore {
             return;
         }
         let changed = Stored {
-            preferences: stored.preferences,
             last_file: Some(path.to_owned()),
+            ..stored.clone()
+        };
+        if let Err(reason) = self.replace(&mut stored, changed) {
+            *self.lock_problem() = Some(reason);
+        }
+    }
+
+    /// The script with hotkeys that the user chose.
+    pub fn script(&self) -> Option<PathBuf> {
+        self.lock().script.clone()
+    }
+
+    /// Remembers the script that the user chose. The user can go on when that fails, so the reason is only a
+    /// [`Self::problem`].
+    pub fn remember_script(&self, path: &Path) {
+        let mut stored = self.lock();
+        let changed = Stored {
+            script: Some(path.to_owned()),
+            ..stored.clone()
         };
         if let Err(reason) = self.replace(&mut stored, changed) {
             *self.lock_problem() = Some(reason);

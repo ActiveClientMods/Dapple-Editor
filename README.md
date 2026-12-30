@@ -26,24 +26,26 @@
 - **Live changes:** komorebi shows many changes before you save, and goes back if you don't
 - **Animations:** play them before you save, or draw your own curve
 - **Rules:** read them as sentences, and pick an open window instead of typing its name
+- **Hotkeys:** change, add and remove the keys in your AutoHotkey 2 script. Type them or press them, and pick the command from a list
 - **Everything else:** the other settings come from the komorebi that you have installed, so a newer version brings its new ones along
 - **Themes for Dapple itself,** from plain greys to Tokyo Night, each light and dark
 - **Search** all settings with Ctrl+F, and undo every step with Ctrl+Z
 
-## What it does with your file
+## What it does with your files
 
 - Only the places that you edit change. Comments, the order, the indentation and settings that nobody knows stay as they are.
 - Opening it changes nothing, and it only changes when you save. "Review" shows the exact lines before you save.
 - The version from before your first change is kept, and the last 10 after it, or as many as you choose. One click brings one of them back.
 - If another program changed the file in the meantime, Dapple asks what to do. It never overwrites it silently.
-- Settings that komorebi would refuse are not saved, and Dapple shows where the problem is.
+- Settings that komorebi would refuse are not saved, and Dapple shows where the problem is. The same goes for a script in which AutoHotkey finds a mistake.
 
 ## What it can't do
 
 - You see changes of borders, transparency, paddings and layouts while you edit. The others follow about 3 seconds after saving. Some settings only change completely when komorebi is restarted. The review says which ones.
 - The previews were measured with komorebi 0.1.41. A newer version can draw something differently.
 - komorebi only tells the names of the Base16 themes and not their colours, so there is no preview for them.
-- It doesn't edit `applications.json`, the bar of komorebi or keyboard shortcuts.
+- It edits hotkeys only in scripts for AutoHotkey 2, not for version 1 and not for whkd.
+- It doesn't edit `applications.json` or the bar of komorebi.
 
 ## Dapple and komorebi
 

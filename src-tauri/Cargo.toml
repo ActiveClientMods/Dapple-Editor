@@ -14,8 +14,11 @@ e2e = ["dep:tauri-plugin-wdio-webdriver"]
 tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
+autohotkey = { path = "../crates/autohotkey" }
 document = { path = "../crates/document" }
+hotkeys = { path = "../crates/hotkeys" }
 komorebi = { path = "../crates/komorebi" }
+programs = { path = "../crates/programs" }
 saving = { path = "../crates/saving" }
 schema = { path = "../crates/schema" }
 serde = { version = "1.0.230", features = ["derive"] }

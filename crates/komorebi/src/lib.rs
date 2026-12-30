@@ -4,7 +4,7 @@
 //! [`Komorebi`]. This crate talks to komorebi only through its command line, see
 //! `docs/development.md`.
 
-mod command_runner;
+mod command_help;
 mod corrections;
 mod direct;
 mod in_use;
@@ -17,12 +17,10 @@ mod rules;
 mod schema_address;
 mod settings_program;
 mod shown;
-mod system_commands;
 
-pub use command_runner::{CommandRunner, Finished, RunError};
+pub use command_help::{ArgumentInfo, CommandInfo};
 pub use komorebic::{Komorebic, KomorebicError};
 pub use live::Live;
 pub use monitor::{Area, Monitor};
 pub use open_window::OpenWindow;
 pub use settings_program::{CheckError, DescribeError, FindError, Komorebi, SettingsProgram};
-pub use system_commands::SystemCommands;

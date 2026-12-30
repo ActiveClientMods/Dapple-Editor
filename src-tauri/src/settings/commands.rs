@@ -10,12 +10,11 @@ use tracing::error;
 
 use super::Settings;
 use super::check::FileCheck;
-use super::comparison::ComparedLine;
-use super::restore::EarlierVersion;
 use super::review::Review;
-use super::save::{FileOnDisk, Reapplied, SaveOutcome};
 use super::settings_edit::SettingsEdit;
-use super::settings_file::SettingsFile;
+use super::settings_file::{SettingChange, SettingsFile};
+use crate::files::comparison::ComparedLine;
+use crate::files::{EarlierVersion, FileOnDisk, Reapplied, SaveOutcome};
 use crate::question::ask;
 use crate::unsaved::may_go_on;
 
@@ -40,7 +39,7 @@ pub fn choose_settings(
     window: Window,
     settings: State<'_, Settings>,
 ) -> Result<Option<SettingsFile>, String> {
-    if !may_go_on(&window, &settings) {
+    if !may_go_on(&window, settings.has_changes()) {
         return Ok(None);
     }
     let mut dialog = window
@@ -79,7 +78,7 @@ pub fn read_settings_again(
     settings: State<'_, Settings>,
     drops_changes: bool,
 ) -> Result<Option<SettingsFile>, String> {
-    if !drops_changes && !may_go_on(&window, &settings) {
+    if !drops_changes && !may_go_on(&window, settings.has_changes()) {
         return Ok(None);
     }
     settings.open(&settings.path()?).map(Some)
@@ -180,7 +179,7 @@ pub fn check_settings(settings: State<'_, Settings>) -> Result<FileCheck, String
 ///
 /// Fails with a sentence for the user that says what happened to the file.
 #[tauri::command(async)]
-pub fn save_settings(settings: State<'_, Settings>) -> Result<SaveOutcome, String> {
+pub fn save_settings(settings: State<'_, Settings>) -> Result<SaveOutcome<SettingsFile>, String> {
     settings.save()
 }
 
@@ -200,7 +199,9 @@ pub fn compare_with_disk(settings: State<'_, Settings>) -> Result<FileOnDisk, St
 ///
 /// Fails with a sentence for the user when that isn't possible. The changes are then as before.
 #[tauri::command(async)]
-pub fn reapply_changes(settings: State<'_, Settings>) -> Result<Reapplied, String> {
+pub fn reapply_changes(
+    settings: State<'_, Settings>,
+) -> Result<Reapplied<SettingsFile, SettingChange>, String> {
     settings.reapply()
 }
 
@@ -211,7 +212,7 @@ pub fn reapply_changes(settings: State<'_, Settings>) -> Result<Reapplied, Strin
 /// Fails with a sentence for the user when no file is open or the list can't be read.
 #[tauri::command(async)]
 pub fn list_backups(settings: State<'_, Settings>) -> Result<Vec<EarlierVersion>, String> {
-    settings.backups()
+    settings.versions()?.list()
 }
 
 /// Shows which lines change when an earlier version is restored.
@@ -249,7 +250,7 @@ pub fn delete_backups(
     if !ask(&window, text, "Delete", "Cancel").blocking_show() {
         return Ok(false);
     }
-    settings.delete_backups(id).map(|()| true)
+    settings.versions()?.delete(id).map(|()| true)
 }
 
 /// Replaces the file by an earlier version. The answer is nothing when the user wants to keep changes
@@ -263,8 +264,8 @@ pub fn restore_backup(
     window: Window,
     settings: State<'_, Settings>,
     id: u64,
-) -> Result<Option<SaveOutcome>, String> {
-    if !may_go_on(&window, &settings) {
+) -> Result<Option<SaveOutcome<SettingsFile>>, String> {
+    if !may_go_on(&window, settings.has_changes()) {
         return Ok(None);
     }
     settings.restore(id).map(Some)
