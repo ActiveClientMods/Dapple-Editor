@@ -6,6 +6,7 @@
 
 mod command_runner;
 mod corrections;
+mod direct;
 mod komorebic;
 mod monitor;
 mod open_window;

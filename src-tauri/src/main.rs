@@ -82,9 +82,17 @@ fn main() -> tauri::Result<()> {
     builder.run(tauri::generate_context!())
 }
 
-/// The program whose settings are edited.
+/// The program whose settings are edited. A build for development only talks to the stand-in next to it,
+/// as Dapple also sends commands that change something.
 fn komorebi() -> Komorebi {
-    let komorebic = Komorebic::new("komorebic", Arc::new(SystemCommands));
+    let program = if cfg!(debug_assertions) {
+        // Without its place there is no program of this name, so nothing is found
+        let own = env::current_exe().unwrap_or_else(|_| "missing/app".into());
+        own.with_file_name("komorebic.exe").into_os_string()
+    } else {
+        "komorebic".into()
+    };
+    let komorebic = Komorebic::new(program, Arc::new(SystemCommands));
     Komorebi::new(komorebic, env::var_os("KOMOREBI_CONFIG_HOME"))
 }
 

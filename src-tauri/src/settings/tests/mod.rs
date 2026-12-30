@@ -26,6 +26,8 @@ struct FakeProgram {
     used: Option<PathBuf>,
     /// Whether it runs.
     is_running: bool,
+    /// The settings from before and after, for each time that it should use new ones at once.
+    applied: Arc<Mutex<Vec<(Value, Value)>>>,
 }
 
 impl SettingsProgram for FakeProgram {
@@ -70,6 +72,13 @@ impl SettingsProgram for FakeProgram {
         change.after.is_none()
     }
 
+    fn apply_at_once(&self, before: &Value, after: &Value) -> Result<(), KomorebicError> {
+        let versions = (before.clone(), after.clone());
+        self.applied.lock().unwrap().push(versions);
+        // The app must get along with a refusal
+        Err(KomorebicError::Failed { command: "border" })
+    }
+
     fn is_running(&self) -> Result<bool, KomorebicError> {
         Ok(self.is_running)
     }
@@ -93,6 +102,8 @@ struct Place {
     folder: TempDir,
     /// The file.
     path: PathBuf,
+    /// What the program got to use at once.
+    applied: Arc<Mutex<Vec<(Value, Value)>>>,
 }
 
 impl Place {
@@ -101,7 +112,11 @@ impl Place {
         let folder = tempdir().unwrap();
         let path = folder.path().join("komorebi.json");
         fs::write(&path, text).unwrap();
-        Self { folder, path }
+        Self {
+            folder,
+            path,
+            applied: Arc::default(),
+        }
     }
 
     /// Opens the file. The program uses it and runs.
@@ -113,7 +128,11 @@ impl Place {
 
     /// Settings without an open file.
     fn settings(&self, used: Option<PathBuf>, is_running: bool) -> Settings {
-        let program = FakeProgram { used, is_running };
+        let program = FakeProgram {
+            used,
+            is_running,
+            applied: Arc::clone(&self.applied),
+        };
         let backups = self.folder.path().join("backups");
         let files = Box::new(WindowsFiles);
         Settings::new(Box::new(program), files, backups, self.preferences())
@@ -123,6 +142,11 @@ impl Place {
     fn preferences(&self) -> Arc<PreferenceStore> {
         let folder = self.folder.path().join("data");
         Arc::new(PreferenceStore::open(Box::new(WindowsFiles), folder))
+    }
+
+    /// The settings that the program got to use at once, before and after each save.
+    fn applied(&self) -> Vec<(Value, Value)> {
+        self.applied.lock().unwrap().clone()
     }
 
     /// What is in the file now.

@@ -9,13 +9,14 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::command_runner::{CommandRunner, Finished, RunError};
+use crate::direct::DirectCommand;
 use crate::monitor::{Monitor, State};
 use crate::open_window::{OpenWindow, find_windows};
 
 /// How long a command may take. The slowest ones usually need less than a second.
 const LIMIT: Duration = Duration::from_secs(5);
 
-/// Asks `komorebic`, and reads its answers. It only has commands that change nothing.
+/// Asks `komorebic`, and reads its answers. Only [`Komorebic::send`] changes something.
 #[derive(Clone)]
 pub struct Komorebic {
     /// The program. Without a folder, Windows looks for it in those of `PATH`.
@@ -111,6 +112,20 @@ impl Komorebic {
         version
             .map(|version| version.trim().to_owned())
             .ok_or(KomorebicError::Unreadable { command })
+    }
+
+    /// Lets the running komorebi change something at once. The settings file stays as it is.
+    ///
+    /// # Errors
+    ///
+    /// Fails when komorebi doesn't run or refuses the command.
+    pub fn send(&self, command: &DirectCommand) -> Result<(), KomorebicError> {
+        let arguments: Vec<&OsStr> = command.arguments.iter().map(OsStr::new).collect();
+        let finished = self.run(command.name, &arguments)?;
+        let failed = KomorebicError::Failed {
+            command: command.name,
+        };
+        finished.is_success.then_some(()).ok_or(failed)
     }
 
     /// What komorebi does at the moment, or nothing if it isn't running.
