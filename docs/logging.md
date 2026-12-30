@@ -44,3 +44,5 @@ An entry has the time in UTC, the level, the part of the app, a message and valu
 ## Errors that the user sees
 
 A command in Rust that fails answers with a sentence that says what happened and what to do. The window shows it as it is. If a call fails in any other way, it is a mistake of the app: `describeFailure` in `src/backend` then writes it to the log and tells the user about the log.
+
+A mistake that nothing in the window handles is logged too, and a notice above the lower edge says so. If a page can't be shown at all, the window offers to try it again. If the app can't even start, a message of Windows says what to do. See `logUncaughtErrors` in `src/log`, `App.svelte` and `src-tauri/src/start_failure.rs`.
