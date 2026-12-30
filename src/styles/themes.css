@@ -1,0 +1,218 @@
+/*
+ * The colours of the interface, once for each theme. Components use only these, see DESIGN.md.
+ * A pair holds the light one first. tests/unit/styles checks that each theme has all colours and enough contrast.
+ *
+ * An element with data-theme shows this theme inside of it. The first one counts when nothing is chosen.
+ *
+ * --paper, --side, --sheet and --raised are surfaces, --hover and --selected are rows on them.
+ * --action is the one ink, for what can be done, what is chosen and what was changed.
+ * --danger and --warning always come with an icon and a sentence.
+ * --code-* are for the text of a settings file.
+ */
+/* Black, white and greys. Only warnings and problems have a colour. */
+:root,
+[data-theme="plain"] {
+  --paper: light-dark(oklch(97.8% 0 0), oklch(17% 0 0));
+  --side: light-dark(oklch(95.7% 0 0), oklch(19.7% 0 0));
+  --sheet: light-dark(oklch(100% 0 0), oklch(21.7% 0 0));
+  --raised: light-dark(oklch(100% 0 0), oklch(24.7% 0 0));
+  --hover: light-dark(oklch(94.3% 0 0), oklch(28.9% 0 0));
+  --selected: light-dark(oklch(90.5% 0 0), oklch(31.7% 0 0));
+  --rule: light-dark(oklch(87.5% 0 0), oklch(31.6% 0 0));
+  --control-rule: light-dark(oklch(61.6% 0 0), oklch(56.5% 0 0));
+  --text: light-dark(oklch(21% 0 0), oklch(94% 0 0));
+  --text-muted: light-dark(oklch(46% 0 0), oklch(74% 0 0));
+  --action: light-dark(oklch(27% 0 0), oklch(93% 0 0));
+  --action-hover: light-dark(oklch(21.5% 0 0), oklch(97% 0 0));
+  --on-action: light-dark(oklch(99% 0 0), oklch(16% 0 0));
+  --danger: light-dark(oklch(47.5% 0.162 24), oklch(78.6% 0.097 25));
+  --warning: light-dark(oklch(45.6% 0.099 69), oklch(83.4% 0.117 87));
+  --code-name: light-dark(oklch(24% 0 0), oklch(96% 0 0));
+  --code-text: light-dark(oklch(44% 0 0), oklch(74% 0 0));
+  --code-number: light-dark(oklch(34% 0 0), oklch(85% 0 0));
+  --code-word: light-dark(oklch(34% 0 0), oklch(85% 0 0));
+}
+
+/* Greys with the blue of many Windows apps. */
+[data-theme="blue"] {
+  --paper: light-dark(oklch(97.8% 0 0), oklch(17% 0 0));
+  --side: light-dark(oklch(95.7% 0 0), oklch(19.7% 0 0));
+  --sheet: light-dark(oklch(100% 0 0), oklch(21.7% 0 0));
+  --raised: light-dark(oklch(100% 0 0), oklch(24.7% 0 0));
+  --hover: light-dark(oklch(94.3% 0 0), oklch(28.9% 0 0));
+  --selected: light-dark(oklch(93.4% 0.021 255), oklch(29.2% 0.016 242));
+  --rule: light-dark(oklch(87.5% 0 0), oklch(31.6% 0 0));
+  --control-rule: light-dark(oklch(61.6% 0 0), oklch(56.5% 0 0));
+  --text: light-dark(oklch(21% 0 0), oklch(94% 0 0));
+  --text-muted: light-dark(oklch(46% 0 0), oklch(74% 0 0));
+  --action: light-dark(oklch(49.1% 0.16 255), oklch(75.6% 0.111 242));
+  --action-hover: light-dark(oklch(43.6% 0.144 255), oklch(81.1% 0.104 242));
+  --on-action: light-dark(oklch(99% 0.005 255), oklch(16% 0.017 242));
+  --danger: light-dark(oklch(47.5% 0.162 24), oklch(78.6% 0.097 25));
+  --warning: light-dark(oklch(45.6% 0.099 69), oklch(83.4% 0.117 87));
+  --code-name: light-dark(oklch(43.9% 0.125 252), oklch(79.8% 0.088 244));
+  --code-text: light-dark(oklch(45.3% 0.119 44), oklch(80% 0.083 55));
+  --code-number: light-dark(oklch(47.5% 0.083 181), oklch(80.4% 0.084 181));
+  --code-word: light-dark(oklch(47.1% 0.151 315), oklch(78.6% 0.097 313));
+}
+
+/* The green of the logo. */
+[data-theme="leaf"] {
+  --paper: light-dark(oklch(97.6% 0.003 145), oklch(17.5% 0.005 145));
+  --side: light-dark(oklch(95.6% 0.005 145), oklch(20% 0.006 145));
+  --sheet: light-dark(oklch(100% 0 0), oklch(22% 0.007 145));
+  --raised: light-dark(oklch(100% 0 0), oklch(25% 0.008 145));
+  --hover: light-dark(oklch(94.8% 0.006 145), oklch(27% 0.009 145));
+  --selected: light-dark(oklch(92.5% 0.026 145), oklch(32% 0.034 145));
+  --rule: light-dark(oklch(89% 0.006 145), oklch(32% 0.009 145));
+  --control-rule: light-dark(oklch(61.5% 0.012 145), oklch(56% 0.014 145));
+  --text: light-dark(oklch(24% 0.012 145), oklch(93% 0.005 145));
+  --text-muted: light-dark(oklch(46% 0.014 145), oklch(74% 0.011 145));
+  --action: light-dark(oklch(43% 0.085 145), oklch(80% 0.09 145));
+  --action-hover: light-dark(oklch(37% 0.075 145), oklch(86% 0.08 145));
+  --on-action: light-dark(oklch(99% 0.004 145), oklch(20% 0.02 145));
+  --danger: light-dark(oklch(47% 0.165 27), oklch(77% 0.125 25));
+  --warning: light-dark(oklch(46% 0.1 65), oklch(81% 0.115 80));
+  --code-name: light-dark(oklch(43% 0.1 250), oklch(80% 0.085 250));
+  --code-text: light-dark(oklch(45% 0.1 45), oklch(82% 0.08 60));
+  --code-number: light-dark(oklch(42% 0.08 185), oklch(81% 0.085 185));
+  --code-word: light-dark(oklch(45% 0.13 315), oklch(81% 0.09 315));
+}
+
+/* Everforest by sainnhe. */
+[data-theme="everforest"] {
+  --paper: light-dark(oklch(97.4% 0.026 90), oklch(28% 0.012 233));
+  --side: light-dark(oklch(95.2% 0.031 99), oklch(32.4% 0.015 240));
+  --sheet: light-dark(oklch(98.8% 0.012 90), oklch(32.4% 0.015 240));
+  --raised: light-dark(oklch(99.2% 0.008 90), oklch(36% 0.017 227));
+  --hover: light-dark(oklch(95.3% 0.024 91), oklch(38.8% 0.014 221));
+  --selected: light-dark(oklch(94.7% 0.03 109), oklch(38.7% 0.014 185));
+  --rule: light-dark(oklch(88.4% 0.026 103), oklch(40.7% 0.012 215));
+  --control-rule: light-dark(oklch(62.3% 0.009 131), oklch(66.3% 0.013 103));
+  --text: light-dark(oklch(46.3% 0.021 233), oklch(84.6% 0.041 86));
+  --text-muted: light-dark(oklch(52% 0.029 144), oklch(76.7% 0.019 153));
+  --action: light-dark(oklch(51.8% 0.122 118), oklch(77.3% 0.091 126));
+  --action-hover: light-dark(oklch(46.3% 0.111 118), oklch(82.8% 0.091 126));
+  --on-action: light-dark(oklch(99% 0.018 118), oklch(16% 0.014 126));
+  --danger: light-dark(oklch(55.1% 0.2 25), oklch(78.5% 0.123 20));
+  --warning: light-dark(oklch(52.7% 0.11 80), oklch(80.8% 0.086 84));
+  --code-name: light-dark(oklch(52.2% 0.112 236), oklch(76.1% 0.063 185));
+  --code-text: light-dark(oklch(53.9% 0.141 51), oklch(77.8% 0.106 45));
+  --code-number: light-dark(oklch(51.3% 0.109 164), oklch(75.8% 0.091 151));
+  --code-word: light-dark(oklch(54.7% 0.174 341), oklch(77.8% 0.082 349));
+}
+
+/* Tokyo Night by folke, Day and Night. */
+[data-theme="tokyoNight"] {
+  --paper: light-dark(oklch(91.3% 0.007 277), oklch(20.4% 0.016 285));
+  --side: light-dark(oklch(87.3% 0.02 270), oklch(21.5% 0.019 282));
+  --sheet: light-dark(oklch(96.5% 0.003 277), oklch(22.6% 0.021 280));
+  --raised: light-dark(oklch(97.8% 0.002 277), oklch(25.8% 0.028 277));
+  --hover: light-dark(oklch(89.5% 0.013 270), oklch(29.3% 0.03 276));
+  --selected: light-dark(oklch(91.8% 0.026 259), oklch(29.5% 0.037 272));
+  --rule: light-dark(oklch(81% 0.035 267), oklch(31.7% 0.031 276));
+  --control-rule: light-dark(oklch(56.5% 0.074 265), oklch(56.9% 0.036 277));
+  --text: light-dark(oklch(41.6% 0.156 264), oklch(84.6% 0.061 275));
+  --text-muted: light-dark(oklch(47.3% 0.098 271), oklch(76.7% 0.054 275));
+  --action: light-dark(oklch(47.6% 0.177 258), oklch(71.9% 0.132 264));
+  --action-hover: light-dark(oklch(42.1% 0.157 258), oklch(77.4% 0.115 264));
+  --on-action: light-dark(oklch(99% 0.005 258), oklch(16% 0.02 264));
+  --danger: light-dark(oklch(49.2% 0.167 24), oklch(72.3% 0.159 10));
+  --warning: light-dark(oklch(47.3% 0.075 75), oklch(78.4% 0.106 75));
+  --code-name: light-dark(oklch(46.6% 0.095 231), oklch(82% 0.105 236));
+  --code-text: light-dark(oklch(46.1% 0.093 130), oklch(79.5% 0.139 130));
+  --code-number: light-dark(oklch(48.1% 0.12 56), oklch(78.7% 0.137 51));
+  --code-word: light-dark(oklch(49.1% 0.178 299), oklch(75.1% 0.134 299));
+}
+
+/* Catppuccin, Latte and Mocha. */
+[data-theme="catppuccin"] {
+  --paper: light-dark(oklch(95.8% 0.006 265), oklch(18.3% 0.02 284));
+  --side: light-dark(oklch(93.3% 0.009 265), oklch(21.6% 0.025 284));
+  --sheet: light-dark(oklch(98.5% 0.002 265), oklch(24.3% 0.03 284));
+  --raised: light-dark(oklch(99.2% 0.001 265), oklch(28.3% 0.031 283));
+  --hover: light-dark(oklch(93.4% 0.007 268), oklch(31.9% 0.032 282));
+  --selected: light-dark(oklch(92.9% 0.034 295), oklch(31.9% 0.042 292));
+  --rule: light-dark(oklch(86.3% 0.012 270), oklch(34.3% 0.032 282));
+  --control-rule: light-dark(oklch(61.1% 0.022 277), oklch(59.2% 0.03 277));
+  --text: light-dark(oklch(43.5% 0.043 279), oklch(87.9% 0.043 272));
+  --text-muted: light-dark(oklch(51.1% 0.034 279), oklch(75.1% 0.04 274));
+  --action: light-dark(oklch(53.9% 0.25 297), oklch(78.7% 0.119 305));
+  --action-hover: light-dark(oklch(48.4% 0.25 297), oklch(84.2% 0.097 305));
+  --on-action: light-dark(oklch(99% 0.006 297), oklch(16% 0.018 305));
+  --danger: light-dark(oklch(53.8% 0.216 20), oklch(75.6% 0.13 3));
+  --warning: light-dark(oklch(51.8% 0.115 68), oklch(91.9% 0.07 87));
+  --code-name: light-dark(oklch(52.3% 0.226 262), oklch(76.6% 0.111 260));
+  --code-text: light-dark(oklch(49.3% 0.163 140), oklch(85.8% 0.109 143));
+  --code-number: light-dark(oklch(52.8% 0.16 42), oklch(82.4% 0.101 53));
+  --code-word: light-dark(oklch(53.9% 0.25 297), oklch(78.7% 0.119 305));
+}
+
+/* Gruvbox by morhetz. */
+[data-theme="gruvbox"] {
+  --paper: light-dark(oklch(95.6% 0.055 96), oklch(24.1% 0.005 220));
+  --side: light-dark(oklch(92.2% 0.055 93), oklch(27.7% 0 0));
+  --sheet: light-dark(oklch(96.5% 0.039 101), oklch(27.7% 0 0));
+  --raised: light-dark(oklch(97.9% 0.024 101), oklch(31.1% 0.003 49));
+  --hover: light-dark(oklch(92.8% 0.053 96), oklch(34.6% 0.006 70));
+  --selected: light-dark(oklch(90.7% 0.048 78), oklch(34% 0.025 52));
+  --rule: light-dark(oklch(85.4% 0.05 92), oklch(36.9% 0.008 75));
+  --control-rule: light-dark(oklch(60% 0.033 92), oklch(61.9% 0.024 94));
+  --text: light-dark(oklch(34.4% 0.007 49), oklch(89.4% 0.057 89));
+  --text-muted: light-dark(oklch(49.4% 0.023 63), oklch(72.2% 0.035 76));
+  --action: light-dark(oklch(51.3% 0.162 39), oklch(73.5% 0.178 52));
+  --action-hover: light-dark(oklch(45.8% 0.149 39), oklch(79% 0.134 52));
+  --on-action: light-dark(oklch(99% 0.005 39), oklch(16% 0.027 52));
+  --danger: light-dark(oklch(43.7% 0.179 28), oklch(74% 0.157 30));
+  --warning: light-dark(oklch(50.2% 0.109 71), oklch(83.2% 0.159 83));
+  --code-name: light-dark(oklch(47.1% 0.082 216), oklch(71.3% 0.042 170));
+  --code-text: light-dark(oklch(49% 0.106 106), oklch(76.5% 0.158 111));
+  --code-number: light-dark(oklch(48.9% 0.124 344), oklch(73.3% 0.098 2));
+  --code-word: light-dark(oklch(51.3% 0.162 39), oklch(73.5% 0.178 52));
+}
+
+/* Nord by Arctic Ice Studio. */
+[data-theme="nord"] {
+  --paper: light-dark(oklch(95.1% 0.007 261), oklch(28.2% 0.02 264));
+  --side: light-dark(oklch(93.3% 0.01 262), oklch(32.4% 0.023 264));
+  --sheet: light-dark(oklch(98.1% 0.003 261), oklch(32.4% 0.023 264));
+  --raised: light-dark(oklch(98.8% 0.002 261), oklch(36.3% 0.027 266));
+  --hover: light-dark(oklch(92.3% 0.008 261), oklch(39.8% 0.026 266));
+  --selected: light-dark(oklch(93% 0.013 255), oklch(38.7% 0.026 250));
+  --rule: light-dark(oklch(86.6% 0.012 262), oklch(42.2% 0.025 266));
+  --control-rule: light-dark(oklch(60.1% 0.014 263), oklch(67.1% 0.014 263));
+  --text: light-dark(oklch(32.4% 0.023 264), oklch(95.1% 0.007 261));
+  --text-muted: light-dark(oklch(45.2% 0.035 264), oklch(89.9% 0.016 263));
+  --action: light-dark(oklch(50.6% 0.077 254), oklch(77.5% 0.062 217));
+  --action-hover: light-dark(oklch(45.1% 0.077 254), oklch(83% 0.062 217));
+  --on-action: light-dark(oklch(99% 0.005 254), oklch(16% 0.009 217));
+  --danger: light-dark(oklch(52.2% 0.121 15), oklch(79.4% 0.118 15));
+  --warning: light-dark(oklch(51.7% 0.096 38), oklch(85.5% 0.089 84));
+  --code-name: light-dark(oklch(50.6% 0.077 254), oklch(77.7% 0.059 249));
+  --code-text: light-dark(oklch(50% 0.075 131), oklch(77.2% 0.075 131));
+  --code-number: light-dark(oklch(51.6% 0.062 333), oklch(78.8% 0.062 333));
+  --code-word: light-dark(oklch(51.7% 0.096 38), oklch(78.9% 0.096 38));
+}
+
+/* Rosé Pine, Dawn and the main one. */
+[data-theme="rosePine"] {
+  --paper: light-dark(oklch(97% 0.011 72), oklch(21.3% 0.025 291));
+  --side: light-dark(oklch(93.9% 0.015 64), oklch(24.1% 0.032 289));
+  --sheet: light-dark(oklch(98.7% 0.011 77), oklch(24.1% 0.032 289));
+  --raised: light-dark(oklch(99.4% 0.005 77), oklch(27.1% 0.042 289));
+  --hover: light-dark(oklch(94.7% 0.009 60), oklch(30.9% 0.042 289));
+  --selected: light-dark(oklch(93.7% 0.019 31), oklch(32.5% 0.028 305));
+  --rule: light-dark(oklch(87% 0.009 33), oklch(33.5% 0.041 289));
+  --control-rule: light-dark(oklch(61.6% 0.024 299), oklch(58.2% 0.027 291));
+  --text: light-dark(oklch(46% 0.063 290), oklch(90.9% 0.03 290));
+  --text-muted: light-dark(oklch(51.7% 0.046 291), oklch(69.8% 0.044 291));
+  --action: light-dark(oklch(53.1% 0.107 3), oklch(83.6% 0.054 21));
+  --action-hover: light-dark(oklch(47.6% 0.107 3), oklch(89.1% 0.054 21));
+  --on-action: light-dark(oklch(99% 0.005 3), oklch(16% 0.008 21));
+  --danger: light-dark(oklch(53.1% 0.107 3), oklch(71.8% 0.156 4));
+  --warning: light-dark(oklch(52.3% 0.115 70), oklch(84.3% 0.11 75));
+  --code-name: light-dark(oklch(49.1% 0.077 228), oklch(82.2% 0.054 210));
+  --code-text: light-dark(oklch(50.9% 0.066 210), oklch(84.3% 0.11 75));
+  --code-number: light-dark(oklch(52.3% 0.115 70), oklch(71.8% 0.156 4));
+  --code-word: light-dark(oklch(52.1% 0.074 306), oklch(77.6% 0.095 305));
+}

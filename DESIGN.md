@@ -2,9 +2,9 @@
 
 Dapple shows how a desktop is divided, so it is drawn like a plan: quiet paper, thin lines, one ink. People open it to change one thing and see what that does. They should find the setting at once, see its effect before they save, and know what will change in their file.
 
-It is a relative of [Share Check](https://github.com/ActiveClientMods/Share-Check). Both have the same type, spacing and lines. The ink is different: a muted leaf green.
+It is a relative of [Share Check](https://github.com/ActiveClientMods/Share-Check). Both have the same type, spacing and lines. Share Check has one ink. Here the person chooses it with a theme, and the first one has only greys.
 
-The values are in `src/styles/tokens.css`. Components use only these tokens and never their own numbers. A new value needs a token first.
+The values are in `src/styles/tokens.css`, and the colours in `src/styles/themes.css`. Components use only these tokens and never their own numbers. A new value needs a token first.
 
 ## Principles
 
@@ -12,7 +12,7 @@ The values are in `src/styles/tokens.css`. Components use only these tokens and 
 2. **Changes are always visible.** A changed setting has a mark, its page in the navigation has a number, and the lower edge says how many changes wait. Nothing is saved without the person asking for it.
 3. **The file belongs to the person.** Its path is always in view. "Review" shows the exact lines that change.
 4. **One sheet for what belongs together.** Settings lie on sheets, with thin lines between them. A sheet never lies on another one. What is inside of a setting lies a little deeper, on the colour of the page.
-5. **One ink.** Green marks what can be done, what is chosen and what was changed. Nothing else uses it.
+5. **One ink.** One colour of the theme marks what can be done, what is chosen and what was changed. Nothing else uses it.
 6. **Nothing moves under the pointer.** Changing a value never moves the fields and buttons around it. What comes and goes has its place already, or floats above the page.
 7. **Say where the app guesses.** If komorebi doesn't run or has another version, the preview says so.
 
@@ -22,7 +22,16 @@ A leaf, cut into three tiles like windows on a desktop. Light falls on one of th
 
 ## Colours
 
-Each colour is a pair in OKLCH, written once with `light-dark()`. The window follows Windows. The greys lean a little towards the green, so both belong together.
+A theme is a set of colours for the whole window. Each has a light and a dark side, written as pairs in OKLCH with `light-dark()` in `src/styles/themes.css`. The window follows Windows between the two, unless someone chooses one. All themes use the same tokens, so a component never knows which one is on.
+
+| Theme | What it is |
+| --- | --- |
+| Plain | Black, white and greys. Nothing but warnings and problems has a colour. It is the first one that people see. |
+| Blue | The same greys with a blue ink |
+| Leaf | The green of the logo |
+| Everforest, Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine | The palettes that many people use for their editor and desktop |
+
+The palettes keep their hues. Where a text was too faint to read, only its brightness was changed. A unit test checks that each theme has every colour, and enough contrast on both sides. A new theme needs its colours in `themes.css`, its name in `ColourTheme` and a line in `ThemePicker.svelte`.
 
 | Role | Token | Used for |
 | --- | --- | --- |
@@ -40,7 +49,7 @@ Each colour is a pair in OKLCH, written once with `light-dark()`. The window fol
 | Problem | `--danger` | Something can't be saved or done |
 | Warning | `--warning` | Something works, but not as expected |
 
-The text of the settings file is the only place with more than one ink, as its parts are found faster by colour. Signs and comments stay muted there.
+The text of the settings file is the only place with more than one ink, as its parts are found faster by colour. In the plain theme they are shades of grey. Signs and comments stay muted there.
 
 Problems and warnings always come with an icon and a sentence, so nobody needs to tell colours apart. Text has a contrast of at least 4.5 to 1 on every surface, the edge of a control 3 to 1. A unit test checks each pair in both modes.
 
@@ -120,7 +129,7 @@ The preview of an animation is the exception. It lasts as long as the setting sa
 
 ## Keyboard and screen readers
 
-Everything works with the keyboard, also what can be dragged. When a button goes away with what it did, the focus moves to what is closest to it, if possible to a button like it. A way to a setting opens everything around it and puts the focus into its field. The focus is a 2 px green line with a gap of 2 px. A problem is announced when it appears.
+Everything works with the keyboard, also what can be dragged. When a button goes away with what it did, the focus moves to what is closest to it, if possible to a button like it. A way to a setting opens everything around it and puts the focus into its field. The focus is a 2 px line in the ink with a gap of 2 px. A problem is announced when it appears.
 
 ## Words
 

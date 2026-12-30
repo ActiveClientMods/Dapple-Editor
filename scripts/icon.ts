@@ -31,7 +31,7 @@ interface Drawing {
 
 const LEAF = "#3f7d48";
 const LIGHT = "#a6d89f";
-/** The side of the window in light mode, `--side` in `tokens.css`. */
+/** The side of the window in light mode, `--side` of the theme "leaf" in `themes.css`. */
 const SIDE = "#f2f6f2";
 const ROOT = resolve(import.meta.dirname, "..");
 
