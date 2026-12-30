@@ -4,12 +4,14 @@
  *
  * @packageDocumentation
  */
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { browser } from "@wdio/globals";
-import { OUTPUT, PROGRAM, SAMPLE, SETTINGS, SETTINGS_FILE } from "./support/paths";
+import { OUTPUT, PREFERENCES, PROGRAM, SAMPLE, SETTINGS, SETTINGS_FILE } from "./support/paths";
 
 mkdirSync(SETTINGS, { recursive: true });
+// The app starts as after its installation
+rmSync(PREFERENCES, { force: true });
 
 // The app inherits this. Next to it is the stand-in for komorebic, which looks nowhere else
 process.env["KOMOREBI_CONFIG_HOME"] = SETTINGS;

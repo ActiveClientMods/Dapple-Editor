@@ -5,6 +5,7 @@ import Workspaces from "../../../../src/features/workspaces/Workspaces.svelte";
 import type { JsonValue } from "../../../../src/backend/generated/serde_json/JsonValue";
 import { Editor } from "../../../../src/state/editor.svelte";
 import { OpenFile } from "../../../../src/state/open-file.svelte";
+import { contextsFor } from "../../support/contexts";
 import { FakeBackend } from "../../support/fake-backend";
 import { describeSetting, LAYOUT, SHARE, WHOLE } from "../../support/settings";
 
@@ -39,7 +40,8 @@ async function show(workspaces: JsonValue[]): Promise<FakeBackend> {
   await openFile.find();
   const area = { left: 0, top: 0, width: 1600, height: 900 };
   const editor = new Editor(openFile, []);
-  render(Workspaces, { editor, index: 0, monitor: { area, workArea: area }, kind: WORKSPACE });
+  const props = { editor, index: 0, monitor: { area, workArea: area }, kind: WORKSPACE };
+  render(Workspaces, { props, context: contextsFor(backend) });
   return backend;
 }
 

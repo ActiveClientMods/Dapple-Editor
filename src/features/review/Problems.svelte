@@ -3,6 +3,7 @@
   import type { FoundProblem } from "../../backend/generated/FoundProblem";
   import Button from "../../components/Button.svelte";
   import Notice from "../../components/Notice.svelte";
+  import Sheet from "../../components/Sheet.svelte";
   import { nameOf } from "../../settings/describe-change";
   import type { Place } from "../../state/place.svelte";
 
@@ -30,24 +31,26 @@
 {#each parts as { title, kind, found } (title)}
   <div>
     <h2>{title}</h2>
-    <ul>
-      {#each found as problem, index (index)}
-        <li>
-          <div class="what">
-            <span class="name">{nameOf(problem.path)} <code>{problem.place}</code></span>
-            <Notice {kind} text={problem.message} />
-          </div>
-          <Button
-            label={`Show: ${nameOf(problem.path)}`}
-            onclick={() => {
-              place.show(problem.path);
-            }}
-          >
-            Show
-          </Button>
-        </li>
-      {/each}
-    </ul>
+    <Sheet>
+      <ul>
+        {#each found as problem, index (index)}
+          <li>
+            <div class="what">
+              <span class="name">{nameOf(problem.path)} <code>{problem.place}</code></span>
+              <Notice {kind} text={problem.message} />
+            </div>
+            <Button
+              label={`Show: ${nameOf(problem.path)}`}
+              onclick={() => {
+                place.show(problem.path);
+              }}
+            >
+              Show
+            </Button>
+          </li>
+        {/each}
+      </ul>
+    </Sheet>
   </div>
 {/each}
 
@@ -63,7 +66,10 @@
     align-items: start;
     justify-content: space-between;
     gap: var(--space-2) var(--space-4);
-    padding-block: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  li + li {
     border-block-start: 1px solid var(--rule);
   }
 

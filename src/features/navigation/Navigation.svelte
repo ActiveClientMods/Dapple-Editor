@@ -59,11 +59,16 @@
   nav {
     /* Text that is only for screen readers stays inside, so it can't make the window scroll */
     position: relative;
-    display: grid;
-    align-content: start;
+    display: flex;
+    flex-direction: column;
     gap: var(--space-4);
     overflow: auto;
     padding: var(--space-4) var(--space-3);
+  }
+
+  /* What isn't about komorebi is at the lower edge */
+  .group:last-child {
+    margin-block-start: auto;
   }
 
   h2 {
@@ -123,7 +128,7 @@
   /* The same width as in the layout of the window, see App.svelte */
   @media (width < 48rem) {
     nav {
-      display: flex;
+      flex-direction: row;
       gap: var(--space-1);
       padding: var(--space-2) var(--space-3);
     }

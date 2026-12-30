@@ -4,9 +4,12 @@
   "description": "What the main window may use. It gets no access to files, the network or the shell.",
   "windows": ["main"],
   "permissions": [
+    "allow-change-preferences",
     "allow-choose-settings",
     "allow-compare-with-backup",
     "allow-compare-with-disk",
+    "allow-delete-backups",
+    "allow-describe-dapple",
     "allow-describe-desktop",
     "allow-describe-settings",
     "allow-edit-settings",

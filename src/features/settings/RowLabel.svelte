@@ -7,6 +7,7 @@
   import { isSame } from "../../settings/values";
   import { mention, toWords } from "../../settings/words";
   import Explanation from "./Explanation.svelte";
+  import FileName from "./FileName.svelte";
 
   /** What the label needs. */
   interface Props {
@@ -36,7 +37,7 @@
     {:else}
       <span {id}>{words}</span>
     {/if}
-    <code>{setting.name}</code>
+    <FileName name={setting.name} />
   </span>
   {#if setting.description && setting.description !== words}<Explanation text={setting.description} />{/if}
   {#if value !== undefined && setting.default !== null && !isSame(value, setting.default)}
@@ -85,15 +86,10 @@
     outline-offset: -2px;
   }
 
-  .default,
-  code {
+  .default {
     min-width: 0;
     color: var(--text-muted);
     font: var(--type-small);
     overflow-wrap: anywhere;
-  }
-
-  code {
-    font-family: var(--family-file);
   }
 </style>

@@ -1,8 +1,8 @@
 //! Earlier versions of the settings file.
 
-use saving::Backup;
+use saving::{Backup, BackupError};
 use serde::Serialize;
-use tracing::info;
+use tracing::{info, warn};
 use ts_rs::TS;
 
 use super::comparison::{ComparedLine, compare};
@@ -18,7 +18,7 @@ pub struct EarlierVersion {
     /// 1970.
     #[ts(type = "number")]
     pub id: u64,
-    /// Whether it is the version from before the first change that Dapple saved.
+    /// Whether it is the first one. It stays until the user deletes it.
     pub is_first: bool,
 }
 
@@ -38,9 +38,8 @@ impl Settings {
     ///
     /// Fails with a sentence for the user when no file is open or the list can't be read.
     pub(super) fn backups(&self) -> Result<Vec<EarlierVersion>, String> {
-        let path = self.path()?;
-        let backups = self.backup_store().list(&path);
-        let backups = backups.map_err(|error| error.to_string())?;
+        let backups = self.backup_store().list(&self.path()?);
+        let backups = backups.map_err(to_sentence)?;
         Ok(backups.iter().map(EarlierVersion::from).collect())
     }
 
@@ -75,17 +74,51 @@ impl Settings {
         self.replace(opened, &content, &|_| Ok(()), "Restored.")
     }
 
+    /// Deletes one earlier version for good. Without an `id`, it deletes all versions of the open file.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when no file is open or a version can't be deleted. Others can
+    /// be gone then.
+    pub(super) fn delete_backups(&self, id: Option<u64>) -> Result<(), String> {
+        let store = self.backup_store();
+        let deleted = match id {
+            Some(id) => vec![self.find_backup(id)?],
+            None => store.list(&self.path()?).map_err(to_sentence)?,
+        };
+        info!(count = deleted.len(), "Deletes earlier versions");
+        let mut deleted = deleted.iter();
+        deleted
+            .try_for_each(|backup| store.remove(backup))
+            .map_err(to_sentence)
+    }
+
     /// Reads an earlier version of the open file.
     ///
     /// # Errors
     ///
     /// Fails with a sentence for the user when no file is open or the version can't be read.
     fn read_backup(&self, id: u64) -> Result<Vec<u8>, String> {
-        let path = self.path()?;
-        let store = self.backup_store();
-        let backups = store.list(&path).map_err(|error| error.to_string())?;
-        let backup = backups.iter().find(|one| one.milliseconds() == id);
-        let backup = backup.ok_or("This version isn't there any more. Choose another one.")?;
-        store.read(backup).map_err(|error| error.to_string())
+        let backup = self.find_backup(id)?;
+        self.backup_store().read(&backup).map_err(to_sentence)
     }
+
+    /// Finds an earlier version of the open file.
+    ///
+    /// # Errors
+    ///
+    /// Fails with a sentence for the user when no file is open or the version is gone.
+    fn find_backup(&self, id: u64) -> Result<Backup, String> {
+        let backups = self.backup_store().list(&self.path()?);
+        let mut backups = backups.map_err(to_sentence)?.into_iter();
+        backups
+            .find(|one| one.milliseconds() == id)
+            .ok_or_else(|| "This version isn't there any more. Choose another one.".to_owned())
+    }
+}
+
+/// What the user reads about a problem with backups.
+fn to_sentence(error: BackupError) -> String {
+    warn!("Something is wrong with the backups");
+    error.to_string()
 }

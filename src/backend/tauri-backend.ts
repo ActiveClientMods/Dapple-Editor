@@ -1,10 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Backend } from "./backend";
+import type { AboutDapple } from "./generated/AboutDapple";
 import type { ComparedLine } from "./generated/ComparedLine";
 import type { Desktop } from "./generated/Desktop";
 import type { EarlierVersion } from "./generated/EarlierVersion";
 import type { FileOnDisk } from "./generated/FileOnDisk";
 import type { OpenWindow } from "./generated/OpenWindow";
+import type { Preferences } from "./generated/Preferences";
 import type { Reapplied } from "./generated/Reapplied";
 import type { Review } from "./generated/Review";
 import type { SaveOutcome } from "./generated/SaveOutcome";
@@ -32,6 +34,25 @@ export class TauriBackend implements Backend {
    */
   openLog(): Promise<void> {
     return invoke("open_log");
+  }
+
+  /**
+   * Tells the version of the app and what the user chose for it.
+   *
+   * @returns Both, and why the preferences couldn't be read.
+   */
+  describeDapple(): Promise<AboutDapple> {
+    return invoke("describe_dapple");
+  }
+
+  /**
+   * Keeps other preferences and uses them at once.
+   *
+   * @param preferences - All of them.
+   * @returns Those that count now.
+   */
+  changePreferences(preferences: Preferences): Promise<Preferences> {
+    return invoke("change_preferences", { preferences });
   }
 
   /**
@@ -179,6 +200,16 @@ export class TauriBackend implements Backend {
    */
   compareWithBackup(id: number): Promise<ComparedLine[][]> {
     return invoke("compare_with_backup", { id });
+  }
+
+  /**
+   * Deletes earlier versions for good. It asks first.
+   *
+   * @param id - The version. Without one, all versions of the open file are deleted.
+   * @returns Whether the user agreed.
+   */
+  deleteBackups(id?: number): Promise<boolean> {
+    return invoke("delete_backups", { id });
   }
 
   /**

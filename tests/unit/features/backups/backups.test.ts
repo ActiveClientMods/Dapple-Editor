@@ -44,7 +44,7 @@ describe("Given a file that was saved", () => {
       const backend = await openPage();
       await save();
       await fireEvent.click(screen.getByRole("button", { name: "Backups" }));
-      expect(await screen.findByText("Before the first change")).toBeTruthy();
+      expect(await screen.findByText("First backup")).toBeTruthy();
       await fireEvent.click(screen.getByRole("button", { name: /^Until/ }));
       expect((await screen.findByRole("region")).textContent).toContain('{"border_width":4}');
 
@@ -70,6 +70,67 @@ describe("Given a file that was saved", () => {
       await waitFor(() => {
         expect(screen.queryByRole("button", { name: "Bring the old version back" })).toBeNull();
       });
+    });
+  });
+});
+
+describe("Given two backups", () => {
+  describe("When one of them is deleted", () => {
+    test("Then only the other one is left, and the last save can't be taken back with it", async () => {
+      const backend = await openPage();
+      backend.versions.push({ border_width: 2 });
+      await save();
+      await fireEvent.click(screen.getByRole("button", { name: "Backups" }));
+      const [newest] = await screen.findAllByRole("button", { name: /^Delete: / });
+      if (!newest) throw new Error("There is no button to delete one.");
+
+      await fireEvent.click(newest);
+
+      await waitFor(() => {
+        expect(screen.getAllByRole("button", { name: /^Restore/ })).toHaveLength(1);
+      });
+      expect(backend.versions).toEqual([{ border_width: 2 }, undefined]);
+      expect(screen.queryByRole("button", { name: "Bring the old version back" })).toBeNull();
+    });
+  });
+
+  describe("When all of them are deleted", () => {
+    test("Then the list is empty, and the settings stay", async () => {
+      const backend = await openPage();
+      backend.versions.push({ border_width: 2 });
+      await save();
+      await fireEvent.click(screen.getByRole("button", { name: "Backups" }));
+
+      await fireEvent.click(await screen.findByRole("button", { name: "Delete all backups" }));
+
+      expect(await screen.findByText(/There is none yet/)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Delete all backups" })).toBeNull();
+      expect(backend.disk).toEqual({ border_width: 7 });
+    });
+  });
+
+  describe("When the user doesn't agree, or Windows doesn't", () => {
+    test("Then all of them are still there, and only the second case has a reason", async () => {
+      const answers = [() => Promise.resolve(false), () => fail("Windows denies it.")];
+      const backend = await openPage({ deleteBackups: () => answers.shift()?.() ?? fail("Nobody asked.") });
+      backend.versions.push({ border_width: 2 });
+      await save();
+      await fireEvent.click(screen.getByRole("button", { name: "Backups" }));
+
+      await fireEvent.click(await screen.findByRole("button", { name: "Delete all backups" }));
+      expect(screen.queryByRole("alert")).toBeNull();
+
+      await fireEvent.click(screen.getByRole("button", { name: "Delete all backups" }));
+      expect((await screen.findByRole("alert")).textContent.trim()).toBe("Windows denies it.");
+      expect(screen.getAllByRole("button", { name: /^Restore/ })).toHaveLength(2);
+    });
+  });
+
+  describe("When the user wants to keep another number of them", () => {
+    test("Then the page leads to it", async () => {
+      await openPage();
+      await fireEvent.click(screen.getByRole("button", { name: "Choose how many to keep" }));
+      expect(screen.getByRole("spinbutton", { name: "Backups to keep" })).toBeTruthy();
     });
   });
 });

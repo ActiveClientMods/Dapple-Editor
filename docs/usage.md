@@ -4,7 +4,7 @@
 
 Dapple asks komorebi where its settings file is and opens it. The path is always at the lower edge. If komorebi isn't installed or the file has another place, "Choose a file" opens it. "Settings file" shows its whole text and lets you choose another one.
 
-Dapple doesn't remember a file that you chose. If you start komorebi with `--config`, choose the file each time.
+If you start komorebi with `--config`, choose that file once. Then set "File at the start" on the page "Preferences" to "The last one".
 
 ## Change something
 
@@ -28,7 +28,20 @@ komorebi goes on using some old values until it is restarted, for example rules 
 
 ## Go back
 
-"Bring the old version back" appears after saving and undoes it. "Backups" has the version from before your first change and the last 10. Each opens to show what restoring it changes, and "Restore" brings it back. The version until then becomes a backup too, so this can be undone as well.
+"Bring the old version back" appears after saving and undoes it. "Backups" has the version from before your first change and the last 10. "Preferences" sets how many there are. Each opens to show what restoring it changes, and "Restore" brings it back. The version until then becomes a backup too, so this can be undone as well.
+
+The first backup stays, however often you save. You can delete each one, or all of them at once. Dapple asks before, as nothing brings them back. After you deleted all, the next save makes a first one again.
+
+## Change Dapple itself
+
+"Preferences" at the lower left has what isn't about komorebi:
+
+- **Light or dark** follows Windows, unless you choose one.
+- **Names in the file** hides names such as `border_width` next to the settings.
+- **File at the start** is komorebi's file or the one that was open last.
+- **Backups to keep** goes from 1 to 100.
+
+These choices count at once and never get into your settings file.
 
 ## When another program changes the file
 
@@ -36,4 +49,4 @@ Dapple notices this when you come back to its window, and before it saves. If yo
 
 ## When something goes wrong
 
-If the file has a mistake, Dapple shows the line and can't edit it until it is corrected. For everything else, "Open log" on the page "Settings file" helps. It holds no settings, so you can attach it to an [issue](https://github.com/ActiveClientMods/Dapple-Editor/issues).
+If the file has a mistake, Dapple shows the line and can't edit it until it is corrected. For everything else, "Open log" on the page "Preferences" helps. It holds no settings, so you can attach it to an [issue](https://github.com/ActiveClientMods/Dapple-Editor/issues).

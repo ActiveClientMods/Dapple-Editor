@@ -6,11 +6,13 @@
  *
  * @packageDocumentation
  */
+import type { AboutDapple } from "./generated/AboutDapple";
 import type { ComparedLine } from "./generated/ComparedLine";
 import type { Desktop } from "./generated/Desktop";
 import type { EarlierVersion } from "./generated/EarlierVersion";
 import type { FileOnDisk } from "./generated/FileOnDisk";
 import type { OpenWindow } from "./generated/OpenWindow";
+import type { Preferences } from "./generated/Preferences";
 import type { Reapplied } from "./generated/Reapplied";
 import type { Review } from "./generated/Review";
 import type { SaveOutcome } from "./generated/SaveOutcome";
@@ -35,6 +37,21 @@ export interface Backend {
    * @returns A promise that is done when the program starts.
    */
   openLog(): Promise<void>;
+
+  /**
+   * Tells the version of the app and what the user chose for it.
+   *
+   * @returns Both, and why the preferences couldn't be read.
+   */
+  describeDapple(): Promise<AboutDapple>;
+
+  /**
+   * Keeps other preferences and uses them at once.
+   *
+   * @param preferences - All of them.
+   * @returns Those that count now.
+   */
+  changePreferences(preferences: Preferences): Promise<Preferences>;
 
   /**
    * Opens the settings file that komorebi uses.
@@ -150,6 +167,14 @@ export interface Backend {
    * @returns The lines, in parts that belong together.
    */
   compareWithBackup(id: number): Promise<ComparedLine[][]>;
+
+  /**
+   * Deletes earlier versions for good. It asks first.
+   *
+   * @param id - The version. Without one, all versions of the open file are deleted.
+   * @returns Whether the user agreed.
+   */
+  deleteBackups(id?: number): Promise<boolean>;
 
   /**
    * Replaces the file by an earlier version. If changes would be lost, it asks first.

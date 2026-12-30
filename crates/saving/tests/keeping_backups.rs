@@ -22,6 +22,17 @@ fn given_many_saves_when_old_backups_are_removed_then_the_first_and_the_last_ten
 }
 
 #[test]
+fn given_another_limit_when_old_backups_are_removed_then_the_first_and_that_many_stay() {
+    let files = MemoryFiles::with_settings("0");
+    for number in 1..=8 {
+        save(&files, &open(&files), &number.to_string(), at(number)).unwrap();
+    }
+    let backups = Backups::new(&files, BACKUPS.into()).keeping(2);
+    backups.remove_old(Path::new(FILE)).unwrap();
+    assert_eq!(files.backups(), ["0", "6", "7"]);
+}
+
+#[test]
 fn given_a_file_when_a_backup_is_restored_then_that_can_be_undone_too() {
     let files = MemoryFiles::with_settings("one");
     save(&files, &open(&files), "two", at(1)).unwrap();

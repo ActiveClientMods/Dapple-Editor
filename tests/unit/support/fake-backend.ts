@@ -1,10 +1,12 @@
 import type { Backend } from "../../../src/backend/backend";
+import type { AboutDapple } from "../../../src/backend/generated/AboutDapple";
 import type { ComparedLine } from "../../../src/backend/generated/ComparedLine";
 import type { Desktop } from "../../../src/backend/generated/Desktop";
 import type { EarlierVersion } from "../../../src/backend/generated/EarlierVersion";
 import type { FileOnDisk } from "../../../src/backend/generated/FileOnDisk";
 import type { FoundProblem } from "../../../src/backend/generated/FoundProblem";
 import type { OpenWindow } from "../../../src/backend/generated/OpenWindow";
+import type { Preferences } from "../../../src/backend/generated/Preferences";
 import type { Reapplied } from "../../../src/backend/generated/Reapplied";
 import type { Review } from "../../../src/backend/generated/Review";
 import type { SaveOutcome } from "../../../src/backend/generated/SaveOutcome";
@@ -33,11 +35,14 @@ export class FakeBackend implements Backend {
   /** The open windows. A test can open some. Without any list, komorebi isn't running. */
   windows: OpenWindow[] | undefined = [];
 
+  /** What the user chose for Dapple itself. */
+  preferences: Preferences = { appearance: "windows", showsNames: true, startFile: "komorebi", keptBackups: 10 };
+
   /** The settings with all changes. */
   current: JsonObject;
 
-  /** The versions from before each save, the oldest one first. Their positions are their ids. */
-  readonly versions: JsonObject[] = [];
+  /** The versions from before each save, the oldest one first. Their positions are their ids. A deleted one leaves a gap. */
+  readonly versions: (JsonObject | undefined)[] = [];
 
   /** What the installed komorebi knows. */
   readonly #settings: readonly Setting[];
@@ -97,6 +102,26 @@ export class FakeBackend implements Backend {
    */
   openLog(): Promise<void> {
     return Promise.resolve();
+  }
+
+  /**
+   * Describes the pretended app.
+   *
+   * @returns An invented version and the preferences.
+   */
+  describeDapple(): Promise<AboutDapple> {
+    return Promise.resolve({ version: "1.2.3", preferences: this.preferences, problem: null });
+  }
+
+  /**
+   * Keeps other preferences.
+   *
+   * @param preferences - All of them.
+   * @returns The same.
+   */
+  changePreferences(preferences: Preferences): Promise<Preferences> {
+    this.preferences = preferences;
+    return Promise.resolve(preferences);
   }
 
   /**
@@ -237,7 +262,8 @@ export class FakeBackend implements Backend {
    * @returns The versions, the newest one first.
    */
   listBackups(): Promise<EarlierVersion[]> {
-    return Promise.resolve(this.versions.map((_, id) => ({ id, isFirst: id === 0 })).toReversed());
+    const versions = this.versions.flatMap((version, id) => (version ? [{ id, isFirst: id === 0 }] : []));
+    return Promise.resolve(versions.toReversed());
   }
 
   /**
@@ -248,6 +274,18 @@ export class FakeBackend implements Backend {
    */
   compareWithBackup(id: number): Promise<ComparedLine[][]> {
     return Promise.resolve([[{ kind: "added", number: 1, text: JSON.stringify(this.versions[id]) }]]);
+  }
+
+  /**
+   * Forgets versions. It never asks.
+   *
+   * @param id - The version. Without one, it forgets all.
+   * @returns True, as nobody disagrees.
+   */
+  deleteBackups(id?: number): Promise<boolean> {
+    if (id === undefined) this.versions.fill(undefined);
+    else this.versions[id] = undefined;
+    return Promise.resolve(true);
   }
 
   /**

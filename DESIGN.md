@@ -83,7 +83,7 @@ When another program changed the file, a strip above everything says so and asks
 
 A page of settings is a sheet with rows. Each has the name of the setting on the left, with its explanation below, and the field on the right. All fields of a page end at the same place, so the eye can follow them down. A changed setting has a dot in the ink before its name. If the file has another value than the default, the row names the default, and a round arrow beside the field brings it back. A setting that holds others opens below its row.
 
-Each page has an icon in the navigation, so that it is found again without reading.
+Each page has an icon in the navigation, so that it is found again without reading. The page for Dapple itself is apart from the others at the lower edge. Its rows look like those of settings, but have no dot and no arrow, as a change there counts at once.
 
 The monitors are drawn to scale, as they stand on the desk, with a strip where the taskbar is. Choosing one shows its settings below. Settings of a monitor that isn't connected have a button next to the drawing.
 

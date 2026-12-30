@@ -1,11 +1,13 @@
 <!-- The settings that were found. Each leads to its place on a page. -->
 <script lang="ts">
   import PageHeading from "../../components/PageHeading.svelte";
+  import Sheet from "../../components/Sheet.svelte";
   import { writePath } from "../../settings/describe-change";
   import type { FoundSetting } from "../../settings/search";
   import { toWords } from "../../settings/words";
   import type { Place } from "../../state/place.svelte";
   import Explanation from "../settings/Explanation.svelte";
+  import FileName from "../settings/FileName.svelte";
 
   /** What it needs. */
   interface Props {
@@ -36,25 +38,27 @@
 <section>
   <PageHeading title="Search" summary={results.length === 0 ? "No setting fits. Try fewer or other words." : summary} />
   <span class="unseen" role="status">{results.length === 0 ? "No setting fits." : summary}</span>
-  <ul aria-label="Results">
-    {#each results as { path, name, around, description }, index (index)}
-      <li>
-        <span class="around">{around.join(" / ")}</span>
-        <button
-          type="button"
-          title={writePath(path)}
-          onkeydown={move}
-          onclick={() => {
-            place.show(path);
-          }}
-        >
-          {toWords(name)}
-          <code>{name}</code>
-        </button>
-        {#if description}<div class="about"><Explanation text={description} /></div>{/if}
-      </li>
-    {/each}
-  </ul>
+  {#if results.length > 0}<Sheet>
+      <ul aria-label="Results">
+        {#each results as { path, name, around, description }, index (index)}
+          <li>
+            <span class="around">{around.join(" / ")}</span>
+            <button
+              type="button"
+              title={writePath(path)}
+              onkeydown={move}
+              onclick={() => {
+                place.show(path);
+              }}
+            >
+              {toWords(name)}
+              <FileName {name} />
+            </button>
+            {#if description}<div class="about"><Explanation text={description} /></div>{/if}
+          </li>
+        {/each}
+      </ul>
+    </Sheet>{/if}
 </section>
 
 <style>
@@ -71,7 +75,7 @@
     display: grid;
     justify-items: start;
     gap: var(--space-1);
-    padding: var(--space-3);
+    padding: var(--space-3) var(--space-4);
   }
 
   li + li {
@@ -105,10 +109,6 @@
     position: absolute;
     inset: 0;
     content: "";
-  }
-
-  button code {
-    color: var(--text-muted);
   }
 
   /* The page has the whole explanation */

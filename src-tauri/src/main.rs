@@ -5,18 +5,21 @@
 
 mod desktop;
 mod log;
+mod preferences;
+mod question;
 mod settings;
 mod unsaved;
 mod window;
 
 use std::env;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use komorebi::{Komorebi, Komorebic, SystemCommands};
 use saving::{FileSystem, WindowsFiles};
 use tauri::Manager;
 
+use self::preferences::PreferenceStore;
 use self::settings::{OnlyInside, Settings};
 
 /// Opens the window and runs the app until it is closed.
@@ -36,9 +39,12 @@ fn main() -> tauri::Result<()> {
             desktop::list_windows,
             log::open_log,
             log::window_entry::write_log,
+            preferences::commands::change_preferences,
+            preferences::commands::describe_dapple,
             settings::commands::choose_settings,
             settings::commands::compare_with_backup,
             settings::commands::compare_with_disk,
+            settings::commands::delete_backups,
             settings::commands::describe_settings,
             settings::commands::edit_settings,
             settings::commands::find_settings,
@@ -54,9 +60,17 @@ fn main() -> tauri::Result<()> {
         ])
         .setup(|app| {
             app.manage(log::start(&app.path().app_log_dir()?));
-            let backups = app.path().app_local_data_dir()?.join("backups");
-            let files = files(backups.clone());
-            app.manage(Settings::new(Box::new(komorebi()), files, backups));
+            let folder = app.path().app_local_data_dir()?;
+            let preferences = Arc::new(PreferenceStore::open(files(&folder), folder.clone()));
+            // Before the window opens, so that it never flashes in the other one
+            app.set_theme(preferences.preferences().appearance.theme());
+            app.manage(Arc::clone(&preferences));
+            app.manage(Settings::new(
+                Box::new(komorebi()),
+                files(&folder),
+                folder.join("backups"),
+                preferences,
+            ));
             window::open(app)
         })
         .on_window_event(unsaved::ask_before_closing);
@@ -73,13 +87,13 @@ fn komorebi() -> Komorebi {
     Komorebi::new(komorebic, env::var_os("KOMOREBI_CONFIG_HOME"))
 }
 
-/// The files of this computer. A build for development only writes invented settings and their backups.
-/// The scripts name the folder. `KOMOREBI_CONFIG_HOME` isn't enough, as it can lead to real settings.
-fn files(backups: PathBuf) -> Box<dyn FileSystem> {
+/// The files of this computer. A build for development only writes invented settings and what Dapple keeps
+/// in its own `folder`. The scripts name the one with the settings. `KOMOREBI_CONFIG_HOME` isn't enough, as it can lead to real settings.
+fn files(folder: &Path) -> Box<dyn FileSystem> {
     if !cfg!(debug_assertions) {
         return Box::new(WindowsFiles);
     }
     let invented = env::var_os("DAPPLE_INVENTED_SETTINGS").map(PathBuf::from);
-    let folders = invented.into_iter().chain([backups]).collect();
+    let folders = invented.into_iter().chain([folder.to_owned()]).collect();
     Box::new(OnlyInside::new(WindowsFiles, folders))
 }

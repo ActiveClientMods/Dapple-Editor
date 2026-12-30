@@ -1,5 +1,6 @@
 <!-- The whole window: the navigation, the page, and the lower edge with what is needed on every page. -->
 <script lang="ts">
+  import { untrack } from "svelte";
   import type { Backend } from "./backend/backend";
   import FilePage from "./features/file/FilePage.svelte";
   import FilePath from "./features/file/FilePath.svelte";
@@ -12,6 +13,8 @@
   import type { Descriptions } from "./state/descriptions.svelte";
   import { Editor } from "./state/editor.svelte";
   import type { OpenFile } from "./state/open-file.svelte";
+  import { setPreferences } from "./features/preferences/preferences";
+  import type { PreferenceState } from "./state/preferences.svelte";
   import type { Place } from "./state/place.svelte";
   import type { SavePreview } from "./state/save-preview.svelte";
   import type { Saving } from "./state/saving.svelte";
@@ -32,11 +35,15 @@
     monitors: ConnectedMonitors;
     /** The page that is shown. */
     place: Place;
+    /** What the user chose for Dapple itself. */
+    preferences: PreferenceState;
   }
 
-  const { backend, openFile, descriptions, saving, preview, monitors, place }: Props = $props();
+  const { backend, openFile, descriptions, saving, preview, monitors, place, preferences }: Props = $props();
   const editor = $derived(descriptions.settings && new Editor(openFile, descriptions.settings));
   const content = $derived(openFile.file?.content);
+
+  setPreferences(untrack(() => preferences));
 </script>
 
 <!-- The user comes back, maybe from a text editor -->

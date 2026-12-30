@@ -153,6 +153,17 @@ export class Saving {
   }
 
   /**
+   * Hears that earlier versions were deleted. The last save can't be taken back if its version is gone.
+   *
+   * @param version - The version. Without one, all are gone.
+   */
+  forgetVersion(version?: number): void {
+    const news = this.#news;
+    if (!news || (version !== undefined && news.previous !== version)) return;
+    this.#news = { file: news.file, messages: news.messages };
+  }
+
+  /**
    * Looks whether another program changed the file. Without own changes, the new content is just shown.
    *
    * @returns A promise that is done when it is known.

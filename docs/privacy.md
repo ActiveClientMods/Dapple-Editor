@@ -3,7 +3,8 @@
 Dapple edits a file on your computer. It sends nothing, asks for no account, counts no use and doesn't look for updates.
 
 - It reads and changes the settings file of komorebi, and only when you save.
-- Backups of this file stay in `%LOCALAPPDATA%\io.github.activeclientmods.dapple\backups`.
+- Backups of this file stay in `%LOCALAPPDATA%\io.github.activeclientmods.dapple\backups`. You can delete them in the app.
+- What you choose under "Preferences", and the path of the last open file, are in `preferences.json` in the same folder.
 - When you pick an open window for a rule, Dapple asks komorebi for their titles. They are only shown and never stored. What you put into a rule is in your settings file.
 - The [log](logging.md) holds no settings and no titles of windows.
 
