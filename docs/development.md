@@ -93,6 +93,8 @@ Restoring a backup goes the same way, but without asking komorebi. People must a
 
 komorebi notices the new file by itself, but only after about 2 seconds. To make a change visible sooner, Dapple also sends the matching commands of `komorebic` right after the save, see `crates/komorebi/src/direct.rs`. It only does so when komorebi runs and uses this file, and only for what the save changed. A setting without a command, a workspace that nobody sees at the moment, or a monitor whose number isn't certain just waits for the file. With komorebi 0.1.41, a command took less than 0.2 seconds and a reload 2.4 seconds, and no window moved again when the reload followed. A build for development sends them only to the stand-in next to it.
 
+The same commands show changes before they are saved, see `crates/komorebi/src/live.rs`. For each one, Dapple first finds the way back: the value in the file, or the one that `komorebic global-state` reports when the file has none. Without a way back, nothing is sent. `Live` remembers what komorebi shows, so a step is only sent when it changes something, and a workspace that is out of sight by now gets its old look back too. Dapple goes back when a change is undone, another file is opened, or the app closes. The stand-in writes these commands into the file that `DAPPLE_SENT_COMMANDS` names, and the end-to-end tests read it.
+
 Some settings keep their old value until it is restarted, see [schema.md](schema.md).
 
 ## Comments
