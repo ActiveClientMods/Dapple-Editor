@@ -22,7 +22,7 @@ use autohotkey::{AutoHotkey, KeyboardHook, Places, RunningScript, RunningScripts
 use komorebi::{Komorebi, Komorebic};
 use programs::SystemCommands;
 use saving::{FileSystem, WindowsFiles};
-use tauri::{Manager, RunEvent};
+use tauri::{DeviceEventFilter, Manager, RunEvent};
 
 use self::hotkeys::{Hotkeys, Outside};
 use self::preferences::PreferenceStore;
@@ -40,6 +40,9 @@ fn main() -> tauri::Result<()> {
             window::show(app);
         }))
         .plugin(tauri_plugin_dialog::init())
+        // Tauri would ask Windows for every key as raw input. Windows then keeps the keys from the hook that
+        // records them, as long as the window has the focus
+        .device_event_filter(DeviceEventFilter::Always)
         .invoke_handler(tauri::generate_handler![
             desktop::describe_desktop,
             desktop::list_windows,

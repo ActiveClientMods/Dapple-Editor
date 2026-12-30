@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { $, browser, expect } from "@wdio/globals";
 import { expectReview } from "../support/fields";
@@ -11,6 +12,14 @@ import { LOG, SAMPLE_SCRIPT, SCRIPT } from "../support/paths";
 function script(): string {
   return readFileSync(SCRIPT, "utf8");
 }
+
+/** Presses F24, as a keyboard would. The keys of the driver only exist inside the page. No keyboard has F24, so nothing else listens to it. */
+const PRESS_F24 = `
+$keyboard = Add-Type -Name Keyboard -Namespace Invented -PassThru -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);'
+$keyboard::keybd_event(0x87, 0, 0, [UIntPtr]::Zero)
+Start-Sleep -Milliseconds 50
+$keyboard::keybd_event(0x87, 0, 2, [UIntPtr]::Zero)
+`;
 
 /** Saves and waits until the lower edge says that it happened. */
 async function save(): Promise<void> {
@@ -53,6 +62,21 @@ describe("Given an invented script with hotkeys", () => {
       await expect(changed.$("button[aria-expanded]")).toHaveText(expect.stringContaining("focus up"));
       await save();
       expected = expected.replace('!l:: Komorebic("focus right")', '^!k:: Komorebic("focus up")');
+      expect(script()).toBe(expected);
+    });
+  });
+
+  describe("When a key is pressed while Dapple records", () => {
+    it("Then the hotkey gets it, until that is undone", async () => {
+      const row = $("//li[.//button[@aria-label='Remove Alt + O']]");
+      await row.$("button[aria-expanded]").click();
+      await row.$("button*=Record").click();
+      await expect(row.$("[role='status']=Press the keys now")).toBeDisplayed();
+      execFileSync("powershell.exe", ["-NoProfile", "-Command", PRESS_F24]);
+      await expect($("button[aria-label='Remove F24']")).toBeDisplayed();
+      await $("button[aria-label='Undo (Ctrl+Z)']").click();
+      await expect($("button[aria-label='Remove Alt + O']")).toBeDisplayed();
+      await $("//li[.//button[@aria-label='Remove Alt + O']]").$("button[aria-expanded]").click();
       expect(script()).toBe(expected);
     });
   });
