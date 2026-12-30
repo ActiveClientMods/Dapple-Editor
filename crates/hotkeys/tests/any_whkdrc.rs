@@ -2,17 +2,24 @@
 
 mod support;
 
-use hotkeys::{Edit, HotkeyId, HotkeyText, NewAction};
+use hotkeys::{BrokenPart, Edit, EditError, HotkeyId, HotkeyText, NewAction, WhkdMistake};
 use proptest::prelude::*;
 use support::whkd::read;
 
-/// Lines without a hotkey.
+/// Lines without a hotkey. `whkd` can't read some of them.
 const PIECES: &[&str] = &[
     "\n",
     "# A comment\n",
     "   # --- A title ---\n",
     "# alt + x : off\n",
     "\t\n",
+    "  h / left : dir # x\n",
+    "enter : dir\n",
+    "no sign\n",
+    "f13 : \n",
+    ".pause f14\n",
+    "f15 [\n  a : b\n\n",
+    "f16 [\n  a-b : c\n ]\n",
 ];
 
 /// What follows the keys of a hotkey.
@@ -57,25 +64,39 @@ fn edit(file: &HotkeyText, kind: u8, which: prop::sample::Index) -> Edit {
             keys: file.keys_as_written(&file.hotkeys()[index]).to_owned(),
         }
     });
-    let keys = "Ctrl + J".to_owned();
+    let count = file.broken().len();
+    let broken = (count > 0).then(|| file.broken()[which.index(count)].id());
+    let keys = NEW.to_owned();
     let lines = NewAction::PerProgram("a : b\n\nc : d".to_owned());
-    match (kind, hotkey) {
-        (0, Some(hotkey)) => Edit::SetKeys { hotkey, keys },
-        (1, Some(hotkey)) => Edit::SetAction {
+    match (kind, hotkey, broken) {
+        (0, Some(hotkey), _) => Edit::SetKeys { hotkey, keys },
+        (1, Some(hotkey), _) => Edit::SetAction {
             hotkey,
             action: lines,
         },
-        (2, Some(hotkey)) => Edit::SetAction {
+        (2, Some(hotkey), _) => Edit::SetAction {
             hotkey,
             action: NewAction::Command("focus right".to_owned()),
         },
-        (3, Some(hotkey)) => Edit::Remove { hotkey },
-        (4, after) => Edit::Add {
+        (3, Some(hotkey), _) => Edit::Remove { hotkey },
+        (4, _, Some(broken)) => Edit::Correct {
+            broken,
+            text: String::new(),
+        },
+        (5, _, Some(broken)) => Edit::Correct {
+            broken,
+            text: "ctrl + j : dir".to_owned(),
+        },
+        (6, _, Some(broken)) => Edit::Correct {
+            broken,
+            text: "ctrl + j [\n a : b\n]".to_owned(),
+        },
+        (7, after, _) => Edit::Add {
             after,
             keys,
             action: lines,
         },
-        (_, after) => Edit::Add {
+        (_, after, _) => Edit::Add {
             after,
             keys,
             action: NewAction::Code("dir".to_owned()),
@@ -83,36 +104,78 @@ fn edit(file: &HotkeyText, kind: u8, which: prop::sample::Index) -> Edit {
     }
 }
 
+/// The text without the lines of the hotkey with these keys. If there is none, all lines.
+fn without(file: &HotkeyText, keys: Option<&str>) -> Vec<String> {
+    let lines = file.text().lines().map(str::to_owned);
+    let start = |line: &String| {
+        let start = line.trim_start().to_lowercase();
+        keys.is_some_and(|keys| {
+            start
+                .strip_prefix(&keys.to_lowercase())
+                .is_some_and(|rest| {
+                    rest.trim_start().is_empty() || rest.trim_start().starts_with([':', '['])
+                })
+        })
+    };
+    let mut lines: Vec<String> = lines.collect();
+    let Some(first) = lines.iter().position(start) else {
+        return lines;
+    };
+    let is_block = !lines[first].contains(':');
+    let last = if is_block {
+        (first..lines.len()).find(|&index| lines[index].trim_start().starts_with(']'))
+    } else {
+        Some(first)
+    };
+    lines.drain(first..=last.unwrap_or(first));
+    lines
+}
+
+/// The keys of new hotkeys.
+const NEW: &str = "Ctrl + J";
+
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 3000, failure_persistence: None, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: 6000, failure_persistence: None, ..ProptestConfig::default() })]
 
     #[test]
-    fn given_any_file_when_a_hotkey_changes_then_all_lines_around_it_stay(
+    fn given_any_file_when_something_changes_then_all_other_lines_stay_in_their_order(
         text in any_file(),
-        kind in 0_u8..6,
+        kind in 0_u8..9,
         which in any::<prop::sample::Index>(),
     ) {
         let file = HotkeyText::from(read(&text).unwrap());
         let edit = edit(&file, kind, which);
-        let Ok(changed) = file.apply(&edit) else {
-            // Only the last hotkey can't be removed
-            let is_last = matches!(edit, Edit::Remove { .. }) && file.hotkeys().len() == 1;
-            prop_assert!(is_last);
-            return Ok(());
+        let changed = match file.apply(&edit) {
+            Ok(changed) => changed,
+            // The last hotkey can't be removed
+            Err(EditError::LastOne) => return Ok(()),
+            // Without the hotkey above it, whkd would read one that stands too low
+            Err(EditError::BrokenFirst) => {
+                let is_late = |part: &BrokenPart| part.mistake == WhkdMistake::TooLate || part.text.starts_with(".pause");
+                prop_assert!(file.broken().iter().any(is_late));
+                return Ok(());
+            }
+            Err(error) => return Err(TestCaseError::fail(error.to_string())),
         };
 
-        // Both texts are equal before and after one place, and there is only one hotkey in it
-        let (old, new): (Vec<_>, Vec<_>) = (text.lines().collect(), changed.text().lines().collect());
-        let before = old.iter().zip(&new).take_while(|(one, other)| one == other).count();
-        let after = old[before..].iter().rev().zip(new[before..].iter().rev())
-            .take_while(|(one, other)| one == other).count();
-        let gone = &old[before..old.len() - after];
-        prop_assert!(gone.iter().filter(|line| line.contains("Alt + F")).count() <= 1);
+        let (old, new) = match &edit {
+            Edit::SetKeys { hotkey, .. } => (without(&file, Some(&hotkey.keys)), without(&changed, Some(NEW))),
+            Edit::SetAction { hotkey, .. } => {
+                (without(&file, Some(&hotkey.keys)), without(&changed, Some(&hotkey.keys)))
+            }
+            Edit::Remove { hotkey } => (without(&file, Some(&hotkey.keys)), without(&changed, None)),
+            Edit::Add { .. } => (without(&file, None), without(&changed, Some(NEW))),
+            Edit::Correct { broken, .. } => {
+                let mut old = without(&file, None);
+                old.drain(broken.first..broken.first + broken.text.lines().count());
+                (old, without(&changed, Some(NEW)))
+            }
+        };
+        prop_assert_eq!(old, new);
 
         let (all, windows) = (changed.text().matches('\n').count(), changed.text().matches("\r\n").count());
         prop_assert_eq!(windows, if text.contains("\r\n") { all } else { 0 });
-        if let Edit::Add { .. } = edit {
-            prop_assert_eq!(changed.hotkeys().len(), file.hotkeys().len() + 1);
-        }
+        let corrected = usize::from(matches!(edit, Edit::Correct { .. }));
+        prop_assert!(changed.broken().len() + corrected <= file.broken().len());
     }
 }

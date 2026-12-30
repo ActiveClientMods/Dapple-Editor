@@ -426,14 +426,14 @@ mod given_a_file_for_whkd {
         let file = hotkeys
             .edit(HotkeyEdit::SetAction { hotkey, action })
             .unwrap();
-        assert_eq!(editable(file).1, ["Win + Enter", "Alt + Ü"]);
+        assert_eq!(editable(file).1, ["Alt + Ü", "Win + Enter"]);
 
         let (messages, _) = saved(hotkeys.save().unwrap());
 
         assert_eq!(messages, ["Saved. whkd uses the new hotkeys."]);
         assert_eq!(
             place.text(),
-            ".shell cmd\r\nwin + return : komorebic close\r\nalt + oem_1 [\r\n    a : b\r\n]\r\n"
+            ".shell cmd\r\nalt + oem_1 [\r\n    a : b\r\n]\r\nwin + return : komorebic close\r\n"
         );
         let starts = place
             .starts
@@ -453,13 +453,36 @@ mod given_a_file_for_whkd {
     }
 
     #[test]
-    fn when_whkd_would_refuse_it_then_the_line_is_shown() {
-        let place = Place::with_whkdrc(".shell cmd\nh / left");
+    fn when_it_does_not_start_like_one_then_the_line_is_shown() {
+        let place = Place::with_whkdrc("# a\nalt + h : b");
         let file = place.hotkeys().find().unwrap().unwrap();
         assert!(matches!(
             file.content,
             HotkeyContent::Broken { line: Some(2), .. }
         ));
+    }
+
+    #[test]
+    fn when_it_has_a_line_that_whkd_cannot_read_then_it_can_be_corrected_and_saved() {
+        let place = Place::with_whkdrc(".shell cmd\r\nf1 : a\r\nenter : b\r\nf2 : c\r\n");
+        let hotkeys = place.hotkeys();
+        let file = hotkeys.find().unwrap().unwrap();
+        let HotkeyContent::Editable { groups, broken, .. } = file.content else {
+            panic!("It can't be edited");
+        };
+        assert_eq!(groups[0].hotkeys.len(), 2);
+        assert_eq!(broken[0].line, 3);
+
+        let edit = HotkeyEdit::Correct {
+            broken: broken[0].name.clone(),
+            text: broken[0].suggestion.clone().unwrap(),
+        };
+        assert_eq!(editable(hotkeys.edit(edit).unwrap()).1, ["Enter"]);
+        saved(hotkeys.save().unwrap());
+        assert_eq!(
+            place.text(),
+            ".shell cmd\r\nf1 : a\r\nreturn : b\r\nf2 : c\r\n"
+        );
     }
 }
 

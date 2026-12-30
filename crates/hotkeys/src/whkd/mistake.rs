@@ -28,11 +28,27 @@ pub enum WhkdMistake {
     /// There is no key with this name.
     #[error("whkd has no key \"{0}\". Write \"+\" between the keys, as in \"alt + shift + h\".")]
     Key(String),
+    /// The key has another name.
+    #[error("whkd has no key \"{written}\". It calls it \"{right}\".")]
+    Called {
+        /// The name in the file.
+        written: String,
+        /// The one that `whkd` knows.
+        right: String,
+    },
+    /// Several keys are in one line.
+    #[error("whkd knows no \"/\" between keys. Write a line for each of them.")]
+    Either,
     /// The keys are held or pressed in an order that means nothing.
     #[error(
         "Write Ctrl, Alt, Shift or Win first and one other key last, as in \"alt + shift + h\"."
     )]
     Order,
+    /// It is different in each program, but not above all other hotkeys.
+    #[error(
+        "whkd only reads hotkeys with \"[\" when they are above all others, directly below its settings."
+    )]
+    TooLate,
     /// Text follows a bracket in the same line.
     #[error("Nothing can follow a \"[\" or \"]\" in the same line. Start a new one.")]
     BesideBracket,

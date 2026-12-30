@@ -3,7 +3,7 @@
 use similar::{Algorithm, DiffOp, capture_diff_slices};
 
 use crate::edit::{Edit, EditError, HotkeyId};
-use crate::hotkey::{Action, Hotkey};
+use crate::hotkey::Action;
 use crate::hotkey_text::HotkeyText;
 
 /// A file as it is on the disk, with the changes on top of it.
@@ -105,22 +105,37 @@ impl Draft {
     /// Finds the hotkeys that differ.
     #[must_use]
     pub fn edited(&self) -> Edited {
-        let (before, after) = (parts(&self.original), parts(&self.current));
+        let ((before, old_places), (after, places)) = (parts(&self.original), parts(&self.current));
+        let name = |file: &HotkeyText, part: &Part, place: Option<usize>| {
+            place.map_or_else(
+                || first_line(&part.0),
+                |index| file.hotkeys()[index].keys.text(),
+            )
+        };
+        let mut steps = capture_diff_slices(Algorithm::Myers, &before, &after);
+        steps.retain(|step| !matches!(step, DiffOp::Equal { .. }));
+        let new: Vec<&Part> = steps
+            .iter()
+            .flat_map(|step| &after[step.new_range()])
+            .collect();
+        // A hotkey that only moved is gone in one place and new in another one
+        let is_moved = |old: &Part| new.iter().any(|one| (&one.0, one.2) == (&old.0, old.2));
+
         let mut edited = Edited::default();
-        for step in capture_diff_slices(Algorithm::Myers, &before, &after) {
-            if matches!(step, DiffOp::Equal { .. }) {
-                continue;
+        for step in &steps {
+            for index in step.new_range() {
+                edited
+                    .keys
+                    .push(name(&self.current, &after[index], places[index]));
+                edited.positions.extend(places[index]);
             }
-            let (old, new) = (step.old_range(), step.new_range());
-            let gone = old.clone().skip(new.len());
-            let keys_of = |file: &HotkeyText, index: usize| file.hotkeys()[index].keys.text();
-            edited
-                .keys
-                .extend(new.clone().map(|index| keys_of(&self.current, index)));
-            edited
-                .keys
-                .extend(gone.map(|index| keys_of(&self.original, index)));
-            edited.positions.extend(new);
+            for index in step.old_range().skip(step.new_range().len()) {
+                if !is_moved(&before[index]) {
+                    edited
+                        .keys
+                        .push(name(&self.original, &before[index], old_places[index]));
+                }
+            }
         }
         edited
     }
@@ -140,22 +155,37 @@ impl Draft {
     }
 }
 
-/// What tells two hotkeys apart.
-type Part<'file> = (String, &'file Action, &'file Option<String>);
+/// What tells two hotkeys apart: the keys, what they do, and when. Lines that can't be read only have a text.
+type Part<'file> = (String, Option<&'file Action>, Option<&'file String>);
 
-/// All hotkeys of a file in a form that can be compared.
-fn parts(file: &HotkeyText) -> Vec<Part<'_>> {
-    let part = |hotkey: &'_ Hotkey| hotkey.keys.to_script();
-    file.hotkeys()
-        .iter()
-        .map(|one| (part(one), &one.action, &one.condition))
-        .collect()
+/// All hotkeys of a file and all lines that can't be read, in their order and in a form that can be compared. Also
+/// the position of each hotkey.
+fn parts(file: &HotkeyText) -> (Vec<Part<'_>>, Vec<Option<usize>>) {
+    let hotkeys = file.hotkeys().iter().enumerate().map(|(index, one)| {
+        let part = (
+            one.keys.to_script(),
+            Some(&one.action),
+            one.condition.as_ref(),
+        );
+        (*one.lines.start(), part, Some(index))
+    });
+    let broken = file.broken().iter();
+    let broken = broken.map(|one| (*one.lines.start(), (one.text.clone(), None, None), None));
+    let mut all: Vec<_> = hotkeys.chain(broken).collect();
+    all.sort_by_key(|(line, ..)| *line);
+    all.into_iter().map(|(_, part, at)| (part, at)).unzip()
+}
+
+/// The first line of a text.
+fn first_line(text: &str) -> String {
+    text.lines().next().unwrap_or_default().to_owned()
 }
 
 /// The keys that a change is about, as people read them.
 fn keys_of(file: &HotkeyText, edit: &Edit) -> String {
     match edit {
         Edit::Add { keys, .. } => keys.clone(),
+        Edit::Correct { broken, .. } => first_line(&broken.text),
         Edit::SetKeys { hotkey, .. } | Edit::SetAction { hotkey, .. } | Edit::Remove { hotkey } => {
             let HotkeyId { index, keys } = hotkey;
             let found = file.hotkeys().get(*index);

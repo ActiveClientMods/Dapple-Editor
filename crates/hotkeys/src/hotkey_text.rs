@@ -7,7 +7,7 @@ use crate::edit::{Edit, EditError};
 use crate::groups::Group;
 use crate::hotkey::Hotkey;
 use crate::open_error::OpenError;
-use crate::whkd::{KeyLayout, Whkdrc};
+use crate::whkd::{BrokenPart, KeyLayout, Whkdrc};
 
 /// A program that runs hotkeys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,6 +98,15 @@ impl HotkeyText {
         match self {
             Self::Script(script) => script.groups(),
             Self::Whkdrc(file) => file.groups(),
+        }
+    }
+
+    /// The lines that the program can't read. A script never has any, as nobody looks for them.
+    #[must_use]
+    pub fn broken(&self) -> &[BrokenPart] {
+        match self {
+            Self::Script(_) => &[],
+            Self::Whkdrc(file) => file.broken(),
         }
     }
 

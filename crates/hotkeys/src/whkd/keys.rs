@@ -3,6 +3,7 @@
 use super::key_layout::KeyLayout;
 use super::key_names::{from_whkd, to_whkd};
 use super::mistake::WhkdMistake;
+use crate::key_names::find;
 use crate::keys::{Keys, KeysError, Kind, Modifier, Side};
 
 /// The names of held keys. The first one for each is the one that Dapple writes.
@@ -115,5 +116,30 @@ fn held_key(name: &str) -> Option<Modifier> {
 fn key(name: &str, layout: &KeyLayout) -> Result<String, WhkdMistake> {
     from_whkd(name)
         .or_else(|| layout.key_named(name))
-        .ok_or_else(|| WhkdMistake::Key(name.to_owned()))
+        .ok_or_else(|| match right_name(name) {
+            Some(right) => WhkdMistake::Called {
+                written: name.to_owned(),
+                right,
+            },
+            None if name.contains('/') => WhkdMistake::Either,
+            None => WhkdMistake::Key(name.to_owned()),
+        })
+}
+
+/// The name that `whkd` has for a key with another usual name, such as `enter`.
+fn right_name(name: &str) -> Option<String> {
+    let is_known = from_whkd(name).is_some() || held_key(name).is_some();
+    find(name)
+        .filter(|_| !is_known)
+        .and_then(|key| to_whkd(&key))
+}
+
+/// Writes keys with the names that `whkd` has for them. The spaces between them stay.
+pub fn with_right_names(written: &str) -> String {
+    let right = |part: &str| {
+        let name = part.trim();
+        right_name(&simple(name))
+            .map_or_else(|| part.to_owned(), |right| part.replace(name, &right))
+    };
+    written.split('+').map(right).collect::<Vec<_>>().join("+")
 }

@@ -2,11 +2,11 @@
 
 use std::path::Path;
 
-use hotkeys::{Action, Draft, Group, Hotkey, OpenError, Program};
+use hotkeys::{Action, BrokenId, BrokenPart, Draft, Group, Hotkey, OpenError, Program};
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::hotkey_edit::HotkeyName;
+use super::hotkey_edit::{BrokenName, HotkeyName};
 
 /// A file with hotkeys, as the window shows it.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
@@ -53,6 +53,8 @@ pub enum HotkeyContent {
     Editable {
         /// The hotkeys with all changes, in the order of the file.
         groups: Vec<HotkeyGroup>,
+        /// The lines that the program can't read, in the order of the file.
+        broken: Vec<BrokenView>,
         /// The keys of all hotkeys that saving changes, as people read them.
         changes: Vec<String>,
         /// Whether there is a change to take back.
@@ -67,6 +69,34 @@ pub enum HotkeyContent {
         /// The line, counted from 1.
         line: Option<usize>,
     },
+}
+
+/// Lines that `whkd` can't read. It ignores all hotkeys below them, or it doesn't start.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BrokenView {
+    /// Names them in a change, and has their text.
+    pub name: BrokenName,
+    /// The line with the mistake, counted from 1.
+    pub line: usize,
+    /// A sentence for the user that says what is wrong.
+    pub message: String,
+    /// A text that surely means the same and that `whkd` can read, if there is one. It is the same text when it
+    /// only has to move.
+    pub suggestion: Option<String>,
+}
+
+impl From<&BrokenPart> for BrokenView {
+    fn from(part: &BrokenPart) -> Self {
+        let BrokenId { first, text } = part.id();
+        Self {
+            name: BrokenName { first, text },
+            line: part.line,
+            message: part.mistake.to_string(),
+            suggestion: part.suggestion.clone(),
+        }
+    }
 }
 
 /// Hotkeys that belong together.
@@ -180,6 +210,7 @@ impl HotkeyFile {
             text: file.text().to_owned(),
             content: HotkeyContent::Editable {
                 groups: file.groups().iter().map(group).collect(),
+                broken: file.broken().iter().map(BrokenView::from).collect(),
                 changes: edited.keys.clone(),
                 can_undo: draft.can_undo(),
                 can_redo: draft.can_redo(),

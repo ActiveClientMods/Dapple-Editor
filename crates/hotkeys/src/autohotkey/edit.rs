@@ -29,6 +29,8 @@ impl Script {
                 let after = after.as_ref().map(|hotkey| self.find(hotkey)).transpose()?;
                 self.plan_addition(after, keys, action)?
             }
+            // Only files for whkd have lines that can't be read
+            Edit::Correct { .. } => return Err(EditError::Gone),
         };
         let changed = Self::from_text(plan.write(self.text()));
         if meanings(changed.hotkeys()) == plan.expected {

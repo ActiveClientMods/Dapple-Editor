@@ -110,7 +110,7 @@ proptest! {
 
         let own = match &edit {
             Edit::SetKeys { hotkey, .. } | Edit::Remove { hotkey } => Some(format!("{}::", hotkey.keys)),
-            Edit::SetAction { .. } | Edit::Add { .. } => None,
+            Edit::SetAction { .. } | Edit::Add { .. } | Edit::Correct { .. } => None,
         };
         let mut expected = labels(&text);
         expected.retain(|label| Some(*label) != own.as_deref());

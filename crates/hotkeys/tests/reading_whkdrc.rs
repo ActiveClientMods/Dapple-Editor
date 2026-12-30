@@ -26,6 +26,7 @@ mod given_an_invented_file {
         assert_eq!(
             lines_of(file.hotkeys()),
             [
+                "Alt + N: [Default       : komorebic toggle-float\nInvented Game : Ignore]",
                 "Alt + Q: > close",
                 "Alt + M: > minimize",
                 "Alt + Enter: Start-Process \"invented-terminal.exe\"",
@@ -33,7 +34,6 @@ mod given_an_invented_file {
                 "Alt + L: > focus right",
                 "Alt + =: > resize-axis horizontal increase",
                 "Alt + Shift + Page Up: komorebic resize-axis vertical increase; komorebic retile",
-                "Alt + N: [Default       : komorebic toggle-float\nInvented Game : Ignore]",
                 "F9: Get-Date",
             ]
         );
@@ -55,10 +55,11 @@ mod given_an_invented_file {
         assert_eq!(
             titles,
             [
+                ("Different in each program", 1),
                 ("Windows", 3),
                 ("Focus", 2),
                 ("Sizes", 2),
-                ("Different in each program", 2)
+                ("Other", 1)
             ]
         );
         let notes: Vec<_> = file
@@ -134,20 +135,71 @@ mod given_unusual_forms {
     }
 }
 
-/// Things that `whkd` refuses, or that do nothing.
-mod given_a_mistake {
+/// Lines that `whkd` refuses, or that make it ignore everything below them.
+mod given_a_line_that_whkd_cannot_read {
     use super::*;
 
     #[test]
-    fn when_it_is_in_a_line_then_that_line_is_named() {
+    fn when_the_file_is_read_then_all_other_hotkeys_are_still_there() {
+        let text = "alt + a : a\nh / left : b\n\n# Title\nalt + enter : c\nalt + b : d\nalt + m [\n x : y\n]\nno\nalt + c : e";
+        let file = with_shell(text).unwrap();
+        assert_eq!(
+            lines_of(file.hotkeys()),
+            ["Alt + A: a", "Alt + B: d", "Alt + C: e"]
+        );
+        let broken: Vec<_> = file
+            .broken()
+            .iter()
+            .map(|part| (part.line, part.text.as_str(), part.suggestion.as_deref()))
+            .collect();
+        assert_eq!(
+            broken,
+            [
+                (3, "h / left : b", None),
+                (6, "alt + enter : c", Some("alt + return : c")),
+                (8, "alt + m [\n x : y\n]", Some("alt + m [\n x : y\n]")),
+                (11, "no", None),
+            ]
+        );
+        let titles: Vec<_> = file.groups().iter().map(|one| one.title.clone()).collect();
+        assert_eq!(titles, [None, Some("Title".to_owned())]);
+    }
+
+    #[test]
+    fn when_a_bracket_is_not_closed_then_only_its_own_lines_belong_to_it() {
+        let text = "alt + a [\n x : y\nalt + b [\n x : y\n]\nalt + c [\n x : y\n\nalt + d : z";
+        let file = with_shell(text).unwrap();
+        assert_eq!(lines_of(file.hotkeys()), ["Alt + B: [x : y]", "Alt + D: z"]);
+        let broken: Vec<_> = file.broken().iter().map(|part| &*part.text).collect();
+        assert_eq!(broken, ["alt + a [\n x : y", "alt + c [\n x : y"]);
+    }
+
+    #[test]
+    fn when_a_key_has_another_name_then_the_right_one_is_only_offered_if_it_helps() {
+        for (text, expected) in [
+            ("Alt+ESC : a # b", Some("Alt+escape : a # b")),
+            ("alt + esc    : a", Some("alt + escape : a")),
+            ("enter  : a", Some("return : a")),
+            ("alt + enter + pgup : a", Some("alt + return + prior : a")),
+            ("enter [\n a : b\n]", Some("return [\n a : b\n]")),
+            ("enter + foo : a", None),
+            ("enter + alt : a", None),
+        ] {
+            let file = with_shell(text).unwrap();
+            assert_eq!(file.broken()[0].suggestion.as_deref(), expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn when_somebody_looks_at_it_then_the_line_and_the_reason_are_named() {
         let shell = "# a\n.shell cmd\n\n";
         for (rest, line, part) in [
             ("alt + h", 4, "\":\" and a command"),
             ("alt + h komorebic close", 4, "\":\" and a command"),
             ("alt + h :", 4, "no command"),
             ("alt + h : # x", 4, "no command"),
-            ("alt + enter : a", 4, "no key \"enter\""),
-            ("h / left : a", 4, "no key \"h / left\""),
+            ("alt + enter : a", 4, "calls it \"return\""),
+            ("h / left : a", 4, "no \"/\" between"),
             ("super + h : a", 4, "no key \"super\""),
             (": a", 4, "no key \"\""),
             ("alt + shift : a", 4, "one other key last"),
@@ -169,15 +221,24 @@ mod given_a_mistake {
             (".shell cmd", 4, "doesn't know \".shell cmd\" here"),
             (".pause", 4, "doesn't know \".pause\" here"),
             (".pause_hook a", 4, "doesn't know \".pause_hook a\" here"),
-            (".pause alt + esc", 4, "no key \"esc\""),
+            (".pause alt + esc", 4, "calls it \"escape\""),
             (".other a", 4, "doesn't know \".other a\" here"),
             ("komorebic close", 4, "\":\" and a command"),
+            ("a : b\n.pause alt + p", 5, "here"),
+            ("a : b\nc [\n a : b\n]", 5, "above all others"),
         ] {
-            let (found, sentence) = mistake(&format!("{shell}{rest}"));
+            let file = read(&format!("{shell}{rest}")).unwrap();
+            let broken = &file.broken()[0];
+            let (found, sentence) = (broken.line, broken.mistake.to_string());
             assert_eq!(found, line, "{rest}: {sentence}");
             assert!(sentence.contains(part), "{rest}: {sentence}");
         }
     }
+}
+
+/// A file that doesn't start like one for `whkd`.
+mod given_a_mistake_at_the_start {
+    use super::*;
 
     #[test]
     fn when_the_shell_is_missing_or_wrong_then_that_comes_first() {

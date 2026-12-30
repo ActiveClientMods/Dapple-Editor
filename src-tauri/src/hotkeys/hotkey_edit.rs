@@ -1,6 +1,6 @@
 //! A change of a hotkey that the window asks for.
 
-use hotkeys::{Edit, HotkeyId, NewAction};
+use hotkeys::{BrokenId, Edit, HotkeyId, NewAction};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -13,6 +13,17 @@ pub struct HotkeyName {
     pub index: usize,
     /// Its keys as the file writes them. They have to fit, so nobody changes another one by accident.
     pub keys: String,
+}
+
+/// Names lines that `whkd` can't read.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BrokenName {
+    /// The first of them, counted from 0.
+    pub first: usize,
+    /// Their text. It has to fit, so nobody changes other lines by accident.
+    pub text: String,
 }
 
 /// What a hotkey should do.
@@ -70,11 +81,24 @@ pub enum HotkeyEdit {
         /// What it does.
         action: NewHotkeyAction,
     },
+    /// Replaces lines that `whkd` can't read.
+    Correct {
+        /// The lines.
+        broken: BrokenName,
+        /// The new ones, which `whkd` has to understand. Without a text, the lines are removed.
+        text: String,
+    },
 }
 
 impl From<HotkeyName> for HotkeyId {
     fn from(HotkeyName { index, keys }: HotkeyName) -> Self {
         Self { index, keys }
+    }
+}
+
+impl From<BrokenName> for BrokenId {
+    fn from(BrokenName { first, text }: BrokenName) -> Self {
+        Self { first, text }
     }
 }
 
@@ -110,6 +134,10 @@ impl From<HotkeyEdit> for Edit {
                 after: after.map(Into::into),
                 keys,
                 action: action.into(),
+            },
+            HotkeyEdit::Correct { broken, text } => Self::Correct {
+                broken: broken.into(),
+                text,
             },
         }
     }

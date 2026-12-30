@@ -1,7 +1,7 @@
 //! Changes of single hotkeys in a file for `whkd`.
 
-use super::open_ends::is_open;
-use super::whkdrc::{Whkdrc, lines, read_action, without_comment};
+use super::places::move_lines;
+use super::whkdrc::{Whkdrc, read_action, without_comment};
 use super::{keys, per_program};
 use crate::edit::{
     Edit, EditError, HotkeyId, Meaning, NewAction, Plan, find_hotkey, line_ending, meanings,
@@ -20,7 +20,9 @@ impl Whkdrc {
     pub fn apply(&self, edit: &Edit) -> Result<Self, EditError> {
         let plan = match edit {
             Edit::SetKeys { hotkey, keys } => self.plan_keys(self.find(hotkey)?, keys)?,
-            Edit::SetAction { hotkey, action } => self.plan_action(self.find(hotkey)?, action)?,
+            Edit::SetAction { hotkey, action } => {
+                return self.set_action(self.find(hotkey)?, action);
+            }
             Edit::Remove { hotkey } => self.plan_removal(self.find(hotkey)?)?,
             Edit::Add {
                 after,
@@ -30,14 +32,9 @@ impl Whkdrc {
                 let after = after.as_ref().map(|hotkey| self.find(hotkey)).transpose()?;
                 self.plan_addition(after, keys, action)?
             }
+            Edit::Correct { broken, text } => return self.correct(broken, text),
         };
-        let changed = Self::from_text(plan.write(self.text()), self.layout().clone())
-            .map_err(|_| EditError::ChangesMore)?;
-        if meanings(changed.hotkeys()) == plan.expected {
-            Ok(changed)
-        } else {
-            Err(EditError::ChangesMore)
-        }
+        self.accept(plan.write(self.text()), &plan.expected, None)
     }
 
     /// Finds a hotkey.
@@ -46,7 +43,7 @@ impl Whkdrc {
     }
 
     /// Makes sure that these keys do nothing else yet.
-    fn expect_free(&self, keys: &Keys, own: Option<usize>) -> Result<(), EditError> {
+    pub(super) fn expect_free(&self, keys: &Keys, own: Option<usize>) -> Result<(), EditError> {
         let mut others = self
             .hotkeys()
             .iter()
@@ -91,10 +88,33 @@ impl Whkdrc {
         })
     }
 
+    /// Lets a hotkey do something else. It moves when `whkd` wouldn't read it any more in its old place.
+    fn set_action(&self, index: usize, action: &NewAction) -> Result<Self, EditError> {
+        let mut plan = self.plan_action(index, action)?;
+        let place = self.place_of(&self.hotkeys()[index]);
+        let blocks = self.count_blocks();
+        let grown = |at: usize| at + plan.text.len() - plan.at.len();
+        let mut text = plan.write(self.text());
+        let is_block = matches!(action, NewAction::PerProgram(_));
+        let target = if is_block && index > blocks {
+            Some((blocks, self.end_of_blocks()))
+        } else if !is_block && index + 1 < blocks {
+            Some((blocks - 1, grown(self.end_of_blocks())))
+        } else {
+            None
+        };
+        if let Some((position, to)) = target {
+            text = move_lines(&text, place.start..grown(place.next), to);
+            let moved = plan.expected.remove(index);
+            plan.expected.insert(position, moved);
+        }
+        self.accept(text, &plan.expected, None)
+    }
+
     /// Plans something else that a hotkey does.
     fn plan_action(&self, index: usize, action: &NewAction) -> Result<Plan, EditError> {
         let hotkey = &self.hotkeys()[index];
-        let line = self.line_of(hotkey);
+        let line = self.place_of(hotkey);
         let code = self.write(action, line.indent)?;
         let mut expected = meanings(self.hotkeys());
         expected[index].action = code.action;
@@ -118,7 +138,7 @@ impl Whkdrc {
         if self.hotkeys().len() == 1 {
             return Err(EditError::LastOne);
         }
-        let line = self.line_of(&self.hotkeys()[index]);
+        let line = self.place_of(&self.hotkeys()[index]);
         let mut expected = meanings(self.hotkeys());
         expected.remove(index);
         Ok(Plan {
@@ -128,7 +148,8 @@ impl Whkdrc {
         })
     }
 
-    /// Plans a new hotkey. Without another one before it, it comes last.
+    /// Plans a new hotkey. Without another one before it, it comes last. One that is different in each program
+    /// goes to the others of its kind.
     fn plan_addition(
         &self,
         after: Option<usize>,
@@ -140,13 +161,23 @@ impl Whkdrc {
         let written = keys::write(&keys, self.layout())?;
         let ending = line_ending(self.text());
 
-        let neighbour = after.map(|index| &self.hotkeys()[index]);
-        let (place, indent) = neighbour.map_or((self.text().len(), ""), |hotkey| {
-            let line = self.line_of(hotkey);
-            (line.next, line.indent)
-        });
+        let is_block = matches!(action, NewAction::PerProgram(_));
+        let last_block = self.count_blocks().checked_sub(1);
+        let before = if is_block {
+            after
+                .filter(|index| Some(*index) < last_block)
+                .or(last_block)
+        } else {
+            after.map(|index| last_block.map_or(index, |last| index.max(last)))
+        };
+        let neighbour = before.map(|index| &self.hotkeys()[index]);
+        let (place, indent) = match neighbour.map(|hotkey| self.place_of(hotkey)) {
+            Some(place) => (place.next, place.indent),
+            None if is_block => (self.end_of_blocks(), ""),
+            None => (self.text().len(), ""),
+        };
         let code = self.write(action, indent)?;
-        let sign = if matches!(action, NewAction::PerProgram(_)) {
+        let sign = if is_block {
             " ".to_owned()
         } else {
             // The sign goes below the one of the hotkey before it
@@ -158,8 +189,13 @@ impl Whkdrc {
         };
         let line = format!("{indent}{written}{sign}{}", code.text);
         let mut expected = meanings(self.hotkeys());
+        let position = match before {
+            Some(index) => index + 1,
+            None if is_block => 0,
+            None => expected.len(),
+        };
         expected.insert(
-            after.map_or(expected.len(), |index| index + 1),
+            position,
             Meaning {
                 keys: keys.to_script(),
                 action: code.action,
@@ -182,7 +218,7 @@ impl Whkdrc {
     fn write(&self, action: &NewAction, indent: &str) -> Result<Written, EditError> {
         let written = match action {
             NewAction::PerProgram(text) => {
-                let lines = per_program::read(text).map_err(EditError::PerProgram)?;
+                let lines = per_program::read(text).map_err(EditError::Whkd)?;
                 Written {
                     text: per_program::write(&lines, indent, line_ending(self.text())),
                     action: Action::PerProgram(lines),
@@ -193,19 +229,8 @@ impl Whkdrc {
             }
             NewAction::Code(code) => write_line(code)?,
         };
-        let is_waiting = match &written.action {
-            Action::PerProgram(lines) => {
-                let lines: Vec<&str> = lines.lines().collect();
-                let commands = per_program::commands(&lines).map_err(EditError::PerProgram)?;
-                commands.into_iter().any(is_open)
-            }
-            _ => is_open(&written.text),
-        };
-        if self.is_powershell() && is_waiting {
-            Err(EditError::Open)
-        } else {
-            Ok(written)
-        }
+        self.expect_closed(&written.action)?;
+        Ok(written)
     }
 
     /// How many spaces are between the keys of a hotkey and the sign after them. There are none if it is in
@@ -219,30 +244,6 @@ impl Whkdrc {
             0
         }
     }
-
-    /// The place of a hotkey.
-    fn line_of(&self, hotkey: &Hotkey) -> Place<'_> {
-        let mut own = lines(self.text())
-            .skip(*hotkey.lines.start())
-            .take(hotkey.lines.clone().count());
-        let first = own.next().map_or((0, 0), |line| (line.start, line.next));
-        let next = own.last().map_or(first.1, |line| line.next);
-        Place {
-            start: first.0,
-            next,
-            indent: &self.text()[first.0..hotkey.keys_at.start],
-        }
-    }
-}
-
-/// The lines of a hotkey.
-struct Place<'text> {
-    /// Where the first one starts.
-    start: usize,
-    /// Where the line after them starts.
-    next: usize,
-    /// The space in front of the keys.
-    indent: &'text str,
 }
 
 /// Something that a hotkey does, for a file.

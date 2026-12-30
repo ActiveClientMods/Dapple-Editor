@@ -69,6 +69,14 @@ pub fn set_action(text: &str, hotkey: &str, action: NewAction) -> Result<String,
     })
 }
 
+/// Corrects the first lines that can't be read and returns the new text.
+pub fn correct(text: &str, new: &str) -> Result<String, EditError> {
+    change(text, |file| Edit::Correct {
+        broken: file.broken()[0].id(),
+        text: new.to_owned(),
+    })
+}
+
 /// Removes a hotkey and returns the new text.
 pub fn remove(text: &str, hotkey: &str) -> Result<String, EditError> {
     change(text, |file| Edit::Remove {

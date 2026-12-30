@@ -15,6 +15,15 @@ pub struct HotkeyId {
     pub keys: String,
 }
 
+/// Names lines that `whkd` can't read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BrokenId {
+    /// The first of them, counted from 0.
+    pub first: usize,
+    /// Their text. It has to fit, so nobody changes other lines by accident.
+    pub text: String,
+}
+
 /// What a hotkey should do.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NewAction {
@@ -57,6 +66,13 @@ pub enum Edit {
         keys: String,
         /// What it does.
         action: NewAction,
+    },
+    /// Replaces lines that `whkd` can't read.
+    Correct {
+        /// The lines.
+        broken: BrokenId,
+        /// The new ones, which `whkd` has to understand. Without a text, the lines are removed.
+        text: String,
     },
 }
 
@@ -176,6 +192,11 @@ pub enum EditError {
         "Nothing was changed, as it would also change other hotkeys. Look for a missing bracket or quote, and for \" ;\", which starts a comment."
     )]
     ChangesMore,
+    /// Other lines that `whkd` can't read would mean something else afterwards.
+    #[error(
+        "Correct the lines that whkd can't read first. This change would let whkd use some of them."
+    )]
+    BrokenFirst,
     /// A file for `whkd` would have no hotkey any more.
     #[error("whkd doesn't start without a hotkey. Add another one before you remove this one.")]
     LastOne,
@@ -192,9 +213,9 @@ pub enum EditError {
         "A quote or a bracket isn't closed. The shell would wait for it, and no hotkey would work any more."
     )]
     Open,
-    /// The lines for each program can't be understood.
+    /// `whkd` wouldn't understand it.
     #[error("{0}")]
-    PerProgram(WhkdMistake),
+    Whkd(WhkdMistake),
     /// A script can't do something else for each program in this way.
     #[error("Only whkd has this. A script of AutoHotkey uses #HotIf instead.")]
     OnlyWhkd,

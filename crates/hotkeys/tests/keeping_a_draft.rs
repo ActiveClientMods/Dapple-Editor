@@ -92,3 +92,60 @@ mod given_a_newer_script {
         assert!(moved.can_undo());
     }
 }
+
+/// A file for `whkd` with lines that it can't read.
+mod given_broken_lines {
+    use hotkeys::NewAction;
+
+    use super::*;
+
+    /// Two of them around a hotkey.
+    const TEXT: &str = ".shell cmd\nenter : a\nf1 : b\nh / j : c\nf2 : d\n";
+
+    /// Corrects the first one.
+    #[allow(
+        clippy::unwrap_used,
+        reason = "a correction that fails should stop the test"
+    )]
+    fn correct(draft: &mut Draft, new: &str) {
+        let broken = draft.current().broken()[0].id();
+        let text = new.to_owned();
+        draft.apply(Edit::Correct { broken, text }).unwrap();
+    }
+
+    #[test]
+    fn when_they_are_corrected_or_removed_then_each_counts_as_one_change() {
+        let mut draft = Draft::new(support::whkd::read(TEXT).unwrap());
+        assert_eq!(draft.edited().keys, [""; 0]);
+        correct(&mut draft, "return : a");
+        assert_eq!(draft.edited().keys, ["Enter"]);
+        assert_eq!(draft.edited().positions, [0]);
+        correct(&mut draft, "");
+        assert_eq!(draft.edited().keys, ["Enter", "h / j : c"]);
+        draft.undo();
+        assert_eq!(draft.current().broken().len(), 1);
+    }
+
+    #[test]
+    fn when_a_hotkey_moves_then_it_counts_as_one_change() {
+        let mut draft = Draft::new(support::whkd::read(TEXT).unwrap());
+        let hotkey = support::id_in(draft.current(), "f2");
+        let action = NewAction::PerProgram("a : b".to_owned());
+        draft.apply(Edit::SetAction { hotkey, action }).unwrap();
+        assert_eq!(draft.edited().keys, ["F2"]);
+        assert_eq!(draft.edited().positions, [0]);
+    }
+
+    #[test]
+    fn when_the_file_changed_then_the_correction_is_made_again_or_named() {
+        let mut draft = Draft::new(support::whkd::read(TEXT).unwrap());
+        correct(&mut draft, "return : a");
+        let newer = TEXT.replace("enter", "f7 : x\nenter");
+        let (again, lost) = draft.rebase(support::whkd::read(&newer).unwrap());
+        assert_eq!(again.current().text(), newer.replace("enter", "return"));
+        assert_eq!(lost, [""; 0]);
+        let newer = TEXT.replace("enter : a\n", "");
+        let (_, lost) = draft.rebase(support::whkd::read(&newer).unwrap());
+        assert_eq!(lost, ["enter : a"]);
+    }
+}

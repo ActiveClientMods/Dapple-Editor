@@ -17,10 +17,10 @@ mod whkd;
 
 pub use autohotkey::Script;
 pub use draft::{Draft, Edited};
-pub use edit::{Edit, EditError, HotkeyId, NewAction};
+pub use edit::{BrokenId, Edit, EditError, HotkeyId, NewAction};
 pub use groups::Group;
 pub use hotkey::{Action, Hotkey};
 pub use hotkey_text::{HotkeyText, Program};
 pub use keys::{Keys, KeysError};
 pub use open_error::OpenError;
-pub use whkd::{KeyLayout, WhkdMistake, Whkdrc};
+pub use whkd::{BrokenPart, KeyLayout, WhkdMistake, Whkdrc};
