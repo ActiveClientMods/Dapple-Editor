@@ -7,7 +7,7 @@
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { browser } from "@wdio/globals";
-import { OUTPUT, PREFERENCES, PROGRAM, SAMPLE, SETTINGS, SETTINGS_FILE } from "./support/paths";
+import { OUTPUT, PREFERENCES, PROGRAM, SAMPLE, SENT_COMMANDS, SETTINGS, SETTINGS_FILE } from "./support/paths";
 
 mkdirSync(SETTINGS, { recursive: true });
 // The app starts as after its installation
@@ -17,6 +17,8 @@ rmSync(PREFERENCES, { force: true });
 process.env["KOMOREBI_CONFIG_HOME"] = SETTINGS;
 // The only folder where a build for development changes settings
 process.env["DAPPLE_INVENTED_SETTINGS"] = SETTINGS;
+// Where the stand-in writes down what would change something
+process.env["DAPPLE_SENT_COMMANDS"] = SENT_COMMANDS;
 
 /** The settings of the test runner. */
 export const config: WebdriverIO.Config = {

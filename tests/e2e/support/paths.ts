@@ -18,6 +18,9 @@ export const SETTINGS = resolve(OUTPUT, "settings");
 /** The settings file of the app under test. */
 export const SETTINGS_FILE = resolve(SETTINGS, "komorebi.json");
 
+/** The commands that the stand-in for komorebic got. */
+export const SENT_COMMANDS = resolve(OUTPUT, "sent-commands.txt");
+
 /** Where the app under test keeps earlier versions of the settings file. */
 export const BACKUPS = resolve(process.env["LOCALAPPDATA"] ?? "", "io.github.activeclientmods.dapple.e2e/backups");
 
