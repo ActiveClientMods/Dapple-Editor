@@ -4,7 +4,13 @@ import type { Preferences } from "../backend/generated/Preferences";
 import { Steps } from "./steps.svelte";
 
 /** What counts until the Rust part has told what the user chose. */
-const USUAL: Preferences = { appearance: "windows", showsNames: true, startFile: "komorebi", keptBackups: 10 };
+const USUAL: Preferences = {
+  appearance: "windows",
+  showsChanges: true,
+  showsNames: true,
+  startFile: "komorebi",
+  keptBackups: 10,
+};
 
 /** What the user chose for Dapple itself. */
 export class PreferenceState {

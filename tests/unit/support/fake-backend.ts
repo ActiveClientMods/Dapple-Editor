@@ -40,7 +40,16 @@ export class FakeBackend implements Backend {
   windows: OpenWindow[] | undefined = [];
 
   /** What the user chose for Dapple itself. */
-  preferences: Preferences = { appearance: "windows", showsNames: true, startFile: "komorebi", keptBackups: 10 };
+  preferences: Preferences = {
+    appearance: "windows",
+    showsChanges: true,
+    showsNames: true,
+    startFile: "komorebi",
+    keptBackups: 10,
+  };
+
+  /** The settings that komorebi was asked to show, the newest ones last. */
+  readonly shown: JsonObject[] = [];
 
   /** The settings with all changes. */
   current: JsonObject;
@@ -256,6 +265,16 @@ export class FakeBackend implements Backend {
    */
   checkSettings(): Promise<FileCheck> {
     return Promise.resolve(this.check);
+  }
+
+  /**
+   * Remembers what komorebi shows now.
+   *
+   * @returns A promise that is done at once.
+   */
+  showChanges(): Promise<void> {
+    this.shown.push(this.preferences.showsChanges ? this.current : this.saved);
+    return Promise.resolve();
   }
 
   /**

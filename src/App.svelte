@@ -13,6 +13,7 @@
   import type { ConnectedMonitors } from "./state/connected-monitors.svelte";
   import type { Descriptions } from "./state/descriptions.svelte";
   import { Editor } from "./state/editor.svelte";
+  import type { LiveChanges } from "./state/live-changes.svelte";
   import type { OpenFile } from "./state/open-file.svelte";
   import { setPreferences } from "./features/preferences/preferences";
   import type { PreferenceState } from "./state/preferences.svelte";
@@ -34,17 +35,25 @@
     preview: AboutFile<Review>;
     /** What is connected to this computer. */
     monitors: ConnectedMonitors;
+    /** Lets komorebi show changes before they are saved. */
+    live: LiveChanges;
     /** The page that is shown. */
     place: Place;
     /** What the user chose for Dapple itself. */
     preferences: PreferenceState;
   }
 
-  const { backend, openFile, descriptions, saving, preview, monitors, place, preferences }: Props = $props();
+  const { backend, openFile, descriptions, saving, preview, monitors, live, place, preferences }: Props = $props();
   const editor = $derived(descriptions.settings && new Editor(openFile, descriptions.settings));
   const content = $derived(openFile.file?.content);
 
   setPreferences(untrack(() => preferences));
+
+  $effect(() => {
+    // Each change of the file or the preferences makes a new object, and a new file can need a way back
+    const now = { file: openFile.file, preferences: preferences.chosen };
+    if (now.file) void untrack(() => live.show());
+  });
 </script>
 
 <!-- The user comes back, maybe from a text editor -->
@@ -66,7 +75,7 @@
   <DiskNotice {saving} />
   {#if openFile.file}
     <footer>
-      <FilePath {openFile} {saving} />
+      <FilePath {openFile} {saving} {live} />
       {#if content?.kind === "editable"}
         <UndoButtons {openFile} />
         <SaveButtons {openFile} {saving} {place} />
