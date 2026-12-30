@@ -10,6 +10,7 @@ import { browser } from "@wdio/globals";
 import {
   OUTPUT,
   PREFERENCES,
+  PROFILES,
   PROGRAM,
   SAMPLE,
   SAMPLE_SCRIPT,
@@ -22,6 +23,7 @@ import {
 mkdirSync(SETTINGS, { recursive: true });
 // The app starts as after its installation
 rmSync(PREFERENCES, { force: true });
+rmSync(PROFILES, { recursive: true, force: true });
 
 // The app inherits this. Next to it is the stand-in for komorebic, which looks nowhere else
 process.env["KOMOREBI_CONFIG_HOME"] = SETTINGS;
