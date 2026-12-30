@@ -17,11 +17,15 @@ import type { SettingsEdit } from "./generated/SettingsEdit";
 import type { SettingsFile } from "./generated/SettingsFile";
 import type { WindowEntry } from "./generated/WindowEntry";
 import { TauriHotkeyBackend } from "./tauri-hotkey-backend";
+import { TauriProfileBackend } from "./tauri-profile-backend";
 
 /** Talks to the Rust part through Tauri. */
 export class TauriBackend implements Backend {
   /** The same for the script with the hotkeys. */
   readonly hotkeys = new TauriHotkeyBackend();
+
+  /** Settings files that are kept under a name. */
+  readonly profiles = new TauriProfileBackend();
 
   /**
    * Writes an entry to the log file.

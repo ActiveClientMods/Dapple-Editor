@@ -19,12 +19,16 @@ import type { JsonValue } from "../../../src/backend/generated/serde_json/JsonVa
 import { isSame, type JsonObject, valueAt } from "../../../src/settings/values";
 import { fail } from "./fail";
 import { FakeHotkeyBackend } from "./fake-hotkey-backend";
+import { FakeProfileBackend } from "./fake-profile-backend";
 import { findChanges } from "./find-changes";
 
 /** Stands in for the Rust part. It keeps the settings in memory and changes them as the real one does. */
 export class FakeBackend implements Backend {
   /** The script with the hotkeys. */
   readonly hotkeys = new FakeHotkeyBackend();
+
+  /** The settings that are kept under a name. */
+  readonly profiles = new FakeProfileBackend(this);
 
   /** The settings on the pretended disk. A test can change them like another program. Without any, the file is gone. */
   disk: JsonObject | undefined;
@@ -291,7 +295,7 @@ export class FakeBackend implements Backend {
   saveFile(): Promise<SaveOutcome<SettingsFile>> {
     if (this.problems.some(({ isNew }) => isNew)) return Promise.resolve({ kind: "hasProblems" });
     if (!isSame(this.disk, this.saved)) return Promise.resolve({ kind: "changedOnDisk" });
-    return Promise.resolve(this.#write(this.current, "Saved."));
+    return Promise.resolve(this.write(this.current, "Saved."));
   }
 
   /**
@@ -334,7 +338,7 @@ export class FakeBackend implements Backend {
    */
   restoreBackup(id: number): Promise<SaveOutcome<SettingsFile> | null> {
     if (!isSame(this.disk, this.saved)) return Promise.resolve({ kind: "changedOnDisk" });
-    return Promise.resolve(this.#write(this.versions[id] ?? {}, "Restored."));
+    return Promise.resolve(this.write(this.versions[id] ?? {}, "Restored."));
   }
 
   /**
@@ -371,7 +375,7 @@ export class FakeBackend implements Backend {
    * @param message - What to tell the user.
    * @returns How it ended.
    */
-  #write(settings: JsonObject, message: string): SaveOutcome<SettingsFile> {
+  write(settings: JsonObject, message: string): SaveOutcome<SettingsFile> {
     const previous = this.versions.push(this.saved) - 1;
     this.disk = settings;
     this.#load();

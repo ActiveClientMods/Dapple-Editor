@@ -28,7 +28,10 @@
     {#if live?.failure}<Notice text={live.failure} />{/if}
     <!-- It is always there, as screen readers only read what appears in something they already know -->
     <div role="status">
-      {#each saving.messages as message (message)}<p>{message}</p>{/each}
+      <!-- After a failure, the last success would only confuse -->
+      {#if !openFile.steps.failure}
+        {#each saving.messages as message (message)}<p>{message}</p>{/each}
+      {/if}
     </div>
     <span class="file">{openFile.file.path}</span>
   </div>

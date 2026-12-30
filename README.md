@@ -28,6 +28,7 @@
 - **Rules:** read them as sentences, and pick an open window instead of typing its name
 - **Hotkeys:** change, add and remove the keys in your AutoHotkey 2 script or in the `whkdrc` of whkd. Type them or press them, and pick the command from a list
 - **Everything else:** the other settings come from the komorebi that you have installed, so a newer version brings its new ones along
+- **Profiles:** keep all your settings under a name, and switch between them with one click
 - **Themes for Dapple itself,** from plain greys to Tokyo Night, each light and dark
 - **Search** all settings with Ctrl+F, and undo every step with Ctrl+Z
 

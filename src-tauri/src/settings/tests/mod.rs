@@ -5,6 +5,7 @@ mod editing;
 mod keeping_changes;
 mod live;
 mod preferring;
+mod profiles;
 mod restoring;
 mod saving_changes;
 

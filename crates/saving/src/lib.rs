@@ -10,10 +10,12 @@ mod backups;
 mod file_system;
 mod reason;
 mod safe_save;
+mod whole_file;
 mod windows_files;
 
 pub use backups::{Backup, BackupError, Backups};
 pub use file_system::FileSystem;
 pub use reason::Reason;
 pub use safe_save::{CheckCandidate, DiskState, Leftover, OpenedFile, SafeSave, SaveError, Saved};
+pub use whole_file::write_whole;
 pub use windows_files::WindowsFiles;

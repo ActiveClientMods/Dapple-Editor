@@ -4,17 +4,15 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use saving::FileSystem;
+use saving::{FileSystem, write_whole};
 use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
 
 use super::{Preferences, StartFile};
+use crate::files::is_same_file;
 
 /// The name of the file.
 const NAME: &str = "preferences.json";
-
-/// The name of the file while it is being written.
-const UNFINISHED: &str = "preferences.json.tmp";
 
 /// What is in the file.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -28,6 +26,18 @@ struct Stored {
     /// The script with hotkeys that the user chose, if they don't want the one that Dapple finds. The window
     /// never gets it.
     script: Option<PathBuf>,
+    /// The profile that was used last.
+    profile: Option<UsedProfile>,
+}
+
+/// A profile that a settings file got its content from.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UsedProfile {
+    /// The name of the profile.
+    name: String,
+    /// The settings file.
+    file: PathBuf,
 }
 
 /// The preferences and the file with them.
@@ -138,6 +148,33 @@ impl PreferenceStore {
         }
     }
 
+    /// The name of the profile that this settings file got its content from. Both can have changed since.
+    pub fn profile_of(&self, file: &Path) -> Option<String> {
+        let stored = self.lock();
+        let used = stored.profile.as_ref()?;
+        is_same_file(&used.file, file).then(|| used.name.clone())
+    }
+
+    /// Remembers which profile a settings file got its content from, or that it has none any more. The user can
+    /// go on when that fails, so the reason is only a [`Self::problem`].
+    pub fn remember_profile(&self, file: &Path, name: Option<&str>) {
+        let mut stored = self.lock();
+        let profile = name.map(|name| UsedProfile {
+            name: name.to_owned(),
+            file: file.to_owned(),
+        });
+        if stored.profile == profile {
+            return;
+        }
+        let changed = Stored {
+            profile,
+            ..stored.clone()
+        };
+        if let Err(reason) = self.replace(&mut stored, changed) {
+            *self.lock_problem() = Some(reason);
+        }
+    }
+
     /// Writes the file, and only then lets the new content count.
     ///
     /// # Errors
@@ -156,18 +193,10 @@ impl PreferenceStore {
         Ok(())
     }
 
-    /// Writes the content under another name first, so that a crash never leaves half of a file.
+    /// Writes the content.
     fn write(&self, content: &Stored) -> io::Result<()> {
         let content = serde_json::to_vec_pretty(content)?;
-        let unfinished = self.folder.join(UNFINISHED);
-        self.files.create_folder(&self.folder)?;
-        match self.files.remove(&unfinished) {
-            // Usually there is none. A crash can leave one
-            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
-            _ => {}
-        }
-        self.files.create(&unfinished, &content)?;
-        self.files.rename(&unfinished, &self.folder.join(NAME))
+        write_whole(&*self.files, &self.folder.join(NAME), &content)
     }
 
     /// The content. Nobody else can use it until the result is dropped.
@@ -269,6 +298,25 @@ mod tests {
         }
     }
 
+    /// A settings file that got its content from a profile.
+    mod given_a_used_profile {
+        use super::*;
+
+        #[test]
+        fn when_the_app_starts_again_then_it_is_known_only_for_this_file() {
+            let folder = tempdir().unwrap();
+            let file = Path::new(r"C:\a\komorebi.json");
+            open(&folder).remember_profile(file, Some("Work"));
+            let store = open(&folder);
+            assert_eq!(store.profile_of(file).as_deref(), Some("Work"));
+            assert_eq!(store.profile_of(Path::new(r"C:\b\komorebi.json")), None);
+
+            store.remember_profile(file, None);
+
+            assert_eq!(open(&folder).profile_of(file), None);
+        }
+    }
+
     /// Files that somebody changed by hand, or a crash left behind.
     mod given_a_file_that_is_not_as_usual {
         use super::*;
@@ -306,7 +354,8 @@ mod tests {
         fn when_a_crash_left_half_of_one_then_it_can_be_changed() {
             let folder = tempdir().unwrap();
             put(&folder, "{}");
-            fs::write(folder.path().join("data").join(UNFINISHED), "{ \"app").unwrap();
+            let unfinished = folder.path().join("data").join("preferences.json.tmp");
+            fs::write(unfinished, "{ \"app").unwrap();
             let store = open(&folder);
             store.change(others()).unwrap();
             assert_eq!(open(&folder).preferences(), others());

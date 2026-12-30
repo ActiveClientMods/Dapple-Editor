@@ -5,6 +5,7 @@ pub mod commands;
 mod live;
 mod only_inside;
 mod opened_file;
+mod profiles;
 mod restore;
 mod review;
 mod save;
@@ -22,8 +23,10 @@ use tracing::{info, warn};
 
 pub use self::only_inside::OnlyInside;
 use self::opened_file::OpenedFile;
+pub use self::profiles::ProfileView;
 use self::settings_edit::SettingsEdit;
-use self::settings_file::{Content, SettingsFile};
+use self::settings_file::Content;
+pub use self::settings_file::SettingsFile;
 use crate::preferences::PreferenceStore;
 
 /// The sentence for a step that needs an open file.

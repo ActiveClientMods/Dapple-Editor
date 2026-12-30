@@ -164,7 +164,7 @@ impl Settings {
 
     /// Lets komorebi read the new file. If it already refused the old one, the changes aren't to blame,
     /// and saving goes on.
-    fn check(&self, candidate: &Path, original: &Path) -> Result<(), String> {
+    pub(super) fn check(&self, candidate: &Path, original: &Path) -> Result<(), String> {
         let refused_before = || {
             matches!(
                 self.program.check_file(original),

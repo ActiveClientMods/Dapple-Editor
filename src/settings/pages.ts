@@ -120,6 +120,9 @@ export const MORE = "More";
 /** The title of the page with the text of the file. */
 export const FILE = "Settings file";
 
+/** The title of the page with settings files that are kept under a name. */
+export const PROFILES = "Profiles";
+
 /** The title of the page with earlier versions of the file. */
 export const BACKUPS = "Backups";
 

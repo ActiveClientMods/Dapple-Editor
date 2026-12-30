@@ -16,6 +16,7 @@
     otherSettings,
     PAGE_GROUPS,
     PREFERENCES,
+    PROFILES,
     REVIEW,
     settingsOf,
   } from "../../settings/pages";
@@ -41,6 +42,7 @@
   import { iconOf } from "../navigation/icons";
   import Navigation from "../navigation/Navigation.svelte";
   import PreferencesPage from "../preferences/PreferencesPage.svelte";
+  import ProfilesPage from "../profiles/ProfilesPage.svelte";
   import ReviewPage from "../review/ReviewPage.svelte";
   import SearchField from "../search/SearchField.svelte";
   import SearchResults from "../search/SearchResults.svelte";
@@ -115,6 +117,7 @@
       title: "Other",
       entries: [
         { title: MORE, icon: iconOf(MORE), changes: changed.filter((name) => !placed.has(name)).length },
+        { title: PROFILES, icon: iconOf(PROFILES), changes: 0 },
         { title: BACKUPS, icon: iconOf(BACKUPS), changes: 0 },
         { title: FILE, icon: iconOf(FILE), changes: 0 },
       ],
@@ -176,6 +179,8 @@
         <HotkeysPage {hotkeys} />
       {:else if place.page === HOTKEY_REVIEW}
         <HotkeyReviewPage {hotkeys} />
+      {:else if place.page === PROFILES}
+        <ProfilesPage {backend} {openFile} {saving} />
       {:else if place.page === BACKUPS}
         <BackupsPage {backend} {openFile} {saving} {place} />
       {:else if place.page === PREFERENCES}

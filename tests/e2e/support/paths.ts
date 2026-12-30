@@ -36,6 +36,9 @@ export const SENT_COMMANDS = resolve(OUTPUT, "sent-commands.txt");
 /** Where the app under test keeps earlier versions of the settings file. */
 export const BACKUPS = resolve(process.env["LOCALAPPDATA"] ?? "", "io.github.activeclientmods.dapple.e2e/backups");
 
+/** Where the app under test keeps settings files under a name. */
+export const PROFILES = resolve(process.env["LOCALAPPDATA"] ?? "", "io.github.activeclientmods.dapple.e2e/profiles");
+
 /** Where the app under test keeps what was chosen for it. */
 export const PREFERENCES = resolve(
   process.env["LOCALAPPDATA"] ?? "",
