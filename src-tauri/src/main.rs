@@ -12,10 +12,12 @@ mod preferences;
 mod profiles;
 mod question;
 mod settings;
+mod start_failure;
 mod unsaved;
 mod window;
 
 use std::env;
+use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -26,7 +28,7 @@ use hotkey_programs::{
 use komorebi::{Komorebi, Komorebic};
 use programs::SystemCommands;
 use saving::{FileSystem, WindowsFiles};
-use tauri::{DeviceEventFilter, Manager, RunEvent};
+use tauri::{App, DeviceEventFilter, Manager, RunEvent};
 
 use self::hotkeys::{Hotkeys, Outside};
 use self::nothing_runs::NothingRuns;
@@ -102,48 +104,56 @@ fn main() -> tauri::Result<()> {
             settings::commands::show_changes,
             settings::commands::undo_edit
         ])
-        .setup(|app| {
-            app.manage(log::start(&app.path().app_log_dir()?));
-            let folder = app.path().app_local_data_dir()?;
-            let preferences = Arc::new(PreferenceStore::open(files(&folder), folder.clone()));
-            // Before the window opens, so that it never flashes in the other one
-            app.set_theme(preferences.preferences().appearance.theme());
-            app.manage(Arc::clone(&preferences));
-            let backups = folder.join("backups");
-            app.manage(Settings::new(
-                Box::new(Komorebi::new(
-                    komorebic(),
-                    env::var_os("KOMOREBI_CONFIG_HOME"),
-                )),
-                files(&folder),
-                backups.clone(),
-                Arc::clone(&preferences),
-            ));
-            app.manage(Profiles::new(files(&folder), folder.join("profiles")));
-            let outside = Outside {
-                autohotkey: Box::new(autohotkey(files(&folder), app.path().home_dir().ok())),
-                whkd: Box::new(whkd(files(&folder), app.path().home_dir().ok())),
-                komorebic: komorebic(),
-                recorder: Box::new(KeyboardHook::default()),
-                character_on,
-                files: files(&folder),
-            };
-            app.manage(Hotkeys::new(outside, backups, preferences));
-            window::open(app)
-        })
+        .setup(|app| prepare(app).inspect_err(|cause| start_failure::tell(&**cause)))
         .on_window_event(unsaved::ask_before_closing);
 
     #[cfg(feature = "e2e")]
     let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
 
     builder
-        .build(tauri::generate_context!())?
+        .build(tauri::generate_context!())
+        .inspect_err(|cause| start_failure::tell(cause))?
         .run(|app, event| {
             if matches!(event, RunEvent::Exit) {
                 app.state::<Settings>().stop_showing_changes();
             }
         });
     Ok(())
+}
+
+/// Makes everything that the window needs, and opens it.
+///
+/// # Errors
+///
+/// Fails when Windows doesn't tell its folders, or when the window can't be opened.
+fn prepare(app: &mut App) -> Result<(), Box<dyn Error>> {
+    app.manage(log::start(&app.path().app_log_dir()?));
+    let folder = app.path().app_local_data_dir()?;
+    let preferences = Arc::new(PreferenceStore::open(files(&folder), folder.clone()));
+    // Before the window opens, so that it never flashes in the other one
+    app.set_theme(preferences.preferences().appearance.theme());
+    app.manage(Arc::clone(&preferences));
+    let backups = folder.join("backups");
+    app.manage(Settings::new(
+        Box::new(Komorebi::new(
+            komorebic(),
+            env::var_os("KOMOREBI_CONFIG_HOME"),
+        )),
+        files(&folder),
+        backups.clone(),
+        Arc::clone(&preferences),
+    ));
+    app.manage(Profiles::new(files(&folder), folder.join("profiles")));
+    let outside = Outside {
+        autohotkey: Box::new(autohotkey(files(&folder), app.path().home_dir().ok())),
+        whkd: Box::new(whkd(files(&folder), app.path().home_dir().ok())),
+        komorebic: komorebic(),
+        recorder: Box::new(KeyboardHook::default()),
+        character_on,
+        files: files(&folder),
+    };
+    app.manage(Hotkeys::new(outside, backups, preferences));
+    window::open(app)
 }
 
 /// The command line of komorebi. A build for development only talks to the stand-in next to it, as Dapple also
