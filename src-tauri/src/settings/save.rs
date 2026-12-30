@@ -278,7 +278,7 @@ impl Settings {
 }
 
 /// Compares two paths as Windows does, which doesn't tell upper and lower case apart.
-fn is_same_file(one: &Path, other: &Path) -> bool {
+pub(super) fn is_same_file(one: &Path, other: &Path) -> bool {
     let normal = |path: &Path| path.to_string_lossy().to_lowercase().replace('/', "\\");
     normal(one) == normal(other)
 }

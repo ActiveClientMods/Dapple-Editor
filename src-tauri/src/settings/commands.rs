@@ -143,6 +143,17 @@ pub fn redo_edit(settings: State<'_, Settings>) -> Result<SettingsFile, String> 
     settings.redo()
 }
 
+/// Lets komorebi show the changes before they are saved, unless the user doesn't want that. The window calls
+/// this after each change.
+///
+/// # Errors
+///
+/// Fails with a sentence for the user when komorebi refuses something. The changes stay.
+#[tauri::command(async)]
+pub fn show_changes(settings: State<'_, Settings>) -> Result<(), String> {
+    settings.show_changes()
+}
+
 /// Shows what saving would do.
 ///
 /// # Errors

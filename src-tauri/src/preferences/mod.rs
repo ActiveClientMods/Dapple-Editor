@@ -59,6 +59,8 @@ pub enum StartFile {
 pub struct Preferences {
     /// Light or dark.
     pub appearance: Appearance,
+    /// Whether komorebi shows changes before they are saved.
+    pub shows_changes: bool,
     /// Whether settings also show their names in the file.
     pub shows_names: bool,
     /// Which file is open after the start.
@@ -71,6 +73,7 @@ impl Default for Preferences {
     fn default() -> Self {
         Self {
             appearance: Appearance::default(),
+            shows_changes: true,
             shows_names: true,
             start_file: StartFile::default(),
             kept_backups: 10,

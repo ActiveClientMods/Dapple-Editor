@@ -25,6 +25,7 @@ const COMMANDS: &[&str] = &[
     "restore_backup",
     "review_settings",
     "save_settings",
+    "show_changes",
     "undo_edit",
     "write_log",
 ];

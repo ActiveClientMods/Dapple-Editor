@@ -141,6 +141,13 @@ export interface Backend {
   checkSettings(): Promise<FileCheck>;
 
   /**
+   * Lets komorebi show the changes before they are saved, or what the file says if the user doesn't want that.
+   *
+   * @returns A promise that is done when komorebi shows them.
+   */
+  showChanges(): Promise<void>;
+
+  /**
    * Saves all changes.
    *
    * @returns How it ended.

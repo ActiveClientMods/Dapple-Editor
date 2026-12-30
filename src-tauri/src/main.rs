@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use komorebi::{Komorebi, Komorebic, SystemCommands};
 use saving::{FileSystem, WindowsFiles};
-use tauri::Manager;
+use tauri::{Manager, RunEvent};
 
 use self::preferences::PreferenceStore;
 use self::settings::{OnlyInside, Settings};
@@ -57,6 +57,7 @@ fn main() -> tauri::Result<()> {
             settings::commands::restore_backup,
             settings::commands::review_settings,
             settings::commands::save_settings,
+            settings::commands::show_changes,
             settings::commands::undo_edit
         ])
         .setup(|app| {
@@ -79,7 +80,14 @@ fn main() -> tauri::Result<()> {
     #[cfg(feature = "e2e")]
     let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
 
-    builder.run(tauri::generate_context!())
+    builder
+        .build(tauri::generate_context!())?
+        .run(|app, event| {
+            if matches!(event, RunEvent::Exit) {
+                app.state::<Settings>().stop_showing_changes();
+            }
+        });
+    Ok(())
 }
 
 /// The program whose settings are edited. A build for development only talks to the stand-in next to it,

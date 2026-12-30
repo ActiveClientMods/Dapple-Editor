@@ -3,6 +3,7 @@
 mod checking;
 mod editing;
 mod keeping_changes;
+mod live;
 mod preferring;
 mod restoring;
 mod saving_changes;
@@ -28,6 +29,8 @@ struct FakeProgram {
     is_running: bool,
     /// The settings from before and after, for each time that it should use new ones at once.
     applied: Arc<Mutex<Vec<(Value, Value)>>>,
+    /// The settings that it should show before they are saved.
+    shown: Arc<Mutex<Vec<Value>>>,
 }
 
 impl SettingsProgram for FakeProgram {
@@ -79,6 +82,16 @@ impl SettingsProgram for FakeProgram {
         Err(KomorebicError::Failed { command: "border" })
     }
 
+    fn show_live(&self, _: &Value, wanted: &Value, _: &mut Live) -> Result<(), KomorebicError> {
+        if wanted["border_width"] == 13 {
+            return Err(KomorebicError::Failed {
+                command: "border-width",
+            });
+        }
+        self.shown.lock().unwrap().push(wanted.clone());
+        Ok(())
+    }
+
     fn is_running(&self) -> Result<bool, KomorebicError> {
         Ok(self.is_running)
     }
@@ -104,6 +117,8 @@ struct Place {
     path: PathBuf,
     /// What the program got to use at once.
     applied: Arc<Mutex<Vec<(Value, Value)>>>,
+    /// What the program should show before it is saved.
+    shown: Arc<Mutex<Vec<Value>>>,
 }
 
 impl Place {
@@ -116,6 +131,7 @@ impl Place {
             folder,
             path,
             applied: Arc::default(),
+            shown: Arc::default(),
         }
     }
 
@@ -132,6 +148,7 @@ impl Place {
             used,
             is_running,
             applied: Arc::clone(&self.applied),
+            shown: Arc::clone(&self.shown),
         };
         let backups = self.folder.path().join("backups");
         let files = Box::new(WindowsFiles);
