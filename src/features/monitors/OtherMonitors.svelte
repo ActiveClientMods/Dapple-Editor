@@ -55,8 +55,7 @@
 
   button {
     display: flex;
-    gap: var(--space-2);
-    padding: var(--space-1) var(--space-3);
+    padding: var(--space-1) var(--space-4);
     border: 1px solid var(--control-rule);
     border-radius: var(--radius);
     background: var(--paper);

@@ -115,7 +115,6 @@
   .title {
     display: flex;
     align-items: baseline;
-    gap: var(--space-1);
     font: var(--type-control);
   }
 
