@@ -79,4 +79,7 @@ pub trait FileSystem: Send + Sync {
     ///
     /// Fails when the file doesn't exist.
     fn has_other_names(&self, path: &Path) -> io::Result<bool>;
+
+    /// Lets a moment pass, so that another program can finish with a file.
+    fn wait(&self);
 }

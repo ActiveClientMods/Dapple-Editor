@@ -18,6 +18,9 @@ pub const FILE: &str = r"C:\config\settings.json";
 /// The folder for the backups of the tests.
 pub const BACKUPS: &str = r"C:\backups";
 
+/// What Windows reports when another program uses the file that should be replaced.
+const CAN_NOT_REMOVE_REPLACED: i32 = 1175;
+
 /// What goes wrong, and when.
 #[derive(Debug, Clone, Copy)]
 pub struct Trouble {
@@ -44,6 +47,8 @@ struct State {
     trouble: Option<Trouble>,
     /// Whether a failed replacement removes the original, as Windows does in rare cases.
     replacing_loses_original: bool,
+    /// How many more replacements fail, as another program uses the file.
+    uses_by_others: usize,
     /// A step before which another program writes this into the settings file.
     writes_by_others: Option<(usize, Option<Vec<u8>>)>,
 }
@@ -116,6 +121,11 @@ impl MemoryFiles {
     pub fn let_others_write(&self, step: usize, content: Option<&str>) {
         let content = content.map(|content| content.as_bytes().to_owned());
         self.state().writes_by_others = Some((step, content));
+    }
+
+    /// Lets another program use the settings file until this many replacements have failed.
+    pub fn let_others_use(&self, replacements: usize) {
+        self.state().uses_by_others = replacements;
     }
 
     /// Makes a path a symbolic link.
@@ -212,6 +222,10 @@ impl FileSystem for MemoryFiles {
             }
             return Err(error);
         }
+        if state.uses_by_others > 0 {
+            state.uses_by_others -= 1;
+            return Err(io::Error::from_raw_os_error(CAN_NOT_REMOVE_REPLACED));
+        }
         assert!(state.files.contains_key(replaced));
         let content = state.files.remove(replacement).unwrap();
         state.files.insert(replaced.to_owned(), content);
@@ -262,6 +276,11 @@ impl FileSystem for MemoryFiles {
     fn has_other_names(&self, path: &Path) -> io::Result<bool> {
         let (state, result) = self.step("look for other names");
         result.map(|()| state.files_with_other_names.iter().any(|file| file == path))
+    }
+
+    fn wait(&self) {
+        // Nothing can go wrong while waiting
+        let _ = self.step("wait");
     }
 }
 

@@ -100,7 +100,7 @@ The Rust part keeps the text of the file as it was read, and the changes. The wi
 3. Write a backup to `%LOCALAPPDATA%\io.github.activeclientmods.dapple\backups` and read it back.
 4. Write the new content to a temporary file next to the old one.
 5. Let `komorebic check` read the temporary file. If komorebi refuses it and accepted the old file, nothing is saved.
-6. Compare the file on the disk once more and replace it.
+6. Compare the file on the disk once more and replace it. If another program has it open, wait and do both again, for about a second.
 
 A script goes the same way. AutoHotkey reads its temporary file with `/validate`, which doesn't run it. Afterwards a script that runs is started again with `/restart`.
 

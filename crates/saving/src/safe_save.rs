@@ -8,6 +8,9 @@ use crate::backups::{Backup, BackupError, Backups};
 use crate::file_system::FileSystem;
 use crate::reason::Reason;
 
+/// How many moments a save waits for another program that uses the file. Together they are about a second.
+const MOMENTS: usize = 20;
+
 /// A file and the content it had when it was read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenedFile {
@@ -156,8 +159,12 @@ impl<'files> SafeSave<'files> {
         let result = created
             .map_err(|error| SaveError::Candidate(error.into()))
             .and_then(|()| check(&candidate).map_err(SaveError::Rejected))
-            .and_then(|()| self.expect_unchanged(file))
-            .and_then(|()| self.put_in_place(file, &target, &candidate, content, &backup));
+            .and_then(|()| {
+                self.when_not_in_use(|| {
+                    self.expect_unchanged(file)?;
+                    self.put_in_place(file, &target, &candidate, content, &backup)
+                })
+            });
         let leftover = match &result {
             // The new content is only in the temporary file
             Err(SaveError::Moved { .. }) => None,
@@ -182,6 +189,24 @@ impl<'files> SafeSave<'files> {
                 .chain(old_backup.map(Leftover::Backup))
                 .collect(),
         })
+    }
+
+    /// Tries a step again for a while, as long as only another program is in the way.
+    ///
+    /// Virus scanners and search indexes open a file for a moment after it was written. The step has to compare
+    /// the file each time, as the other program may also be one that writes.
+    fn when_not_in_use(&self, step: impl Fn() -> Result<(), SaveError>) -> Result<(), SaveError> {
+        for _ in 0..MOMENTS {
+            match step() {
+                Err(SaveError::Replace(reason) | SaveError::Unreadable(reason))
+                    if reason.is_in_use() =>
+                {
+                    self.files.wait();
+                }
+                result => return result,
+            }
+        }
+        step()
     }
 
     /// Stops when another program wrote to the file or removed it.
