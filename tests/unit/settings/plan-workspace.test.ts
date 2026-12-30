@@ -153,3 +153,16 @@ describe("Given a workspace that can't be drawn", () => {
     expect(plan({ workspace: { tile: false } })).toEqual({ kind: "loose" });
   });
 });
+
+describe("Given tabs above every window", () => {
+  const file = { default_workspace_padding: 40, default_container_padding: 20, border_width: 8, border_offset: 0 };
+
+  test("When a window is drawn, Then it is lower by the tabs and the space below them, as it was measured", () => {
+    const plain = first({ file });
+    expect(plain.slice(0, 2)).toEqual([68, 68]);
+    const [left, top, width, height] = first({ file: { ...file, stackbar: { mode: "Always" } } });
+    expect([left, top]).toEqual([68, 128]);
+    expect([width, height]).toEqual([plain[2], (plain[3] ?? 0) - 60]);
+    expect(first({ file: { ...file, stackbar: { mode: "OnStack" } } })).toEqual(plain);
+  });
+});
