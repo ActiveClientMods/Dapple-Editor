@@ -107,7 +107,7 @@ Borders, tabs, transparency and themes share one preview, a part of a desktop to
 
 A rule is a sentence, such as "Program is player.exe". It opens to change its parts. A new one only gets into the file when it has a text, because an empty one could fit every window. An open window can be picked instead of writing the text.
 
-Hotkeys are rows with their keys drawn as caps, and next to them what they do. A row opens to change both. The groups and their titles come from the script, so that people find their own order again. On this page, the lower edge belongs to the script. A command is found by writing a part of it, as there are too many for a menu. It only counts when everything that it needs is there.
+Hotkeys are rows with their keys drawn as caps, and next to them what they do. A row opens to change both. The groups and their titles come from the file, so that people find their own order again. On this page, the lower edge belongs to that file. A command is found by writing a part of it, as there are too many for a menu. It only counts when everything that it needs is there.
 
 ### What comes and goes
 

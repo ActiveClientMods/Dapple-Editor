@@ -26,7 +26,7 @@
 - **Live changes:** komorebi shows many changes before you save, and goes back if you don't
 - **Animations:** play them before you save, or draw your own curve
 - **Rules:** read them as sentences, and pick an open window instead of typing its name
-- **Hotkeys:** change, add and remove the keys in your AutoHotkey 2 script. Type them or press them, and pick the command from a list
+- **Hotkeys:** change, add and remove the keys in your AutoHotkey 2 script or in the `whkdrc` of whkd. Type them or press them, and pick the command from a list
 - **Everything else:** the other settings come from the komorebi that you have installed, so a newer version brings its new ones along
 - **Themes for Dapple itself,** from plain greys to Tokyo Night, each light and dark
 - **Search** all settings with Ctrl+F, and undo every step with Ctrl+Z
@@ -37,14 +37,14 @@
 - Opening it changes nothing, and it only changes when you save. "Review" shows the exact lines before you save.
 - The version from before your first change is kept, and the last 10 after it, or as many as you choose. One click brings one of them back.
 - If another program changed the file in the meantime, Dapple asks what to do. It never overwrites it silently.
-- Settings that komorebi would refuse are not saved, and Dapple shows where the problem is. The same goes for a script in which AutoHotkey finds a mistake.
+- Settings that komorebi would refuse are not saved, and Dapple shows where the problem is. The same goes for a script in which AutoHotkey finds a mistake, and for lines that whkd couldn't read.
 
 ## What it can't do
 
 - You see changes of borders, transparency, paddings and layouts while you edit. The others follow about 3 seconds after saving. Some settings only change completely when komorebi is restarted. The review says which ones.
 - The previews were measured with komorebi 0.1.41. A newer version can draw something differently.
 - komorebi only tells the names of the Base16 themes and not their colours, so there is no preview for them.
-- It edits hotkeys only in scripts for AutoHotkey 2, not for version 1 and not for whkd.
+- It edits hotkeys only for AutoHotkey 2 and for whkd, not for AutoHotkey 1. What it knows about whkd was measured with version 0.2.10.
 - It doesn't edit `applications.json` or the bar of komorebi.
 
 ## Dapple and komorebi

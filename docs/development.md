@@ -20,14 +20,14 @@ src/                  the window, in Svelte. It never touches files itself
   features/           one folder for each thing the window can do
   layouts/            where komorebi puts the windows, see layouts.md
   log/                sends entries to the log file
-  hotkeys/            reads commands and colours scripts
+  hotkeys/            reads commands and colours the files with hotkeys
   settings/           what settings mean: their kinds, words, pages and look, see look.md
   state/              what the window knows
   styles/             the design tokens, see DESIGN.md, and plain elements
 src-tauri/            the app, in Rust
   src/desktop.rs      which monitors are connected, from komorebi or else from Windows
-  src/files/          what the settings file and the script have in common: comparing, saving, earlier versions
-  src/hotkeys/        the script with the hotkeys that is open
+  src/files/          what the settings file and the one with hotkeys have in common: comparing, saving, earlier versions
+  src/hotkeys/        the file with hotkeys that is open
   src/log/            writes the log file, see logging.md
   src/preferences/    what the user chose for Dapple itself
   src/question.rs     asks before something is lost
@@ -40,9 +40,9 @@ src-tauri/            the app, in Rust
   tauri.e2e.conf.json what the build for the end-to-end tests may do besides
   tauri.installer.conf.json  adds the licences of all libraries to the installer
   installer/          the picture in the installer, and what it does besides
-crates/autohotkey/    finds, checks and restarts scripts of AutoHotkey, and records keys
 crates/document/      changes single values in a JSON file and keeps the rest of its text
-crates/hotkeys/       reads the hotkeys in a script and changes single ones, without knowing files or AutoHotkey
+crates/hotkey-programs/ finds the files of AutoHotkey and whkd, starts both again, and records keys
+crates/hotkeys/       reads the hotkeys in a script or a whkdrc and changes single ones, without knowing files or programs
 crates/komorebi/      everything that knows komorebi, behind one small interface
 crates/programs/      runs other programs without a window and with a time limit
 crates/saving/        replaces files safely and keeps backups
@@ -81,13 +81,13 @@ komorebi is not open source, and its license restricts sharing software that is 
 
 `bun run dev` and the tests never touch the settings or the komorebi of your computer. They set `KOMOREBI_CONFIG_HOME` to a folder with invented settings, `target/dev` or `tests/out/settings`. The stand-in from `crates/test-komorebic` lies next to the app as `komorebic.exe`, where Windows looks first. It fails when the variable isn't set, instead of looking for a real file.
 
-The same goes for scripts of AutoHotkey. A build for development only knows the stand-in `AutoHotkey64.exe` next to it, looks for scripts only in the folder with the invented settings, and believes that no script runs. See `autohotkey` in `src-tauri/src/main.rs`.
+The same goes for scripts of AutoHotkey. A build for development only knows the stand-in `AutoHotkey64.exe` next to it, looks for scripts only in the folder with the invented settings, and believes that no script runs. For whkd there is no stand-in. Such a build believes that it doesn't run, and never starts it. See `autohotkey` and `whkd` in `src-tauri/src/main.rs`.
 
 On many computers `KOMOREBI_CONFIG_HOME` already leads to real settings. So a build for development reads any file, but it only writes to the folder in `DAPPLE_INVENTED_SETTINGS` and to the one where Dapple keeps its own files. The same scripts set this variable, and give the app another name, so that an installed Dapple keeps its backups and preferences for itself. See `OnlyInside` in `src-tauri/src/settings`.
 
 ## Hotkeys
 
-`crates/hotkeys` reads only as much of a script as it needs to find the hotkeys: lines, comments, brackets, texts and `#HotIf`. It never writes a script anew. An edit replaces a piece of the text, reads the result again and compares it with what was expected. If any other hotkey would be different, the edit is refused. So a mistake in the reading leads to a refusal and not to a broken script.
+`crates/hotkeys` reads only as much of a script as it needs to find the hotkeys: lines, comments, brackets, texts and `#HotIf`. A `whkdrc` is simpler, so it reads all of it. It never writes a file anew. An edit replaces a piece of the text, reads the result again and compares it with what was expected. If any other hotkey would be different, the edit is refused. So a mistake in the reading leads to a refusal and not to a broken file.
 
 The names and needs of the commands come from `komorebic --help` and `komorebic help <command>`, so they always fit to the installed version.
 
@@ -103,6 +103,10 @@ The Rust part keeps the text of the file as it was read, and the changes. The wi
 6. Compare the file on the disk once more and replace it. If another program has it open, wait and do both again, for about a second.
 
 A script goes the same way. AutoHotkey reads its temporary file with `/validate`, which doesn't run it. Afterwards a script that runs is started again with `/restart`.
+
+whkd has no such check, and it ends when it can't read its file. So `crates/hotkeys/src/whkd` refuses what whkd refused in measurements with version 0.2.10. After saving, a new whkd starts first, and the old one only ends when the new one still runs after 0.8 seconds.
+
+whkd isn't open source, and its licence is like the one of komorebi. Nothing of it is in this repository, and CI doesn't install it.
 
 The window also compares the file with the disk when it gets the focus. Without changes it just shows the new content. With changes the user chooses. Two windows would get in each other's way, so a second start only brings the first window to the front.
 

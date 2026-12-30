@@ -20,24 +20,38 @@ A dot marks what you changed, and the page has the number of its changes. Ctrl+Z
 
 ## Change your hotkeys
 
-The page "Hotkeys" shows the keys in your script for AutoHotkey 2. Dapple looks for a running script that uses komorebi, and then for `komorebi.ahk` in the folder of your settings and in your user folder. "Choose another script" opens any other one, and Dapple remembers it.
+The page "Hotkeys" shows the keys in your script for AutoHotkey 2 or in your `whkdrc` for whkd. Dapple takes the file of the one that runs. If none runs, it looks for `komorebi.ahk` in the folder of your settings and in your user folder, and then for `whkdrc` in the folder `.config`. "Choose another file" opens any other one, and Dapple remembers it.
 
-The hotkeys are in the order of the script and below its headings, such as `; --- Focus ---`. Some only work while a condition from `#HotIf` is true. Then the page says which one. Click a hotkey to change it:
+The hotkeys are in the order of the file and below its headings, such as `; --- Focus ---` or `# --- Focus ---`. Click a hotkey to change it:
 
-- **Keys:** write them, such as "Alt + H" or `!h`. Or click "Record" and press them. Other programs don't notice the keys while Dapple records, so nothing else happens.
-- **Action:** choose a command of komorebi. A few letters are enough to find it, and Dapple shows what it needs. "Own code" takes everything else that AutoHotkey can do.
+- **Keys:** write them, such as "Alt + H", `!h` or `alt + h`. Or click "Record" and press them. Other programs don't notice the keys while Dapple records, so nothing else happens.
+- **Action:** choose a command of komorebi. A few letters are enough to find it, and Dapple shows what it needs. "Own code" takes everything else: code for AutoHotkey, or one line for the shell that whkd uses.
 
-"Add hotkey" adds one at the end of its group, and the cross removes one. "The same as the next one" means that two hotkeys share their code.
+"Add hotkey" adds one at the end of its group, and the cross removes one.
 
-The lower edge belongs to the script while you are on this page. Undo, "Review" and "Save" work as they do for the settings, and the backups of the script are at the end of the page. AutoHotkey reads the script before it is saved. If it finds a mistake, nothing is saved. If the script is running, it then starts again with the new hotkeys, so what its variables held is gone.
+The lower edge belongs to this file while you are on this page. Undo, "Review" and "Save" work as they do for the settings, and the backups of the file are at the end of the page. Dapple changes only the lines of the hotkeys that you edit.
 
-Dapple changes only the lines of the hotkeys that you edit. It doesn't show:
+### With AutoHotkey
+
+Some hotkeys only work while a condition from `#HotIf` is true. Then the page says which one. "The same as the next one" means that two hotkeys share their code.
+
+AutoHotkey reads the script before it is saved. If it finds a mistake, nothing is saved. If the script is running, it then starts again with the new hotkeys, so what its variables held is gone.
+
+Dapple doesn't show:
 
 - hotkeys that the code makes while it runs, with `Hotkey()`
 - hotkeys in other files that the script includes
 - texts that are replaced while you write, such as `::btw::by the way`
 
 They all stay as they are. Scripts for AutoHotkey 1 can't be edited.
+
+### With whkd
+
+With "By program", the same keys do something else in each program. Write one line for each: the name of the program as the Task Manager shows it, a colon and a command. "Default" is for all others. "Ignore" leaves the keys to the program.
+
+whkd can't check a file without using it. So Dapple refuses what whkd is known to stumble over, such as a line without a command or a quote that isn't closed. If whkd is running, saving starts it again with the new hotkeys. Programs that it started end with the old one. If whkd doesn't accept the new file, the old one goes on with the old hotkeys, and Dapple says so.
+
+If your `whkdrc` has a line that whkd couldn't read, Dapple names it and shows no hotkeys until you correct it in an editor.
 
 ## See it in komorebi
 
@@ -89,4 +103,4 @@ Dapple notices this when you come back to its window, and before it saves. If yo
 
 ## When something goes wrong
 
-If the file has a mistake, Dapple shows the line and can't edit it until it is corrected. For everything else, "Open log" on the page "Preferences" helps. It holds no settings and nothing from your script, so you can attach it to an [issue](https://github.com/ActiveClientMods/Dapple-Editor/issues).
+If the file has a mistake, Dapple shows the line and can't edit it until it is corrected. For everything else, "Open log" on the page "Preferences" helps. It holds no settings and no hotkeys, so you can attach it to an [issue](https://github.com/ActiveClientMods/Dapple-Editor/issues).
