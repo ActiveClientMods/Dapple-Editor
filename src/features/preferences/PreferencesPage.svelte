@@ -38,7 +38,7 @@
 
   const { backend }: Props = $props();
   const preferences = getPreferences();
-  const { appearance, showsNames, startFile, keptBackups } = $derived(preferences.chosen);
+  const { appearance, showsChanges, showsNames, startFile, keptBackups } = $derived(preferences.chosen);
 
   // Something may have gone wrong since the start
   untrack(() => void preferences.load());
@@ -71,6 +71,24 @@
             isOn={showsNames}
             labelledby={id}
             onchange={(isOn: boolean) => void preferences.change({ showsNames: isOn })}
+          />
+        {/snippet}
+      </PreferenceRow>
+    </Sheet>
+  </section>
+
+  <section>
+    <h2>Editing</h2>
+    <Sheet>
+      <PreferenceRow
+        name="Show changes in komorebi"
+        explanation="Borders, transparency, paddings and layouts change while you edit. The settings file only changes when you save. If you don't, the old look comes back."
+      >
+        {#snippet field(id)}
+          <Switch
+            isOn={showsChanges}
+            labelledby={id}
+            onchange={(isOn: boolean) => void preferences.change({ showsChanges: isOn })}
           />
         {/snippet}
       </PreferenceRow>

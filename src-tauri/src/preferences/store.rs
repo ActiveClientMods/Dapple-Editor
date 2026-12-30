@@ -187,6 +187,7 @@ mod tests {
     fn others() -> Preferences {
         Preferences {
             appearance: Appearance::Dark,
+            shows_changes: false,
             shows_names: false,
             start_file: StartFile::Last,
             kept_backups: 3,

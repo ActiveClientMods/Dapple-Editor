@@ -2,6 +2,7 @@ import { render } from "@testing-library/svelte";
 import App from "../../../src/App.svelte";
 import { ConnectedMonitors } from "../../../src/state/connected-monitors.svelte";
 import { Descriptions } from "../../../src/state/descriptions.svelte";
+import { LiveChanges } from "../../../src/state/live-changes.svelte";
 import { OpenFile } from "../../../src/state/open-file.svelte";
 import { Place } from "../../../src/state/place.svelte";
 import { PreferenceState } from "../../../src/state/preferences.svelte";
@@ -23,6 +24,16 @@ export async function startApp(backend: FakeBackend): Promise<void> {
   const monitors = new ConnectedMonitors(backend);
   const preferences = new PreferenceState(backend);
   await preferences.load();
-  render(App, { backend, openFile, descriptions, saving, preview, monitors, preferences, place: new Place() });
+  render(App, {
+    backend,
+    openFile,
+    descriptions,
+    saving,
+    preview,
+    monitors,
+    live: new LiveChanges(backend),
+    preferences,
+    place: new Place(),
+  });
   await Promise.all([openFile.find(), descriptions.load()]);
 }

@@ -3,6 +3,7 @@
 
 use std::env;
 use std::fs;
+use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -12,10 +13,16 @@ const SCHEMA: &str = include_str!("../../../tests/fixtures/schema.json");
 /// An invented state with two monitors, and titles that must never leave the Rust part.
 const STATE: &str = include_str!("../../../tests/fixtures/state.json");
 
+/// Invented settings that the invented komorebi uses.
+const GLOBAL_STATE: &str = include_str!("../../../tests/fixtures/global-state.json");
+
+/// The variable with a file for the commands that would change something. Tests read it.
+const SENT: &str = "DAPPLE_SENT_COMMANDS";
+
 /// A text that makes `check` refuse a file.
 const REFUSED: &str = "komorebi refuses this";
 
-/// The commands that would change something. Here they only end well.
+/// The commands that would change something. Here they are only written down.
 const CHANGING: [&str; 16] = [
     "border",
     "border-colour",
@@ -53,8 +60,25 @@ fn main() -> ExitCode {
             println!("{STATE}");
             ExitCode::SUCCESS
         }
-        Some(name) if CHANGING.contains(&name) => ExitCode::SUCCESS,
+        Some("global-state") => {
+            println!("{GLOBAL_STATE}");
+            ExitCode::SUCCESS
+        }
+        Some(name) if CHANGING.contains(&name) => write_down(),
         _ => ExitCode::from(2),
+    }
+}
+
+/// Adds this command to the file for tests, if there is one.
+fn write_down() -> ExitCode {
+    let Some(path) = env::var_os(SENT) else {
+        return ExitCode::SUCCESS;
+    };
+    let line: Vec<String> = env::args().skip(1).collect();
+    let file = fs::OpenOptions::new().create(true).append(true).open(path);
+    match file.and_then(|mut file| writeln!(file, "{}", line.join(" "))) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(_) => ExitCode::FAILURE,
     }
 }
 

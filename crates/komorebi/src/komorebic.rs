@@ -10,6 +10,7 @@ use serde_json::Value;
 
 use crate::command_runner::{CommandRunner, Finished, RunError};
 use crate::direct::DirectCommand;
+use crate::in_use::in_form_of_file;
 use crate::monitor::{Monitor, State};
 use crate::open_window::{OpenWindow, find_windows};
 use crate::shown::{Shown, find_shown};
@@ -109,6 +110,23 @@ impl Komorebic {
         Ok(state.as_ref().map(find_shown).unwrap_or_default())
     }
 
+    /// The settings for all windows that the running komorebi uses now, in the form of the settings file.
+    /// Those that it doesn't tell are missing. All are missing if it isn't running.
+    ///
+    /// # Errors
+    ///
+    /// Fails when `komorebic` can't be asked, or when its answer isn't JSON.
+    pub fn settings_in_use(&self) -> Result<Value, KomorebicError> {
+        let command = "global-state";
+        let finished = self.run(command, &[])?;
+        if !finished.is_success {
+            return Ok(Value::Null);
+        }
+        serde_json::from_slice(&finished.output)
+            .map(|state| in_form_of_file(&state))
+            .map_err(|_| KomorebicError::Unreadable { command })
+    }
+
     /// The installed version, such as `0.1.41`.
     ///
     /// # Errors
@@ -132,7 +150,8 @@ impl Komorebic {
     ///
     /// Fails when komorebi doesn't run or refuses the command.
     pub fn send(&self, command: &DirectCommand) -> Result<(), KomorebicError> {
-        let arguments: Vec<&OsStr> = command.arguments.iter().map(OsStr::new).collect();
+        let arguments = command.arguments();
+        let arguments: Vec<&OsStr> = arguments.iter().map(OsStr::new).collect();
         let finished = self.run(command.name, &arguments)?;
         let failed = KomorebicError::Failed {
             command: command.name,

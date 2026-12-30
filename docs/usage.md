@@ -18,11 +18,19 @@ A dot marks what you changed, and the page has the number of its changes. Ctrl+Z
 - **Animations** has a preview that plays when you ask for it. With "Own curve", you can drag two handles.
 - **More** has everything that has no place on another page, also names that komorebi doesn't know. They are often spelling mistakes.
 
+## See it in komorebi
+
+komorebi shows some changes while you edit, before you save: borders, the mode of the stackbar, transparency, offsets, and the layout and paddings of the workspaces that you see. The settings file stays as it is until you save.
+
+Undo, "Discard" and closing Dapple without saving bring the old look back. If Dapple can't find out what the old value was, the change waits until you save. Should Dapple ever crash in between, restart komorebi or save something, and your file counts again.
+
+"Show changes in komorebi" on the page "Preferences" turns this off.
+
 ## Save
 
 "Review" shows each change and the lines that will differ in the file. You can discard a single change there or go to its setting.
 
-"Save" checks the settings first. If komorebi would refuse them, nothing is saved, and you see where the problem is. Otherwise the file is saved. Borders, transparency, and the layout and paddings of the workspaces that you see change right away. The rest follows after about 3 seconds, when komorebi reads the file by itself.
+"Save" checks the settings first. If komorebi would refuse them, nothing is saved, and you see where the problem is. Otherwise the file is saved. What komorebi already shows stays. The rest follows after about 3 seconds, when komorebi reads the file by itself.
 
 komorebi goes on using some old values until it is restarted, for example rules that you removed. The review says which ones.
 
@@ -37,6 +45,7 @@ The first backup stays, however often you save. You can delete each one, or all 
 "Preferences" at the lower left has what isn't about komorebi:
 
 - **Light or dark** follows Windows, unless you choose one.
+- **Show changes in komorebi** lets you see changes before you save.
 - **Names in the file** hides names such as `border_width` next to the settings.
 - **File at the start** is komorebi's file or the one that was open last.
 - **Backups to keep** goes from 1 to 100.

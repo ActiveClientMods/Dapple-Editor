@@ -11,6 +11,10 @@ export type Preferences = {
  */
 appearance: Appearance, 
 /**
+ * Whether komorebi shows changes before they are saved.
+ */
+showsChanges: boolean, 
+/**
  * Whether settings also show their names in the file.
  */
 showsNames: boolean, 

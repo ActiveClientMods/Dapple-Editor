@@ -1,6 +1,6 @@
 //! The file that is open, with the changes that are not saved yet.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use document::{Change, Document, Draft};
 use serde_json::Value;
@@ -79,6 +79,14 @@ impl OpenedFile {
             State::Editable(draft) => Some(draft),
             State::Broken(_) => None,
         }
+    }
+
+    /// Where it is, and the settings on the disk and with their changes, unless the file has to be corrected
+    /// first.
+    pub fn versions(&mut self) -> Option<(PathBuf, Value, Value)> {
+        let path = self.path().to_owned();
+        let draft = self.draft()?;
+        Some((path, draft.original().value(), draft.document().value()))
     }
 
     /// What the window shows.

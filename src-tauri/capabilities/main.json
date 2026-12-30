@@ -25,6 +25,7 @@
     "allow-restore-backup",
     "allow-review-settings",
     "allow-save-settings",
+    "allow-show-changes",
     "allow-undo-edit",
     "allow-write-log"
   ]

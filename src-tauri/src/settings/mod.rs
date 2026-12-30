@@ -3,6 +3,7 @@
 mod check;
 pub mod commands;
 mod comparison;
+mod live;
 mod only_inside;
 mod opened_file;
 mod restore;
@@ -15,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use document::Draft;
-use komorebi::{Monitor, OpenWindow, SettingsProgram};
+use komorebi::{Live, Monitor, OpenWindow, SettingsProgram};
 use saving::{Backups, FileSystem, SafeSave, SaveError};
 use schema::Setting;
 use tracing::{info, warn};
@@ -48,6 +49,8 @@ pub struct Settings {
     preferences: Arc<PreferenceStore>,
     /// The file that is open.
     opened: Mutex<Option<OpenedFile>>,
+    /// What the program shows although it isn't saved.
+    live: Mutex<Live>,
 }
 
 impl Settings {
@@ -64,6 +67,7 @@ impl Settings {
             backup_folder,
             preferences,
             opened: Mutex::new(None),
+            live: Mutex::default(),
         }
     }
 
@@ -92,6 +96,10 @@ impl Settings {
     /// Fails with a sentence for the user when the file can't be read.
     fn open(&self, path: &Path) -> Result<SettingsFile, String> {
         let file = self.read(path)?;
+        if self.path().is_ok_and(|open| open != path) {
+            // Afterwards nobody knows what the old file says
+            self.stop_showing_changes();
+        }
         let bytes = file.content().len();
         let opened = OpenedFile::new(file);
         let view = opened.view();

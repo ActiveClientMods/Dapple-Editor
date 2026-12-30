@@ -167,6 +167,15 @@ export class TauriBackend implements Backend {
   }
 
   /**
+   * Lets komorebi show the changes before they are saved, or what the file says if the user doesn't want that.
+   *
+   * @returns A promise that is done when komorebi shows them.
+   */
+  showChanges(): Promise<void> {
+    return invoke("show_changes");
+  }
+
+  /**
    * Saves all changes.
    *
    * @returns How it ended.

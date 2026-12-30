@@ -2,6 +2,7 @@
 <script lang="ts">
   import Button from "../../components/Button.svelte";
   import Notice from "../../components/Notice.svelte";
+  import type { LiveChanges } from "../../state/live-changes.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
   import type { Saving } from "../../state/saving.svelte";
 
@@ -11,14 +12,17 @@
     openFile: OpenFile;
     /** Knows what just happened. */
     saving: Saving;
+    /** Knows whether komorebi shows the changes. */
+    live: LiveChanges;
   }
 
-  const { openFile, saving }: Props = $props();
+  const { openFile, saving, live }: Props = $props();
 </script>
 
 {#if openFile.file}
   <div class="path">
     {#if openFile.steps.failure}<Notice text={openFile.steps.failure} />{/if}
+    {#if live.failure}<Notice text={live.failure} />{/if}
     <!-- It is always there, as screen readers only read what appears in something they already know -->
     <div role="status">
       {#each saving.messages as message (message)}<p>{message}</p>{/each}

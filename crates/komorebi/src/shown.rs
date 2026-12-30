@@ -1,14 +1,14 @@
-//! Which workspace each monitor shows at the moment.
+//! Which workspaces matter at the moment.
 
 use serde_json::Value;
 
-/// A monitor with the workspace that can be seen on it.
+/// A monitor with the workspaces that get commands.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Shown {
     /// What the settings can call the monitor by.
     pub ids: Vec<String>,
-    /// The position of the workspace.
-    pub workspace: usize,
+    /// The positions of the workspaces. At first it is only the one that can be seen.
+    pub workspaces: Vec<usize>,
 }
 
 impl Shown {
@@ -21,7 +21,7 @@ impl Shown {
                 .into_iter()
                 .filter_map(id)
                 .collect(),
-            workspace: usize::try_from(focused).ok()?,
+            workspaces: vec![usize::try_from(focused).ok()?],
         })
     }
 }

@@ -51,6 +51,47 @@ describe("Given a settings file", () => {
     });
   });
 
+  describe("When a setting is changed, undone, and live changes are turned off", () => {
+    test("Then komorebi shows each step, and the file in the end", async () => {
+      const backend = await start();
+      const saved = backend.saved;
+      await waitFor(() => {
+        expect(backend.shown.at(-1)).toEqual(saved);
+      });
+      const field = await screen.findByRole("spinbutton", { name: "Default workspace padding" });
+      await fireEvent.change(field, { target: { value: "7" } });
+      await waitFor(() => {
+        expect(backend.shown.at(-1)).toEqual({ ...saved, default_workspace_padding: 7 });
+      });
+      await fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+      await waitFor(() => {
+        expect(backend.shown.at(-1)).toEqual(saved);
+      });
+
+      await fireEvent.change(field, { target: { value: "9" } });
+      await fireEvent.click(screen.getByRole("button", { name: "Preferences" }));
+      await fireEvent.click(await screen.findByRole("switch", { name: "Show changes in komorebi" }));
+      await waitFor(() => {
+        expect(backend.preferences.showsChanges).toBeFalse();
+        expect(backend.shown.at(-1)).toEqual(saved);
+      });
+      expect(backend.current["default_workspace_padding"]).toBe(9);
+    });
+  });
+
+  describe("When komorebi can't show a change", () => {
+    test("Then the lower edge says why, and the change stays", async () => {
+      const reason = "komorebi doesn't show your changes yet.";
+      const backend = await start({ showChanges: () => fail(reason) });
+      expect(await screen.findByText(reason)).toBeTruthy();
+      const field = await screen.findByRole("spinbutton", { name: "Default workspace padding" });
+      await fireEvent.change(field, { target: { value: "7" } });
+      await waitFor(() => {
+        expect(backend.current["default_workspace_padding"]).toBe(7);
+      });
+    });
+  });
+
   describe("When Ctrl+Z is pressed inside of a text", () => {
     test("Then it belongs to the text", async () => {
       const backend = await start();

@@ -23,6 +23,7 @@
 
 - **Monitors and workspaces:** see your monitors as they stand on the desk, choose a layout by its picture, and try it with 1 to 8 windows
 - **Borders, tabs, transparency and themes:** see them in a preview while you change them
+- **Live changes:** komorebi shows many changes before you save, and goes back if you don't
 - **Animations:** play them before you save, or draw your own curve
 - **Rules:** read them as sentences, and pick an open window instead of typing its name
 - **Everything else:** the other settings come from the komorebi that you have installed, so a newer version brings its new ones along
@@ -31,14 +32,14 @@
 ## What it does with your file
 
 - Only the places that you edit change. Comments, the order, the indentation and settings that nobody knows stay as they are.
-- Opening it changes nothing. "Review" shows the exact lines before you save.
+- Opening it changes nothing, and it only changes when you save. "Review" shows the exact lines before you save.
 - The version from before your first change is kept, and the last 10 after it, or as many as you choose. One click brings one of them back.
 - If another program changed the file in the meantime, Dapple asks what to do. It never overwrites it silently.
 - Settings that komorebi would refuse are not saved, and Dapple shows where the problem is.
 
 ## What it can't do
 
-- A change counts when you save it. Borders, transparency and layouts change right away, the rest about 3 seconds later. Some settings only change completely when komorebi is restarted. The review says which ones.
+- You see changes of borders, transparency, paddings and layouts while you edit. The others follow about 3 seconds after saving. Some settings only change completely when komorebi is restarted. The review says which ones.
 - The previews were measured with komorebi 0.1.41. A newer version can draw something differently.
 - komorebi only tells the names of the Base16 themes and not their colours, so there is no preview for them.
 - It doesn't edit `applications.json`, the bar of komorebi or keyboard shortcuts.
