@@ -58,9 +58,7 @@
     align-content: start;
     gap: var(--space-4);
     overflow: auto;
-    padding: var(--space-6) var(--space-3);
-    border-inline-end: 1px solid var(--rule);
-    background: var(--side);
+    padding: var(--space-4) var(--space-3) var(--space-6);
   }
 
   h2 {
@@ -105,8 +103,6 @@
       display: flex;
       gap: var(--space-1);
       padding: var(--space-2) var(--space-3);
-      border-inline-end: 0;
-      border-block-end: 1px solid var(--rule);
     }
 
     h2 {

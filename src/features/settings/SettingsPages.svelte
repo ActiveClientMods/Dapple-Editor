@@ -5,6 +5,7 @@
   import type { Content } from "../../backend/generated/Content";
   import type { SettingsFile } from "../../backend/generated/SettingsFile";
   import { BACKUPS, FILE, MONITORS, MORE, otherSettings, PAGE_GROUPS, REVIEW, settingsOf } from "../../settings/pages";
+  import { listSettings, search } from "../../settings/search";
   import { isObject } from "../../settings/values";
   import { OpenWindows } from "../../state/open-windows.svelte";
   import type { ConnectedMonitors } from "../../state/connected-monitors.svelte";
@@ -19,6 +20,8 @@
   import MonitorsPage from "../monitors/MonitorsPage.svelte";
   import Navigation from "../navigation/Navigation.svelte";
   import ReviewPage from "../review/ReviewPage.svelte";
+  import SearchField from "../search/SearchField.svelte";
+  import SearchResults from "../search/SearchResults.svelte";
   import SettingsPage from "./SettingsPage.svelte";
 
   /** What the pages need. */
@@ -56,6 +59,11 @@
   const changed = $derived(content.changes.map(({ path }) => path[0]));
   const placed = new Set<unknown>(pages.flatMap(({ names }) => names));
 
+  const isSearching = $derived(place.query.trim() !== "");
+  const findable = $derived(isSearching ? listSettings(editor.settings, content.current) : []);
+  const results = $derived(search(findable, place.query));
+  let shownResults = $state<HTMLElement>();
+
   const groups = $derived([
     ...PAGE_GROUPS.map((group) => ({
       title: group.title,
@@ -75,16 +83,31 @@
   ]);
 </script>
 
-<div>
-  <Navigation
-    {groups}
-    current={place.page}
-    onselect={(title: string) => {
-      place.open(title);
-    }}
-  />
+<div class="pages">
+  <div class="side">
+    <div class="search">
+      <SearchField
+        {place}
+        onenter={() => {
+          if (results[0]) place.show(results[0].path);
+        }}
+        ondown={() => {
+          shownResults?.querySelector("button")?.focus();
+        }}
+      />
+    </div>
+    <Navigation
+      {groups}
+      current={isSearching ? "" : place.page}
+      onselect={(title: string) => {
+        place.open(title);
+      }}
+    />
+  </div>
+  {#if isSearching}<main bind:this={shownResults}><SearchResults {results} {place} /></main>{/if}
   {#key place.visit}
-    <main>
+    <!-- While the results are shown, it keeps what is open on it and how far it was scrolled -->
+    <main hidden={isSearching}>
       {#if page?.title === MONITORS}
         <MonitorsPage
           {...page}
@@ -115,10 +138,22 @@
 </div>
 
 <style>
-  div {
+  .pages {
     display: grid;
     grid-template-columns: var(--navigation) minmax(0, 1fr);
     min-height: 0;
+  }
+
+  .side {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+    border-inline-end: 1px solid var(--rule);
+    background: var(--side);
+  }
+
+  .search {
+    padding: var(--space-4) var(--space-3) 0;
   }
 
   main {
@@ -130,9 +165,19 @@
 
   /* The same width as in Navigation.svelte */
   @media (width < 48rem) {
-    div {
+    .pages {
       grid-template-rows: auto minmax(0, 1fr);
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .side {
+      grid-template-rows: auto auto;
+      border-inline-end: 0;
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .search {
+      padding: var(--space-2) var(--space-3) 0;
     }
 
     main {

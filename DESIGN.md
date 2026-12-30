@@ -62,6 +62,8 @@ Sizes are in `rem`, so they follow the text size of the user.
 
 The navigation is on the left, the page on the right. The lower edge has the path of the file, the changes that wait, and the buttons to review and save them. In a narrow window the navigation moves above the page.
 
+The search is above the navigation, and Ctrl+F leads to it. While someone looks for something, the results take the place of the page. Afterwards the page is as it was. A result says where its setting is and leads right to its field.
+
 When another program changed the file, a strip above everything says so and asks what to do. It never covers the page, so the person can look at their changes first.
 
 A page of settings is a list of lines. Each has the name of the setting on the left, with its explanation below, and the field on the right. All fields of a page start at the same place, so the eye can follow them down. A changed setting has a dot in the ink before its name. Next to it, the default is named and can be set again.

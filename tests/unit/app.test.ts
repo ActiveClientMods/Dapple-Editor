@@ -136,3 +136,61 @@ describe("Given a settings file with a mistake", () => {
     });
   });
 });
+
+describe("Given the search", () => {
+  const field = () => screen.getByRole<HTMLInputElement>("searchbox", { name: "Search settings" });
+
+  /**
+   * Presses a key where the focus is.
+   *
+   * @param key - The key.
+   * @param more - What is held down.
+   */
+  async function press(key: string, more: { ctrlKey?: boolean } = {}): Promise<void> {
+    await fireEvent.keyDown(document.activeElement ?? document.body, { key, ...more });
+  }
+
+  describe("When something is found with the keyboard alone", () => {
+    test("Then its page is shown, and the focus is in its field", async () => {
+      await start();
+      await screen.findByRole("heading", { name: "Monitors", level: 1 });
+      await press("f", { ctrlKey: true });
+      expect(document.activeElement).toBe(field());
+      await fireEvent.input(field(), { target: { value: "width" } });
+      expect(await screen.findByText("1 setting fits.", { selector: "[role=status]" })).toBeTruthy();
+      await press("ArrowDown");
+      expect(document.activeElement?.textContent).toContain("Border width");
+
+      await fireEvent.click(document.activeElement ?? document.body);
+
+      expect(await screen.findByRole("heading", { name: "Borders", level: 1 })).toBeTruthy();
+      expect(document.activeElement).toBe(screen.getByRole("spinbutton", { name: "Border width" }));
+      expect(field().value).toBe("");
+    });
+
+    test("Then Enter goes to the first result", async () => {
+      await start();
+      await screen.findByRole("heading", { name: "Monitors", level: 1 });
+      await press("f", { ctrlKey: true });
+      await fireEvent.input(field(), { target: { value: "brand" } });
+      await press("Enter");
+      expect(await screen.findByRole("heading", { name: "More", level: 1 })).toBeTruthy();
+    });
+  });
+
+  describe("When it is ended with Escape", () => {
+    test("Then the page is as before", async () => {
+      await start();
+      const heading = await screen.findByRole("heading", { name: "Monitors", level: 1 });
+      await press("f", { ctrlKey: true });
+      await fireEvent.input(field(), { target: { value: "nothing has this name" } });
+      expect(await screen.findByText("No setting fits. Try fewer or other words.")).toBeTruthy();
+      await press("Escape");
+      await waitFor(() => {
+        expect(screen.queryByRole("heading", { name: "Search" })).toBeNull();
+      });
+      expect(heading.isConnected).toBeTrue();
+      expect(heading.closest("main")?.hidden).toBeFalse();
+    });
+  });
+});

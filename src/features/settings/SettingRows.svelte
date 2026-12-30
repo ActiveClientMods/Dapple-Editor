@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { Setting } from "../../backend/generated/Setting";
+  import { isWorthShowing } from "../../settings/shown";
   import type { SettingsPath } from "../../settings/values";
   import type { Editor } from "../../state/editor.svelte";
   import SettingRow from "./SettingRow.svelte";
@@ -20,18 +21,9 @@
 
   const { editor, path, settings, fields = {} }: Props = $props();
 
-  /**
-   * Tells whether a setting is worth a line.
-   *
-   * @param setting - The setting.
-   * @returns False for a fixed value, and for something outdated that nobody uses.
-   */
-  function isShown(setting: Setting): boolean {
-    const isFixed = setting.isRequired && setting.kind.kind === "choice" && setting.kind.choices.length === 1;
-    return !isFixed && (!setting.isOutdated || editor.valueAt([...path, setting.name]) !== undefined);
-  }
-
-  const shown = $derived(settings.filter(isShown));
+  const shown = $derived(
+    settings.filter((setting) => isWorthShowing(setting, editor.valueAt([...path, setting.name]))),
+  );
 </script>
 
 <ul>
