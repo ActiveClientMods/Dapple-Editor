@@ -1,5 +1,7 @@
 <!-- A field for a value that has no better one. It takes any JSON. -->
 <script lang="ts">
+  import FieldProblem from "./FieldProblem.svelte";
+
   /** What the field needs. */
   interface Props {
     /** The value as JSON. Without one, the field is empty. */
@@ -46,23 +48,19 @@
     onchange={(event) => {
       take(event.currentTarget.value);
     }}></textarea>
-  {#if isWrong}<p {id} role="alert">This is no JSON. Texts need quotation marks.</p>{/if}
+  {#if isWrong}<FieldProblem {id} text="This is no JSON. Texts need quotation marks." />{/if}
 </div>
 
 <style>
   div {
     display: grid;
-    gap: var(--space-1);
+    anchor-scope: --field;
   }
 
   textarea {
     width: 100%;
     font: var(--type-file);
     resize: vertical;
-  }
-
-  p {
-    color: var(--danger);
-    font: var(--type-small);
+    anchor-name: --field;
   }
 </style>

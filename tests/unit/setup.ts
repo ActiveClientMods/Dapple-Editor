@@ -9,6 +9,8 @@ import { svelteLoader } from "./support/svelte-loader";
 
 GlobalRegistrator.register();
 await Bun.plugin(svelteLoader);
+// The page of the tests has no layer above everything else
+HTMLElement.prototype.showPopover = () => undefined;
 
 // The library needs the page when it loads
 const { cleanup } = await import("@testing-library/svelte");
