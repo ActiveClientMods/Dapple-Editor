@@ -2,6 +2,7 @@ import { render } from "@testing-library/svelte";
 import App from "../../../src/App.svelte";
 import { ConnectedMonitors } from "../../../src/state/connected-monitors.svelte";
 import { Descriptions } from "../../../src/state/descriptions.svelte";
+import { Hotkeys } from "../../../src/state/hotkeys.svelte";
 import { LiveChanges } from "../../../src/state/live-changes.svelte";
 import { OpenFile } from "../../../src/state/open-file.svelte";
 import { Place } from "../../../src/state/place.svelte";
@@ -30,6 +31,7 @@ export async function startApp(backend: FakeBackend): Promise<void> {
     descriptions,
     saving,
     preview,
+    hotkeys: new Hotkeys(backend.hotkeys),
     monitors,
     live: new LiveChanges(backend),
     preferences,

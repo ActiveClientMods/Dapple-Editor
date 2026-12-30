@@ -4,7 +4,7 @@ mod support;
 
 use std::path::Path;
 
-use saving::Backups;
+use saving::{Backups, SafeSave};
 use support::{BACKUPS, FILE, MemoryFiles, at, open, save};
 
 #[test]
@@ -96,4 +96,17 @@ fn given_other_files_in_the_folder_when_backups_are_listed_then_they_are_left_al
         files.put(&format!(r"{folder}\{name}"), "other");
     }
     assert_eq!(files.backups(), ["one"]);
+}
+
+#[test]
+fn given_a_script_when_a_backup_is_made_then_its_name_ends_like_the_one_of_the_script() {
+    let script = Path::new(r"C:\config\komorebi.ahk");
+    let files = MemoryFiles::with_settings("{}");
+    files.put(script.to_str().unwrap(), "one");
+    let backups = Backups::new(&files, BACKUPS.into());
+    let safe = SafeSave::new(&files, &backups);
+    let opened = safe.open(script).unwrap();
+    let saved = safe.save(&opened, b"two", &|_| Ok(()), at(1)).unwrap();
+    assert!(saved.backup.path().ends_with("first-1000.ahk"));
+    assert_eq!(backups.list(script).unwrap(), [saved.backup]);
 }

@@ -5,66 +5,20 @@ use std::time::SystemTime;
 
 use document::{Change, Draft, find_changes};
 use komorebi::CheckError;
-use saving::{CheckCandidate, DiskState, SafeSave, SaveError};
-use serde::Serialize;
+use saving::{CheckCandidate, SafeSave, SaveError};
 use serde_json::Value;
 use tracing::{info, warn};
-use ts_rs::TS;
 
-use super::comparison::compare;
 use super::opened_file::OpenedFile;
 use super::review::{FoundProblem, Review, mark_new};
 use super::settings_edit::{PathStep, to_steps};
 use super::settings_file::{SettingChange, SettingsFile};
 use super::{HAS_MISTAKE, NOTHING_OPEN, Settings};
+use crate::files::comparison::compare;
+use crate::files::{FileOnDisk, Reapplied, SaveOutcome, is_same_file};
 
 /// The sentence for a running komorebi that will use everything.
 const READS_AGAIN: &str = "komorebi reads the file again by itself.";
-
-/// How saving ended.
-#[derive(Clone, Debug, PartialEq, Serialize, TS)]
-#[serde(rename_all = "camelCase", tag = "kind")]
-#[ts(export)]
-pub enum SaveOutcome {
-    /// The file has all changes now.
-    Saved {
-        /// The file, without changes that wait.
-        file: Box<SettingsFile>,
-        /// Sentences for the user: what komorebi does now, and what couldn't be tidied up.
-        messages: Vec<String>,
-        /// The id of the version from before. Restoring it takes this back.
-        #[ts(type = "number")]
-        previous: u64,
-    },
-    /// Somebody else changed the file. Nothing was saved, and the user has to choose.
-    ChangedOnDisk,
-    /// A change has a problem. Nothing was saved, and the review shows it.
-    HasProblems,
-}
-
-/// How the file on the disk compares with the one that was opened.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub enum FileOnDisk {
-    /// It is the same.
-    Same,
-    /// Somebody else changed it.
-    Changed,
-    /// It is gone.
-    Missing,
-}
-
-/// The changes on top of what somebody else wrote.
-#[derive(Clone, Debug, PartialEq, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct Reapplied {
-    /// The file with the changes that still fit.
-    pub file: SettingsFile,
-    /// The changes that don't fit any more.
-    pub lost: Vec<SettingChange>,
-}
 
 impl Settings {
     /// Shows what saving would do.
@@ -92,7 +46,7 @@ impl Settings {
     /// # Errors
     ///
     /// Fails with a sentence for the user that says what happened to the file.
-    pub(super) fn save(&self) -> Result<SaveOutcome, String> {
+    pub(super) fn save(&self) -> Result<SaveOutcome<SettingsFile>, String> {
         let mut opened = self.lock();
         let opened = opened.as_mut().ok_or(NOTHING_OPEN)?;
         let draft = opened.draft().ok_or(HAS_MISTAKE)?;
@@ -123,7 +77,7 @@ impl Settings {
         content: &[u8],
         check: CheckCandidate,
         done: &str,
-    ) -> Result<SaveOutcome, String> {
+    ) -> Result<SaveOutcome<SettingsFile>, String> {
         let backups = self.backup_store();
         let safe = SafeSave::new(&*self.files, &backups);
         let saved = match safe.save(opened.file(), content, check, SystemTime::now()) {
@@ -162,11 +116,9 @@ impl Settings {
         let opened = opened.as_ref().ok_or(NOTHING_OPEN)?;
         let backups = self.backup_store();
         let state = SafeSave::new(&*self.files, &backups).compare(opened.file());
-        Ok(match state.map_err(|error| error.to_string())? {
-            DiskState::Same => FileOnDisk::Same,
-            DiskState::Changed => FileOnDisk::Changed,
-            DiskState::Missing => FileOnDisk::Missing,
-        })
+        state
+            .map(FileOnDisk::from)
+            .map_err(|error| error.to_string())
     }
 
     /// Reads the file again and makes the changes in it once more, as far as they fit.
@@ -175,7 +127,7 @@ impl Settings {
     ///
     /// Fails with a sentence for the user when the file can't be read or has a mistake now. The
     /// changes are then as before.
-    pub(super) fn reapply(&self) -> Result<Reapplied, String> {
+    pub(super) fn reapply(&self) -> Result<Reapplied<SettingsFile, SettingChange>, String> {
         let mut opened = self.lock();
         let opened = opened.as_mut().ok_or(NOTHING_OPEN)?;
         let newer = self.read(opened.path())?;
@@ -275,10 +227,4 @@ impl Settings {
             }
         }
     }
-}
-
-/// Compares two paths as Windows does, which doesn't tell upper and lower case apart.
-pub(super) fn is_same_file(one: &Path, other: &Path) -> bool {
-    let normal = |path: &Path| path.to_string_lossy().to_lowercase().replace('/', "\\");
-    normal(one) == normal(other)
 }

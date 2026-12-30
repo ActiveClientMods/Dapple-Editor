@@ -2,7 +2,6 @@
 
 mod check;
 pub mod commands;
-mod comparison;
 mod live;
 mod only_inside;
 mod opened_file;

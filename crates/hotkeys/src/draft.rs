@@ -22,8 +22,8 @@ pub struct Draft {
 /// What differs from the script on the disk.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Edited {
-    /// How many hotkeys are new, different or gone.
-    pub count: usize,
+    /// The keys of the hotkeys that are new, different or gone, as people read them.
+    pub keys: Vec<String>,
     /// The positions of those that are new or different.
     pub positions: Vec<usize>,
 }
@@ -107,10 +107,19 @@ impl Draft {
         let (before, after) = (parts(&self.original), parts(&self.current));
         let mut edited = Edited::default();
         for step in capture_diff_slices(Algorithm::Myers, &before, &after) {
-            if !matches!(step, DiffOp::Equal { .. }) {
-                edited.count += step.old_range().len().max(step.new_range().len());
-                edited.positions.extend(step.new_range());
+            if matches!(step, DiffOp::Equal { .. }) {
+                continue;
             }
+            let (old, new) = (step.old_range(), step.new_range());
+            let gone = old.clone().skip(new.len());
+            let keys_of = |script: &Script, index: usize| script.hotkeys()[index].keys.text();
+            edited
+                .keys
+                .extend(new.clone().map(|index| keys_of(&self.current, index)));
+            edited
+                .keys
+                .extend(gone.map(|index| keys_of(&self.original, index)));
+            edited.positions.extend(new);
         }
         edited
     }

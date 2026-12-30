@@ -6,6 +6,7 @@
   import FilePage from "./features/file/FilePage.svelte";
   import FilePath from "./features/file/FilePath.svelte";
   import NoFile from "./features/file/NoFile.svelte";
+  import ChangedValues from "./features/saving/ChangedValues.svelte";
   import DiskNotice from "./features/saving/DiskNotice.svelte";
   import SaveButtons from "./features/saving/SaveButtons.svelte";
   import SettingsPages from "./features/settings/SettingsPages.svelte";
@@ -13,6 +14,9 @@
   import type { ConnectedMonitors } from "./state/connected-monitors.svelte";
   import type { Descriptions } from "./state/descriptions.svelte";
   import { Editor } from "./state/editor.svelte";
+  import type { SettingChange } from "./backend/generated/SettingChange";
+  import { FILE, HOTKEY_REVIEW, HOTKEYS, REVIEW } from "./settings/pages";
+  import type { Hotkeys } from "./state/hotkeys.svelte";
   import type { LiveChanges } from "./state/live-changes.svelte";
   import type { OpenFile } from "./state/open-file.svelte";
   import { setPreferences } from "./features/preferences/preferences";
@@ -33,6 +37,8 @@
     saving: Saving;
     /** Knows what saving would do. */
     preview: AboutFile<Review>;
+    /** The script with the hotkeys. */
+    hotkeys: Hotkeys;
     /** What is connected to this computer. */
     monitors: ConnectedMonitors;
     /** Lets komorebi show changes before they are saved. */
@@ -43,9 +49,15 @@
     preferences: PreferenceState;
   }
 
-  const { backend, openFile, descriptions, saving, preview, monitors, live, place, preferences }: Props = $props();
+  const { backend, openFile, descriptions, saving, preview, hotkeys, monitors, live, place, preferences }: Props =
+    $props();
   const editor = $derived(descriptions.settings && new Editor(openFile, descriptions.settings));
   const content = $derived(openFile.file?.content);
+
+  /** Whether the lower edge is about the script with the hotkeys. */
+  const isAboutScript = $derived(
+    content?.kind === "editable" && (place.page === HOTKEYS || place.page === HOTKEY_REVIEW),
+  );
 
   setPreferences(untrack(() => preferences));
 
@@ -61,11 +73,27 @@
 </script>
 
 <!-- The user comes back, maybe from a text editor -->
-<svelte:window onfocus={() => void saving.look()} />
+<svelte:window
+  onfocus={() => {
+    void saving.look();
+    void hotkeys.saving.look();
+  }}
+/>
 
 <div class="window">
   {#if editor && openFile.file && content?.kind === "editable"}
-    <SettingsPages {backend} {place} {preview} {editor} {openFile} {saving} {monitors} file={openFile.file} {content} />
+    <SettingsPages
+      {backend}
+      {place}
+      {preview}
+      {editor}
+      {openFile}
+      {saving}
+      {hotkeys}
+      {monitors}
+      file={openFile.file}
+      {content}
+    />
   {:else}
     <main>
       {#if openFile.file}
@@ -76,13 +104,30 @@
     </main>
   {/if}
   <!-- Below the page, so that nothing jumps when someone comes back and clicks -->
-  <DiskNotice {saving} />
-  {#if openFile.file}
+  <div>
+    <DiskNotice {saving} name="settings file" page={FILE}>
+      {#snippet change(lost: SettingChange)}<ChangedValues change={lost} />{/snippet}
+    </DiskNotice>
+    <DiskNotice saving={hotkeys.saving} name="script" page={HOTKEYS}>
+      {#snippet change(keys: string)}{keys}{/snippet}
+    </DiskNotice>
+  </div>
+  {#if isAboutScript}
+    {#if hotkeys.script.file}
+      <footer>
+        <FilePath openFile={hotkeys.script} saving={hotkeys.saving} />
+        {#if hotkeys.script.file.content.kind === "editable"}
+          <UndoButtons openFile={hotkeys.script} />
+          <SaveButtons openFile={hotkeys.script} saving={hotkeys.saving} {place} review={HOTKEY_REVIEW} />
+        {/if}
+      </footer>
+    {/if}
+  {:else if openFile.file}
     <footer>
       <FilePath {openFile} {saving} {live} />
       {#if content?.kind === "editable"}
         <UndoButtons {openFile} />
-        <SaveButtons {openFile} {saving} {place} />
+        <SaveButtons {openFile} {saving} {place} review={REVIEW} />
       {/if}
     </footer>
   {/if}

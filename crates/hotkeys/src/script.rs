@@ -84,6 +84,12 @@ impl Script {
         &self.hotkeys
     }
 
+    /// The keys of a hotkey exactly as this script writes them.
+    #[must_use]
+    pub fn keys_as_written(&self, hotkey: &Hotkey) -> &str {
+        &self.text[hotkey.keys_at.clone()]
+    }
+
     /// The hotkeys that belong together, in the order of the text. Each hotkey is in one of them.
     #[must_use]
     pub fn groups(&self) -> &[Group] {

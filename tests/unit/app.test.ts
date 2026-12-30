@@ -135,7 +135,7 @@ describe("Given a komorebi that can't describe its settings", () => {
 describe("Given komorebi without a settings file", () => {
   describe("When the app starts and the user chooses a file", () => {
     test("Then the window says so, and opens the chosen file", async () => {
-      const backend = await start({ findSettings: () => Promise.resolve(null) });
+      const backend = await start({ findFile: () => Promise.resolve(null) });
       expect(await screen.findByRole("heading", { name: "komorebi has no settings file yet" })).toBeTruthy();
 
       await fireEvent.click(screen.getByRole("button", { name: "Choose a file" }));
@@ -149,7 +149,7 @@ describe("Given komorebi without a settings file", () => {
 describe("Given a computer without komorebi", () => {
   describe("When the app starts", () => {
     test("Then the window says why there is no file", async () => {
-      await start({ findSettings: () => fail("Dapple can't find komorebic.") });
+      await start({ findFile: () => fail("Dapple can't find komorebic.") });
       expect((await screen.findByRole("alert")).textContent.trim()).toBe("Dapple can't find komorebic.");
       expect(screen.queryByText(/quickstart/)).toBeNull();
     });
@@ -165,14 +165,14 @@ describe("Given a settings file with a mistake", () => {
         text: "{",
         content: { kind: "broken", message, line: 1 },
       };
-      const openInEditor = mock(() => Promise.resolve());
-      await start({ findSettings: () => Promise.resolve(file), openInEditor });
+      const openOutside = mock(() => Promise.resolve());
+      await start({ findFile: () => Promise.resolve(file), openOutside });
       expect((await screen.findByRole("alert")).textContent.trim()).toBe(message);
 
       await fireEvent.click(screen.getByRole("button", { name: "Open in editor" }));
 
       await waitFor(() => {
-        expect(openInEditor).toHaveBeenCalledTimes(1);
+        expect(openOutside).toHaveBeenCalledTimes(1);
       });
     });
   });

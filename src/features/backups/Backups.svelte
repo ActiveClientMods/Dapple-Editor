@@ -1,9 +1,10 @@
 <!-- Earlier versions of the file. Each can be compared with the file, restored and deleted. -->
 <script lang="ts">
-  import type { Backend } from "../../backend/backend";
+  import type { FileBackend } from "../../backend/file-backend";
   import Button from "../../components/Button.svelte";
   import Notice from "../../components/Notice.svelte";
   import Sheet from "../../components/Sheet.svelte";
+  import type { Splitter } from "../../settings/json-tokens";
   import { BackupList } from "../../state/backup-list.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
   import type { Saving } from "../../state/saving.svelte";
@@ -14,16 +15,18 @@
   /** What the list needs. */
   interface Props {
     /** The Rust part of the app. */
-    backend: Pick<Backend, "listBackups" | "compareWithBackup" | "deleteBackups">;
-    /** The state of the settings file. */
-    openFile: OpenFile;
+    backend: Pick<FileBackend<unknown, never, unknown>, "listBackups" | "compareWithBackup" | "deleteBackups">;
+    /** The state of the file. */
+    openFile: Pick<OpenFile, "readings" | "steps">;
     /** Restores a version. */
-    saving: Saving;
+    saving: Pick<Saving, "restore" | "forgetVersion">;
     /** Other buttons that belong to the list. */
     children?: Snippet;
+    /** Splits a text into pieces that differ in colour. Without it, it is a settings file. */
+    split?: Splitter;
   }
 
-  const { backend, openFile, saving, children }: Props = $props();
+  const { backend, openFile, saving, children, split }: Props = $props();
   const list = untrack(() => new BackupList(backend, openFile, saving));
 
   $effect(() => {
@@ -39,7 +42,15 @@
     <ul>
       <!-- What was compared is old when the file changes -->
       {#each list.versions as version (`${version.id} ${openFile.readings}`)}
-        <li><EarlierVersionRow {backend} {saving} {version} ondelete={() => void list.delete(version.id)} /></li>
+        <li>
+          <EarlierVersionRow
+            {backend}
+            {saving}
+            {version}
+            {...split && { split }}
+            ondelete={() => void list.delete(version.id)}
+          />
+        </li>
       {/each}
     </ul>
   </Sheet>

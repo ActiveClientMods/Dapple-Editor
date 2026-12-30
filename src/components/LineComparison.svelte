@@ -1,6 +1,6 @@
 <!-- The lines of the file that change, with a few lines around them. -->
 <script lang="ts">
-  import { toTokens } from "../settings/json-tokens";
+  import { type Splitter, toTokens } from "../settings/json-tokens";
   import type { ComparedLine } from "../backend/generated/ComparedLine";
   import type { LineKind } from "../backend/generated/LineKind";
   import Code from "./Code.svelte";
@@ -9,6 +9,8 @@
   interface Props {
     /** The lines, in parts that belong together. */
     parts: readonly (readonly ComparedLine[])[];
+    /** Splits a text into pieces that differ in colour. Without it, it is a settings file. */
+    split?: Splitter;
   }
 
   /** The sign in front of a line, and what screen readers say instead. */
@@ -18,7 +20,7 @@
     added: { sign: "+", word: "Added:" },
   };
 
-  const { parts }: Props = $props();
+  const { parts, split = toTokens }: Props = $props();
 </script>
 
 <div class="lines" role="region" aria-label="Lines that change">
@@ -31,7 +33,7 @@
           <span class="text">
             {#if SIGNS[kind].word}<span class="unseen">
                 {SIGNS[kind].word}
-              </span>{/if}{#if kind === "removed"}{text}{:else}<Code tokens={toTokens(text)} />{/if}
+              </span>{/if}{#if kind === "removed"}{text}{:else}<Code tokens={split(text)} />{/if}
           </span>
         </div>
       {/each}

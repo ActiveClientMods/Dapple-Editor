@@ -37,7 +37,9 @@ describe("Given a change in a file that another program changed too", () => {
       await meet({ border_width: 5 });
       await fireEvent.click(await screen.findByRole("button", { name: "Load it and apply my changes again" }));
       expect(await screen.findByText(/These changes were not made again/)).toBeTruthy();
-      expect(screen.getByRole("status", { name: "Changes on the disk" }).textContent).toMatch(/border_width.*4.*7/s);
+      expect(screen.getByRole("status", { name: "Changes of the settings file on the disk" }).textContent).toMatch(
+        /border_width.*4.*7/s,
+      );
       await fireEvent.click(screen.getByRole("button", { name: "Close" }));
       expect(screen.queryByText(/These changes were not made again/)).toBeNull();
     });

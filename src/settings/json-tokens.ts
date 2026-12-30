@@ -9,6 +9,9 @@ export interface Token {
   readonly text: string;
 }
 
+/** Splits a text into pieces. Together they are the same text. */
+export type Splitter = (text: string) => Token[];
+
 /**
  * The pieces of JSON with comments, each with the name of its kind. Something that isn't finished also
  * counts, as the file can have a mistake.
@@ -43,12 +46,13 @@ export function toTokens(text: string): Token[] {
  * Splits a text into lines and those into pieces. A comment can go over several lines.
  *
  * @param text - The text. It may have mistakes.
+ * @param split - Splits it into pieces. Without it, the text is a settings file.
  * @returns The pieces of each line, without the ends of the lines.
  */
-export function toLines(text: string): Token[][] {
+export function toLines(text: string, split: Splitter = toTokens): Token[][] {
   let line: Token[] = [];
   const lines = [line];
-  for (const token of toTokens(text)) {
+  for (const token of split(text)) {
     const [first = "", ...others] = token.text.split(/\r\n|\r|\n/);
     if (first) line.push({ kind: token.kind, text: first });
     for (const other of others) {

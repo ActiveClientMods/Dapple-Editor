@@ -57,7 +57,7 @@ mod given_a_limit_for_backups {
             set(&settings, "a", json!(value));
             settings.save().unwrap();
         }
-        let are_first: Vec<_> = settings.backups().unwrap();
+        let are_first: Vec<_> = settings.versions().unwrap().list().unwrap();
         let are_first: Vec<_> = are_first.iter().map(|one| one.is_first).collect();
         assert_eq!(are_first, [false, false, true]);
     }

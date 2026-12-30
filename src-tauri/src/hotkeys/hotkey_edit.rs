@@ -1,0 +1,110 @@
+//! A change of a hotkey that the window asks for.
+
+use hotkeys::{Edit, HotkeyId, NewAction};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+/// Names a hotkey in the script.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct HotkeyName {
+    /// Its position, counted from 0.
+    pub index: usize,
+    /// Its keys as the script writes them. They have to fit, so nobody changes another one by accident.
+    pub keys: String,
+}
+
+/// What a hotkey should do.
+#[derive(Clone, Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+#[ts(export)]
+pub enum NewHotkeyAction {
+    /// Run a command of `komorebic`.
+    Command {
+        /// The command without the name of the program.
+        command: String,
+    },
+    /// Run other code.
+    Code {
+        /// The code, which can have several lines.
+        code: String,
+    },
+}
+
+/// A change of one hotkey.
+#[derive(Clone, Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+#[ts(export)]
+pub enum HotkeyEdit {
+    /// Gives it other keys.
+    SetKeys {
+        /// The hotkey.
+        hotkey: HotkeyName,
+        /// The keys, such as `Alt + H` or `!h`.
+        keys: String,
+    },
+    /// Lets it do something else.
+    SetAction {
+        /// The hotkey.
+        hotkey: HotkeyName,
+        /// What it does.
+        action: NewHotkeyAction,
+    },
+    /// Removes it.
+    Remove {
+        /// The hotkey.
+        hotkey: HotkeyName,
+    },
+    /// Adds a new one.
+    Add {
+        /// The one that it follows. It works when that one does. Without one, it always works.
+        after: Option<HotkeyName>,
+        /// The keys, such as `Alt + H` or `!h`.
+        keys: String,
+        /// What it does.
+        action: NewHotkeyAction,
+    },
+}
+
+impl From<HotkeyName> for HotkeyId {
+    fn from(HotkeyName { index, keys }: HotkeyName) -> Self {
+        Self { index, keys }
+    }
+}
+
+impl From<NewHotkeyAction> for NewAction {
+    fn from(action: NewHotkeyAction) -> Self {
+        match action {
+            NewHotkeyAction::Command { command } => Self::Command(command),
+            NewHotkeyAction::Code { code } => Self::Code(code),
+        }
+    }
+}
+
+impl From<HotkeyEdit> for Edit {
+    fn from(edit: HotkeyEdit) -> Self {
+        match edit {
+            HotkeyEdit::SetKeys { hotkey, keys } => Self::SetKeys {
+                hotkey: hotkey.into(),
+                keys,
+            },
+            HotkeyEdit::SetAction { hotkey, action } => Self::SetAction {
+                hotkey: hotkey.into(),
+                action: action.into(),
+            },
+            HotkeyEdit::Remove { hotkey } => Self::Remove {
+                hotkey: hotkey.into(),
+            },
+            HotkeyEdit::Add {
+                after,
+                keys,
+                action,
+            } => Self::Add {
+                after: after.map(Into::into),
+                keys,
+                action: action.into(),
+            },
+        }
+    }
+}

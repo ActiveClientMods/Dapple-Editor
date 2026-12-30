@@ -4,6 +4,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod desktop;
+mod files;
+mod hotkeys;
 mod log;
 mod preferences;
 mod question;
@@ -12,14 +14,17 @@ mod unsaved;
 mod window;
 
 use std::env;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use autohotkey::{AutoHotkey, KeyboardHook, Places, RunningScript, RunningScripts, WindowsScripts};
 use komorebi::{Komorebi, Komorebic};
 use programs::SystemCommands;
 use saving::{FileSystem, WindowsFiles};
 use tauri::{Manager, RunEvent};
 
+use self::hotkeys::{Hotkeys, Outside};
 use self::preferences::PreferenceStore;
 use self::settings::{OnlyInside, Settings};
 
@@ -38,6 +43,25 @@ fn main() -> tauri::Result<()> {
         .invoke_handler(tauri::generate_handler![
             desktop::describe_desktop,
             desktop::list_windows,
+            hotkeys::commands::choose_hotkeys,
+            hotkeys::commands::compare_hotkeys_with_disk,
+            hotkeys::commands::compare_with_hotkey_backup,
+            hotkeys::commands::delete_hotkey_backups,
+            hotkeys::commands::describe_command,
+            hotkeys::commands::edit_hotkeys,
+            hotkeys::commands::find_hotkeys,
+            hotkeys::commands::list_commands,
+            hotkeys::commands::list_hotkey_backups,
+            hotkeys::commands::read_hotkeys_again,
+            hotkeys::commands::reapply_hotkeys,
+            hotkeys::commands::record_keys,
+            hotkeys::commands::redo_hotkeys,
+            hotkeys::commands::restore_hotkey_backup,
+            hotkeys::commands::review_hotkeys,
+            hotkeys::commands::save_hotkeys,
+            hotkeys::commands::show_hotkeys_in_folder,
+            hotkeys::commands::stop_recording,
+            hotkeys::commands::undo_hotkeys,
             log::open_log,
             log::window_entry::write_log,
             preferences::commands::change_preferences,
@@ -68,12 +92,23 @@ fn main() -> tauri::Result<()> {
             // Before the window opens, so that it never flashes in the other one
             app.set_theme(preferences.preferences().appearance.theme());
             app.manage(Arc::clone(&preferences));
+            let backups = folder.join("backups");
             app.manage(Settings::new(
-                Box::new(komorebi()),
+                Box::new(Komorebi::new(
+                    komorebic(),
+                    env::var_os("KOMOREBI_CONFIG_HOME"),
+                )),
                 files(&folder),
-                folder.join("backups"),
-                preferences,
+                backups.clone(),
+                Arc::clone(&preferences),
             ));
+            let outside = Outside {
+                program: Box::new(autohotkey(files(&folder), app.path().home_dir().ok())),
+                komorebic: komorebic(),
+                recorder: Box::new(KeyboardHook::default()),
+                files: files(&folder),
+            };
+            app.manage(Hotkeys::new(outside, backups, preferences));
             window::open(app)
         })
         .on_window_event(unsaved::ask_before_closing);
@@ -91,18 +126,61 @@ fn main() -> tauri::Result<()> {
     Ok(())
 }
 
-/// The program whose settings are edited. A build for development only talks to the stand-in next to it,
-/// as Dapple also sends commands that change something.
-fn komorebi() -> Komorebi {
+/// The command line of komorebi. A build for development only talks to the stand-in next to it, as Dapple also
+/// sends commands that change something.
+fn komorebic() -> Komorebic {
     let program = if cfg!(debug_assertions) {
-        // Without its place there is no program of this name, so nothing is found
-        let own = env::current_exe().unwrap_or_else(|_| "missing/app".into());
-        own.with_file_name("komorebic.exe").into_os_string()
+        own_folder().join("komorebic.exe").into_os_string()
     } else {
         "komorebic".into()
     };
-    let komorebic = Komorebic::new(program, Arc::new(SystemCommands));
-    Komorebi::new(komorebic, env::var_os("KOMOREBI_CONFIG_HOME"))
+    Komorebic::new(program, Arc::new(SystemCommands))
+}
+
+/// The program for hotkeys. A build for development only knows the stand-in next to it, looks for scripts only
+/// among the invented settings, and believes that nothing runs. So it never touches a real script.
+fn autohotkey(files: Box<dyn FileSystem>, home: Option<PathBuf>) -> AutoHotkey {
+    let config = env::var_os("KOMOREBI_CONFIG_HOME").map(PathBuf::from);
+    let (places, running): (_, Box<dyn RunningScripts>) = if cfg!(debug_assertions) {
+        let places = Places {
+            programs: vec![own_folder()],
+            scripts: config.into_iter().collect(),
+        };
+        (places, Box::new(NothingRuns))
+    } else {
+        let installed = [
+            ("ProgramFiles", "AutoHotkey"),
+            ("LOCALAPPDATA", r"Programs\AutoHotkey"),
+        ];
+        let programs = installed
+            .iter()
+            .filter_map(|(variable, folder)| Some(Path::new(&env::var_os(variable)?).join(folder)))
+            .flat_map(|folder| [folder.join("v2"), folder])
+            .collect();
+        let scripts = config.into_iter().chain(home).collect();
+        (Places { programs, scripts }, Box::new(WindowsScripts))
+    };
+    AutoHotkey::new(places, files, Arc::new(SystemCommands), running)
+}
+
+/// A computer on which no script runs.
+struct NothingRuns;
+
+impl RunningScripts for NothingRuns {
+    fn list(&self) -> io::Result<Vec<RunningScript>> {
+        Ok(Vec::new())
+    }
+
+    fn start_again(&self, _: &Path, _: &Path) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// The folder of the app. Without its place there is no program in it, so nothing is found.
+fn own_folder() -> PathBuf {
+    let own = env::current_exe().unwrap_or_default();
+    own.parent()
+        .map_or_else(|| "missing".into(), Path::to_owned)
 }
 
 /// The files of this computer. A build for development only writes invented settings and what Dapple keeps

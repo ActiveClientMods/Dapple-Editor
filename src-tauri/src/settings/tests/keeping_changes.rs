@@ -1,7 +1,7 @@
 //! Changes that wait while somebody else writes to the file.
 
 use super::*;
-use crate::settings::save::{FileOnDisk, SaveOutcome};
+use crate::files::{FileOnDisk, SaveOutcome};
 
 /// Somebody else wrote to the file after it was opened.
 mod given_a_file_that_changed_on_the_disk {

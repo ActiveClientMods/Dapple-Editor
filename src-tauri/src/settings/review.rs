@@ -5,8 +5,8 @@ use schema::Problem;
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::comparison::ComparedLine;
 use super::settings_edit::{PathStep, to_steps};
+use crate::files::comparison::ComparedLine;
 
 /// Everything that saving would do, besides the changes themselves.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]

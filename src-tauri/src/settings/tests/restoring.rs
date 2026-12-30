@@ -1,8 +1,8 @@
 //! Earlier versions of the file.
 
 use super::*;
-use crate::settings::comparison::LineKind;
-use crate::settings::save::SaveOutcome;
+use crate::files::SaveOutcome;
+use crate::files::comparison::LineKind;
 
 /// Two versions of a file. Only their bytes count.
 const FIRST: &str = "{\r\n\t\"a\": 1, // mine\r\n}";
@@ -24,11 +24,11 @@ mod given_earlier_versions {
     fn when_they_are_listed_then_the_newest_comes_first_and_the_very_first_is_known() {
         let place = Place::with(FIRST);
         let settings = place.open();
-        assert_eq!(settings.backups(), Ok(Vec::new()));
+        assert_eq!(settings.versions().unwrap().list(), Ok(Vec::new()));
         let first = save(&settings, 2);
         let second = save(&settings, 3);
 
-        let listed = settings.backups().unwrap();
+        let listed = settings.versions().unwrap().list().unwrap();
 
         let listed: Vec<_> = listed.iter().map(|one| (one.id, one.is_first)).collect();
         assert_eq!(listed, [(second, false), (first, true)]);
@@ -57,11 +57,15 @@ mod given_earlier_versions {
         let first = save(&settings, 2);
         let second = save(&settings, 3);
 
-        settings.delete_backups(Some(first)).unwrap();
+        settings.versions().unwrap().delete(Some(first)).unwrap();
 
-        let left: Vec<_> = settings.backups().unwrap();
+        let left: Vec<_> = settings.versions().unwrap().list().unwrap();
         assert_eq!(left.iter().map(|one| one.id).collect::<Vec<_>>(), [second]);
-        let again = settings.delete_backups(Some(first)).unwrap_err();
+        let again = settings
+            .versions()
+            .unwrap()
+            .delete(Some(first))
+            .unwrap_err();
         assert!(again.contains("isn't there any more"), "{again}");
     }
 
@@ -73,12 +77,12 @@ mod given_earlier_versions {
         save(&settings, 3);
         let text = place.text();
 
-        settings.delete_backups(None).unwrap();
+        settings.versions().unwrap().delete(None).unwrap();
 
-        assert_eq!(settings.backups(), Ok(Vec::new()));
+        assert_eq!(settings.versions().unwrap().list(), Ok(Vec::new()));
         assert_eq!(place.text(), text);
         save(&settings, 4);
-        assert!(settings.backups().unwrap()[0].is_first);
+        assert!(settings.versions().unwrap().list().unwrap()[0].is_first);
     }
 
     #[test]

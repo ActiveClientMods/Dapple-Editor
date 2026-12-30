@@ -54,7 +54,8 @@ mod given_changes {
 
         let edited = draft.edited();
 
-        assert_eq!((edited.count, edited.positions), (3, vec![0, 7]));
+        assert_eq!(edited.keys, ["Alt + Y", "Alt + L", "F9"]);
+        assert_eq!(edited.positions, [0, 7]);
     }
 
     #[test]

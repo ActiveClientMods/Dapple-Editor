@@ -3,30 +3,31 @@
   import Save from "@lucide/svelte/icons/save";
   import Button from "../../components/Button.svelte";
   import Steady from "../../components/Steady.svelte";
-  import { REVIEW } from "../../settings/pages";
   import type { OpenFile } from "../../state/open-file.svelte";
   import type { Place } from "../../state/place.svelte";
   import type { Saving } from "../../state/saving.svelte";
 
   /** What the buttons need. */
   interface Props {
-    /** The state of the settings file. */
-    openFile: OpenFile;
+    /** The state of the file. */
+    openFile: { readonly changes: readonly unknown[]; readonly steps: Pick<OpenFile["steps"], "isBusy"> };
     /** Saves the file. */
-    saving: Saving;
+    saving: Pick<Saving, "save">;
     /** The page that is shown. */
     place: Place;
+    /** The title of the page that shows what saving would do. */
+    review: string;
   }
 
-  const { openFile, saving, place }: Props = $props();
+  const { openFile, saving, place, review }: Props = $props();
   const count = $derived(openFile.changes.length);
-  const review = $derived(count === 0 ? "Review" : `Review ${count} ${count === 1 ? "change" : "changes"}`);
+  const text = $derived(count === 0 ? "Review" : `Review ${count} ${count === 1 ? "change" : "changes"}`);
   // A click right after writing into a field comes before the change is made
   const isDisabled = $derived(count === 0 && !openFile.steps.isBusy);
 
   /** Saves the file, and shows the review if something is wrong with a change. */
   async function save(): Promise<void> {
-    if ((await saving.save()) === "hasProblems") place.open(REVIEW);
+    if ((await saving.save()) === "hasProblems") place.open(review);
   }
 
   /**
@@ -53,10 +54,10 @@
   <Button
     {isDisabled}
     onclick={() => {
-      place.open(REVIEW);
+      place.open(review);
     }}
   >
-    <Steady text={review} longest="Review 88 changes" />
+    <Steady {text} longest="Review 88 changes" />
   </Button>
   <Button look="primary" icon={Save} {isDisabled} onclick={() => void save()}>Save</Button>
 </div>

@@ -141,7 +141,7 @@ describe("Given a file with a mistake that was saved before", () => {
       const backend = new FakeBackend({ border_width: 4 }, [describeSetting("border_width", WHOLE)]);
       backend.versions.push({ border_width: 3 });
       const content = { kind: "broken" as const, message: "There is a mistake.", line: 1 };
-      backend.findSettings = () => Promise.resolve({ ...backend.view(), content });
+      backend.findFile = () => Promise.resolve({ ...backend.view(), content });
       await startApp(backend);
 
       await fireEvent.click(await screen.findByRole("button", { name: "Restore an earlier version" }));

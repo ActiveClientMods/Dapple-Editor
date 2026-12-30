@@ -9,6 +9,7 @@ import { TauriBackend } from "./backend/tauri-backend";
 import { logUncaughtErrors, startLogging } from "./log/logging";
 import { ConnectedMonitors } from "./state/connected-monitors.svelte";
 import { Descriptions } from "./state/descriptions.svelte";
+import { Hotkeys } from "./state/hotkeys.svelte";
 import { LiveChanges } from "./state/live-changes.svelte";
 import { OpenFile } from "./state/open-file.svelte";
 import { Place } from "./state/place.svelte";
@@ -30,6 +31,7 @@ const openFile = new OpenFile(backend);
 const descriptions = new Descriptions(backend);
 const saving = new Saving(backend, openFile);
 const preview = new AboutFile(openFile, () => backend.reviewSettings());
+const hotkeys = new Hotkeys(backend.hotkeys);
 const monitors = new ConnectedMonitors(backend);
 const live = new LiveChanges(backend);
 const preferences = new PreferenceState(backend);
@@ -37,7 +39,7 @@ const preferences = new PreferenceState(backend);
 await preferences.load();
 mount(App, {
   target,
-  props: { backend, openFile, descriptions, saving, preview, monitors, live, preferences, place: new Place() },
+  props: { backend, openFile, descriptions, saving, preview, hotkeys, monitors, live, preferences, place: new Place() },
 });
 // The first page shows the monitors, and shouldn't grow when they are known
 await Promise.all([openFile.find(), descriptions.load(), monitors.look()]);

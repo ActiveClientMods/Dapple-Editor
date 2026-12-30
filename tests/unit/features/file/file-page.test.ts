@@ -13,7 +13,7 @@ import { startApp } from "../../support/start-app";
 async function openPage(replaced: Partial<FakeBackend>): Promise<void> {
   const backend = Object.assign(new FakeBackend({ border: "yes", widht: 4 }), replaced);
   const { content, path } = backend.view();
-  backend.findSettings = () => Promise.resolve({ path, content, text: '{\n  "border": "yes",\n  "widht": 4\n}' });
+  backend.findFile = () => Promise.resolve({ path, content, text: '{\n  "border": "yes",\n  "widht": 4\n}' });
   await startApp(backend);
   await fireEvent.click(await screen.findByRole("button", { name: "Settings file" }));
 }

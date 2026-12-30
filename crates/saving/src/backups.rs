@@ -13,8 +13,8 @@ const KEPT: usize = 10;
 /// What the name of the first backup of a file starts with. Only the user can remove it.
 const FIRST: &str = "first-";
 
-/// The end of the name of every backup.
-const ENDING: &str = ".json";
+/// The end of the name of a backup when the file has none. All backups had it once, so it always counts.
+const ENDING: &str = "json";
 
 /// What is added to the name of a backup while it is being written.
 ///
@@ -34,9 +34,12 @@ pub struct Backup {
 }
 
 impl Backup {
-    /// Reads the name of a file in the folder. `None` for a file that is no backup.
-    fn from_name(folder: &Path, name: &str) -> Option<Self> {
-        let time = name.strip_suffix(ENDING)?;
+    /// Reads the name of a file in the folder of `file`. `None` for a file that is no backup.
+    fn from_name(folder: &Path, file: &Path, name: &str) -> Option<Self> {
+        let (time, ending) = name.rsplit_once('.')?;
+        if ending != ENDING && ending != ending_of(file) {
+            return None;
+        }
         let (is_first, time) = match time.strip_prefix(FIRST) {
             Some(time) => (true, time),
             None => (false, time),
@@ -115,7 +118,7 @@ impl<'files> Backups<'files> {
             .map_err(|error| BackupError::List(error.into()))?;
         let mut backups: Vec<_> = names
             .iter()
-            .filter_map(|name| Backup::from_name(&folder, name))
+            .filter_map(|name| Backup::from_name(&folder, file, name))
             .collect();
         backups.sort_by_key(|backup| std::cmp::Reverse(backup.milliseconds));
         Ok(backups)
@@ -154,12 +157,13 @@ impl<'files> Backups<'files> {
         // The clock can be behind the newest backup, which must still come first in the list
         let newest = backups.first().map_or(0, |backup| backup.milliseconds + 1);
         let milliseconds = milliseconds_since_1970(now).max(newest);
+        let ending = ending_of(file);
         let backup = Backup {
-            path: folder.join(format!("{prefix}{milliseconds}{ENDING}")),
+            path: folder.join(format!("{prefix}{milliseconds}.{ending}")),
             milliseconds,
             is_first: backups.is_empty(),
         };
-        let unfinished = folder.join(format!("{prefix}{milliseconds}{ENDING}{UNFINISHED}"));
+        let unfinished = folder.join(format!("{prefix}{milliseconds}.{ending}{UNFINISHED}"));
         let result = self.write(&unfinished, &backup, content);
         if result.is_err() {
             // The first error says more than one about the leftover, which isn't listed anyway
@@ -226,6 +230,17 @@ impl<'files> Backups<'files> {
         }
         self.folder.join(name)
     }
+}
+
+/// The end of the names of the backups of a file. It is the one of the file, so that a text editor knows it.
+fn ending_of(file: &Path) -> String {
+    let ending = file
+        .extension()
+        .map(|ending| ending.to_string_lossy().to_lowercase());
+    // The one of an unfinished backup would hide all of them
+    ending
+        .filter(|ending| ending != "tmp")
+        .unwrap_or_else(|| ENDING.to_owned())
 }
 
 /// The time as it is used in the names of backups.

@@ -56,7 +56,7 @@ pub struct Saved {
 /// A file that nobody needs any more and that couldn't be removed.
 #[derive(Debug, thiserror::Error)]
 pub enum Leftover {
-    /// The temporary file next to the settings file.
+    /// The temporary file next to the original.
     #[error("The temporary file \"{path}\" can't be removed. {reason}")]
     Candidate {
         /// The file that can be deleted.
@@ -260,23 +260,23 @@ fn candidate_path(target: &Path, now: SystemTime) -> PathBuf {
 #[derive(Debug, thiserror::Error)]
 pub enum SaveError {
     /// The file can't be read.
-    #[error("The settings file can't be read. {0}")]
+    #[error("The file can't be read. {0}")]
     Unreadable(Reason),
     /// The file is gone.
     #[error(
-        "The settings file isn't there any more, so nothing was saved. Put it back or open another one."
+        "The file isn't there any more, so nothing was saved. Put it back or open another one."
     )]
     Missing,
     /// Another program wrote to the file.
     #[error(
-        "Another program changed the settings file, so nothing was saved. Choose what to do with your changes."
+        "Another program changed the file, so nothing was saved. Choose what to do with your changes."
     )]
     ChangedOnDisk,
     /// The backup failed. Without one nothing is changed.
     #[error("Nothing was saved, as there would be no way back. {0}")]
     Backup(BackupError),
     /// The temporary file can't be written.
-    #[error("Nothing was saved, as no new file can be written next to the settings file. {0}")]
+    #[error("Nothing was saved, as no new file can be written next to it. {0}")]
     Candidate(Reason),
     /// There is already a file with the name of the temporary file.
     #[error("Nothing was saved, as there is already a file \"{0}\". Try again.")]
@@ -285,11 +285,11 @@ pub enum SaveError {
     #[error("Nothing was saved. {0}")]
     Rejected(String),
     /// The original can't be replaced. It is as before.
-    #[error("Nothing was saved, as the settings file can't be replaced. {0}")]
+    #[error("Nothing was saved, as the file can't be replaced. {0}")]
     Replace(Reason),
     /// Windows removed the original and couldn't rename the new file.
     #[error(
-        "The new settings are saved, but under the name \"{candidate}\". Rename that file to the name of your settings file. {reason}"
+        "The new content is saved, but under the name \"{candidate}\". Rename that file to the name of your own. {reason}"
     )]
     Moved {
         /// The file with the new content.
@@ -299,7 +299,7 @@ pub enum SaveError {
     },
     /// A file with several names could only be written in part.
     #[error(
-        "The settings file may be incomplete now. Restore the backup \"{backup}\" before you use it. {reason}"
+        "The file may be incomplete now. Restore the backup \"{backup}\" before you use it. {reason}"
     )]
     Overwrite {
         /// The complete version from before.

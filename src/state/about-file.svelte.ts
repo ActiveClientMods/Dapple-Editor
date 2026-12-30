@@ -1,5 +1,8 @@
 import { describeFailure } from "../backend/describe-failure";
-import type { OpenFile } from "./open-file.svelte";
+import type { EditableFile, OpenFile } from "./open-file.svelte";
+
+/** What it needs of the file with the changes. */
+type ChangedFile = Pick<OpenFile<EditableFile, never>, "file" | "steps">;
 
 /** Something that the Rust part works out about the file with its changes, such as what saving would do. */
 export class AboutFile<Answer> {
@@ -7,7 +10,7 @@ export class AboutFile<Answer> {
   readonly #ask: () => Promise<Answer>;
 
   /** The file with the changes. */
-  readonly #openFile: OpenFile;
+  readonly #openFile: ChangedFile;
 
   /** The answer. While a new one is worked out, the one from before stays. */
   answer = $state.raw<Answer>();
@@ -21,7 +24,7 @@ export class AboutFile<Answer> {
    * @param openFile - The file with the changes.
    * @param ask - Works it out.
    */
-  constructor(openFile: OpenFile, ask: () => Promise<Answer>) {
+  constructor(openFile: ChangedFile, ask: () => Promise<Answer>) {
     this.#openFile = openFile;
     this.#ask = ask;
   }

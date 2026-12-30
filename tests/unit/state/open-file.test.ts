@@ -14,7 +14,7 @@ const other: SettingsFile = { ...file, path: "C:\\b\\other.json" };
  * @returns The backend.
  */
 function backend(replaced: Partial<FakeBackend> = {}): FakeBackend {
-  return Object.assign(new FakeBackend(), { chooseSettings: () => Promise.resolve(other) }, replaced);
+  return Object.assign(new FakeBackend(), { chooseFile: () => Promise.resolve(other) }, replaced);
 }
 
 /**
@@ -48,7 +48,7 @@ describe("Given a file that komorebi uses", () => {
 
   describe("When the dialog is closed without choosing", () => {
     test("Then the first one stays open", async () => {
-      const openFile = new OpenFile(backend({ chooseSettings: () => Promise.resolve(null) }));
+      const openFile = new OpenFile(backend({ chooseFile: () => Promise.resolve(null) }));
       await openFile.find();
       await openFile.choose();
       expect(openFile.file).toEqual(file);
@@ -57,7 +57,7 @@ describe("Given a file that komorebi uses", () => {
 
   describe("When another one can't be read", () => {
     test("Then the first one stays open, and the reason is known until something works", async () => {
-      const openFile = new OpenFile(backend({ chooseSettings: fail }));
+      const openFile = new OpenFile(backend({ chooseFile: fail }));
       await openFile.find();
       await openFile.choose();
       expect(openFile.file).toEqual(file);
@@ -71,14 +71,14 @@ describe("Given a file that komorebi uses", () => {
   describe("When a dialog is open and something else is asked for", () => {
     test("Then it waits until the dialog is closed", async () => {
       const dialog = Promise.withResolvers<SettingsFile>();
-      const readSettingsAgain = mock(() => Promise.resolve(file));
-      const openFile = new OpenFile(backend({ chooseSettings: () => dialog.promise, readSettingsAgain }));
+      const readFileAgain = mock(() => Promise.resolve(file));
+      const openFile = new OpenFile(backend({ chooseFile: () => dialog.promise, readFileAgain }));
 
       const choosing = openFile.choose();
       const reading = openFile.readAgain();
       await Bun.sleep(0);
       expect(openFile.steps.isBusy).toBeTrue();
-      expect(readSettingsAgain).not.toHaveBeenCalled();
+      expect(readFileAgain).not.toHaveBeenCalled();
 
       dialog.resolve(other);
       await choosing;
@@ -124,7 +124,7 @@ describe("Given a file with a change", () => {
 
   describe("When it can't be made", () => {
     test("Then the settings stay, and the reason is known", async () => {
-      const openFile = new OpenFile(backend({ editSettings: fail }));
+      const openFile = new OpenFile(backend({ editFile: fail }));
       await openFile.find();
       await openFile.edit(() => edit);
       expect(openFile.file).toEqual(file);
@@ -136,7 +136,7 @@ describe("Given a file with a change", () => {
 describe("Given no file", () => {
   describe("When it is looked for", () => {
     test("Then none is open, and nothing went wrong", async () => {
-      const openFile = new OpenFile(backend({ findSettings: () => Promise.resolve(null) }));
+      const openFile = new OpenFile(backend({ findFile: () => Promise.resolve(null) }));
       await openFile.find();
       expect(openFile.file).toBeUndefined();
       expect(openFile.steps.failure).toBeUndefined();

@@ -9,6 +9,8 @@
     ANIMATIONS,
     BACKUPS,
     FILE,
+    HOTKEY_REVIEW,
+    HOTKEYS,
     MONITORS,
     MORE,
     otherSettings,
@@ -22,6 +24,7 @@
   import { isObject } from "../../settings/values";
   import { OpenWindows } from "../../state/open-windows.svelte";
   import type { ConnectedMonitors } from "../../state/connected-monitors.svelte";
+  import type { Hotkeys } from "../../state/hotkeys.svelte";
   import type { Editor } from "../../state/editor.svelte";
   import type { OpenFile } from "../../state/open-file.svelte";
   import type { Place } from "../../state/place.svelte";
@@ -30,6 +33,8 @@
   import AnimationsPage from "../animations/AnimationsPage.svelte";
   import BackupsPage from "../backups/BackupsPage.svelte";
   import FilePage from "../file/FilePage.svelte";
+  import HotkeyReviewPage from "../hotkeys/HotkeyReviewPage.svelte";
+  import HotkeysPage from "../hotkeys/HotkeysPage.svelte";
   import { setWindows } from "../rules/windows";
   import LookPage from "../look/LookPage.svelte";
   import MonitorsPage from "../monitors/MonitorsPage.svelte";
@@ -55,6 +60,8 @@
     openFile: OpenFile;
     /** Saves the file and restores earlier versions. */
     saving: Saving;
+    /** The script with the hotkeys. */
+    hotkeys: Hotkeys;
     /** What is connected to this computer. */
     monitors: ConnectedMonitors;
     /** The file that is open. */
@@ -63,7 +70,7 @@
     content: Extract<Content, { kind: "editable" }>;
   }
 
-  const { backend, place, preview, editor, openFile, saving, monitors, file, content }: Props = $props();
+  const { backend, place, preview, editor, openFile, saving, hotkeys, monitors, file, content }: Props = $props();
 
   setWindows(new OpenWindows(untrack(() => backend)));
 
@@ -90,8 +97,8 @@
   const results = $derived(search(findable, place.query));
   let shownResults = $state<HTMLElement>();
 
-  const groups = $derived([
-    ...PAGE_GROUPS.map((group) => ({
+  const [desktop, ...otherGroups] = $derived(
+    PAGE_GROUPS.map((group) => ({
       title: group.title,
       entries: group.pages.map(({ title, names }) => ({
         title,
@@ -99,6 +106,11 @@
         changes: changed.filter((name) => names.some((one) => one === name)).length,
       })),
     })),
+  );
+  const keys = $derived({ title: HOTKEYS, icon: iconOf(HOTKEYS), changes: hotkeys.script.changes.length });
+  const groups = $derived([
+    { title: desktop?.title ?? "", entries: [...(desktop?.entries ?? []), keys] },
+    ...otherGroups,
     {
       title: "Other",
       entries: [
@@ -160,6 +172,10 @@
         />
       {:else if place.page === REVIEW}
         <ReviewPage {editor} {openFile} {preview} {place} />
+      {:else if place.page === HOTKEYS}
+        <HotkeysPage {hotkeys} />
+      {:else if place.page === HOTKEY_REVIEW}
+        <HotkeyReviewPage {hotkeys} />
       {:else if place.page === BACKUPS}
         <BackupsPage {backend} {openFile} {saving} {place} />
       {:else if place.page === PREFERENCES}
