@@ -84,6 +84,7 @@ Dapple draws all fields itself, as those of the browser have their own colours, 
 - **Numbers** have two arrows. One step is what a person would notice: 1 for whole numbers, 10 for milliseconds, 0.01 for parts. Shift takes ten steps at once. The file gets the number when the arrow is let go, so undoing goes back to where it started.
 - **Menus** show what each value means. The closed field shows only the chosen one.
 - **A few choices** that show something else, but change no setting, lie next to each other in a groove.
+- **Keys** can be written or pressed. While Dapple waits for them, the field says so, and the same button cancels.
 - **Colours** can be written, or picked with the small square in the field.
 
 ## Layout
@@ -106,11 +107,13 @@ Borders, tabs, transparency and themes share one preview, a part of a desktop to
 
 A rule is a sentence, such as "Program is player.exe". It opens to change its parts. A new one only gets into the file when it has a text, because an empty one could fit every window. An open window can be picked instead of writing the text.
 
+Hotkeys are rows with their keys drawn as caps, and next to them what they do. A row opens to change both. The groups and their titles come from the script, so that people find their own order again. On this page, the lower edge belongs to the script. A command is found by writing a part of it, as there are too many for a menu. It only counts when everything that it needs is there.
+
 ### What comes and goes
 
 Someone who clicks an arrow ten times should not have to follow it with the mouse. So these keep their place:
 
-- A problem with a value floats below its field, above the next rows.
+- A problem with a value floats below its field, above the next rows. It grows into the page and never over the navigation.
 - A note about a preview lies on the lower edge of the picture.
 - A button whose words change, such as "Review 3 changes", is as wide as its longest form.
 - The dot of a change hangs in the margin, and the round arrow has its own column.

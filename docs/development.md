@@ -20,11 +20,14 @@ src/                  the window, in Svelte. It never touches files itself
   features/           one folder for each thing the window can do
   layouts/            where komorebi puts the windows, see layouts.md
   log/                sends entries to the log file
+  hotkeys/            reads commands and colours scripts
   settings/           what settings mean: their kinds, words, pages and look, see look.md
   state/              what the window knows
   styles/             the design tokens, see DESIGN.md, and plain elements
 src-tauri/            the app, in Rust
   src/desktop.rs      which monitors are connected, from komorebi or else from Windows
+  src/files/          what the settings file and the script have in common: comparing, saving, earlier versions
+  src/hotkeys/        the script with the hotkeys that is open
   src/log/            writes the log file, see logging.md
   src/preferences/    what the user chose for Dapple itself
   src/question.rs     asks before something is lost
@@ -37,13 +40,17 @@ src-tauri/            the app, in Rust
   tauri.e2e.conf.json what the build for the end-to-end tests may do besides
   tauri.installer.conf.json  adds the licences of all libraries to the installer
   installer/          the picture in the installer, and what it does besides
+crates/autohotkey/    finds, checks and restarts scripts of AutoHotkey, and records keys
 crates/document/      changes single values in a JSON file and keeps the rest of its text
+crates/hotkeys/       reads the hotkeys in a script and changes single ones, without knowing files or AutoHotkey
 crates/komorebi/      everything that knows komorebi, behind one small interface
+crates/programs/      runs other programs without a window and with a time limit
 crates/saving/        replaces files safely and keeps backups
 crates/schema/        describes settings from a JSON schema and checks values, see schema.md
+crates/test-autohotkey/ stands in for AutoHotkey. It never runs a script
 crates/test-komorebic/ stands in for komorebic, with invented answers
 scripts/              starts the app for development, draws the logo, collects licences and prepares releases
-tests/fixtures/       invented settings
+tests/fixtures/       invented settings and hotkeys
 tests/unit/           unit tests of the interface, in the same folders as the code they test
 tests/e2e/            end-to-end tests of the real app
 tests/installer/      installs the app, changes a setting and uninstalls it
@@ -53,7 +60,7 @@ tests/installer/      installs the app, changes a setting and uninstalls it
 
 | Command | What it does |
 | --- | --- |
-| `bun run dev` | Starts the app with invented settings and reloads it after changes |
+| `bun run dev` | Starts the app with invented settings and hotkeys and reloads it after changes |
 | `bun run build` | Builds the app and its installer into `target/release` |
 | `bun run release 1.0.0` | Prepares a release, see [releases.md](releases.md) |
 | `bun run icon` | Draws the logo, the icon and the picture in the installer again |
@@ -74,7 +81,15 @@ komorebi is not open source, and its license restricts sharing software that is 
 
 `bun run dev` and the tests never touch the settings or the komorebi of your computer. They set `KOMOREBI_CONFIG_HOME` to a folder with invented settings, `target/dev` or `tests/out/settings`. The stand-in from `crates/test-komorebic` lies next to the app as `komorebic.exe`, where Windows looks first. It fails when the variable isn't set, instead of looking for a real file.
 
+The same goes for scripts of AutoHotkey. A build for development only knows the stand-in `AutoHotkey64.exe` next to it, looks for scripts only in the folder with the invented settings, and believes that no script runs. See `autohotkey` in `src-tauri/src/main.rs`.
+
 On many computers `KOMOREBI_CONFIG_HOME` already leads to real settings. So a build for development reads any file, but it only writes to the folder in `DAPPLE_INVENTED_SETTINGS` and to the one where Dapple keeps its own files. The same scripts set this variable, and give the app another name, so that an installed Dapple keeps its backups and preferences for itself. See `OnlyInside` in `src-tauri/src/settings`.
+
+## Hotkeys
+
+`crates/hotkeys` reads only as much of a script as it needs to find the hotkeys: lines, comments, brackets, texts and `#HotIf`. It never writes a script anew. An edit replaces a piece of the text, reads the result again and compares it with what was expected. If any other hotkey would be different, the edit is refused. So a mistake in the reading leads to a refusal and not to a broken script.
+
+The names and needs of the commands come from `komorebic --help` and `komorebic help <command>`, so they always fit to the installed version.
 
 ## Saving
 
@@ -83,9 +98,11 @@ The Rust part keeps the text of the file as it was read, and the changes. The wi
 1. Look for problems in the settings. One that was there before the changes doesn't count.
 2. Compare the file on the disk with what was read.
 3. Write a backup to `%LOCALAPPDATA%\io.github.activeclientmods.dapple\backups` and read it back.
-4. Write the new content to a temporary file next to the settings file.
+4. Write the new content to a temporary file next to the old one.
 5. Let `komorebic check` read the temporary file. If komorebi refuses it and accepted the old file, nothing is saved.
 6. Compare the file on the disk once more and replace it.
+
+A script goes the same way. AutoHotkey reads its temporary file with `/validate`, which doesn't run it. Afterwards a script that runs is started again with `/restart`.
 
 The window also compares the file with the disk when it gets the focus. Without changes it just shows the new content. With changes the user chooses. Two windows would get in each other's way, so a second start only brings the first window to the front.
 

@@ -8,13 +8,15 @@ The file is `%LOCALAPPDATA%\io.github.activeclientmods.dapple\logs\dapple.log`. 
 
 - When the app started, and its version
 - When a settings file was opened, its size, and the line of a mistake in it
-- When the file was saved, its new size, or in a few words why it was not
+- When a script with hotkeys was opened, and its size, but not its name
+- When a file was saved, its new size, or in a few words why it was not
 - When changes were moved to a newer version of the file, and how many of them were lost
 - Mistakes of the app, with the place in the code
 
 ## What is never in it
 
 - Settings, neither their names nor their values
+- Hotkeys, neither the keys nor what they do
 - Titles of windows and names of programs
 
 This is why some entries say little. Messages of libraries are left out, as they can quote the settings. Only `dapple` and `window` may write, see `WRITERS` in `src-tauri/src/log/mod.rs`. The message of an uncaught error is left out for the same reason. Its kind and its place in the code are kept.
