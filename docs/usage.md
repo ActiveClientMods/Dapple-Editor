@@ -47,11 +47,11 @@ They all stay as they are. Scripts for AutoHotkey 1 can't be edited.
 
 ### With whkd
 
-With "By program", the same keys do something else in each program. Write one line for each: the name of the program as the Task Manager shows it, a colon and a command. "Default" is for all others. "Ignore" leaves the keys to the program.
+With "By program", the same keys do something else in each program. Write one line for each: the name of the program as the Task Manager shows it, a colon and a command. "Default" is for all others. "Ignore" leaves the keys to the program. whkd reads such hotkeys only above all others, so Dapple moves them there.
 
 whkd can't check a file without using it. So Dapple refuses what whkd is known to stumble over, such as a line without a command or a quote that isn't closed. If whkd is running, saving starts it again with the new hotkeys. Programs that it started end with the old one. If whkd doesn't accept the new file, the old one goes on with the old hotkeys, and Dapple says so.
 
-If your `whkdrc` has a line that whkd couldn't read, Dapple names it and shows no hotkeys until you correct it in an editor.
+whkd says nothing about a line that it can't read. It ignores all hotkeys below it, and with a name of a key that it doesn't know, it doesn't start at all. Dapple lists these lines above your hotkeys and says what is wrong with each. Correct them there or remove them. If only the name of a key is wrong, such as `enter` instead of `return`, one click corrects it.
 
 ## See it in komorebi
 

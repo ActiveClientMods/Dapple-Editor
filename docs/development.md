@@ -104,7 +104,7 @@ The Rust part keeps the text of the file as it was read, and the changes. The wi
 
 A script goes the same way. AutoHotkey reads its temporary file with `/validate`, which doesn't run it. Afterwards a script that runs is started again with `/restart`.
 
-whkd has no such check, and it ends when it can't read its file. So `crates/hotkeys/src/whkd` refuses what whkd refused in measurements with version 0.2.10. After saving, a new whkd starts first, and the old one only ends when the new one still runs after 0.8 seconds.
+whkd has no such check. In measurements with version 0.2.10, it ended when it didn't know a key, and it silently ignored everything below any other line that it couldn't read. So `crates/hotkeys/src/whkd` finds these lines itself. They stay as they are until somebody corrects them, and no change can add one. After saving, a new whkd starts first, and the old one only ends when the new one still runs after 0.8 seconds.
 
 whkd isn't open source, and its licence is like the one of komorebi. Nothing of it is in this repository, and CI doesn't install it.
 
