@@ -2,7 +2,8 @@
 
 use std::sync::Arc;
 
-use komorebi::{CommandRunner, Finished, Komorebi, Komorebic, RunError};
+use komorebi::{Komorebi, Komorebic};
+use programs::{CommandRunner, Finished, RunError};
 
 use super::*;
 use crate::settings::settings_file::SettingChange;

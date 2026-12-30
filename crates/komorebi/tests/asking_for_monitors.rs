@@ -7,8 +7,9 @@ use std::ffi::OsStr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use komorebi::{Area, CommandRunner, Finished, Komorebi, Komorebic, Monitor, RunError};
+use komorebi::{Area, Komorebi, Komorebic, Monitor};
 use komorebi::{KomorebicError, SettingsProgram};
+use programs::{CommandRunner, Finished, RunError};
 
 /// Answers every command in the same way.
 struct Answer {

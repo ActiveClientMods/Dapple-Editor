@@ -7,7 +7,8 @@ use std::ffi::OsStr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use komorebi::{CommandRunner, Finished, Komorebi, Komorebic, RunError, SettingsProgram};
+use komorebi::{Komorebi, Komorebic, SettingsProgram};
+use programs::{CommandRunner, Finished, RunError};
 use schema::{Kind, Setting, check};
 use serde_json::{Value, json};
 

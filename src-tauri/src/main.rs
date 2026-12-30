@@ -15,7 +15,8 @@ use std::env;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use komorebi::{Komorebi, Komorebic, SystemCommands};
+use komorebi::{Komorebi, Komorebic};
+use programs::SystemCommands;
 use saving::{FileSystem, WindowsFiles};
 use tauri::{Manager, RunEvent};
 

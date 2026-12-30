@@ -8,7 +8,8 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use komorebi::{CommandRunner, Finished, Komorebi, Komorebic, RunError, SettingsProgram};
+use komorebi::{Komorebi, Komorebic, SettingsProgram};
+use programs::{CommandRunner, Finished, RunError};
 use serde_json::{Value, json};
 
 /// Prints the invented schema, and answers every other command with a fixed result.

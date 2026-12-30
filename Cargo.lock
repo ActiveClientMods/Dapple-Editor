@@ -211,6 +211,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
+name = "autohotkey"
+version = "1.0.0"
+dependencies = [
+ "programs",
+ "saving",
+ "tempfile",
+ "thiserror 2.0.27",
+ "windows 0.101.0",
+]
+
+[[package]]
 name = "axum"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -703,6 +714,7 @@ version = "1.0.0"
 dependencies = [
  "document",
  "komorebi",
+ "programs",
  "saving",
  "schema",
  "serde",
@@ -1917,6 +1929,7 @@ name = "komorebi"
 version = "1.0.0"
 dependencies = [
  "document",
+ "programs",
  "regex",
  "schema",
  "serde",
@@ -2644,6 +2657,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00f528c9ee4b908f08eb962dc889d0131b4f10de6eecd9e83c18fbaee1bef229"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "programs"
+version = "1.0.0"
+dependencies = [
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -3812,6 +3832,7 @@ name = "test-komorebic"
 version = "1.0.0"
 dependencies = [
  "komorebi",
+ "programs",
  "tempfile",
 ]
 

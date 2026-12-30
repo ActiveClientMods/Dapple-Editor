@@ -9,6 +9,7 @@ publish = false
 
 [dependencies]
 document = { path = "../document" }
+programs = { path = "../programs" }
 regex = "1.13.2"
 schema = { path = "../schema" }
 serde = { version = "1.0.230", features = ["derive"] }
