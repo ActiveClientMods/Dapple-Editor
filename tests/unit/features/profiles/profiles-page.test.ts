@@ -215,6 +215,22 @@ describe("Given two profiles", () => {
     });
   });
 
+  describe("When one is used and the next one can't be", () => {
+    test("Then only the reason is told, and no longer what went well before", async () => {
+      const backend = await openPage(keepTwo);
+      await fireEvent.click(await screen.findByRole("button", { name: "Use: Games" }));
+      await screen.findByText('"Games" is in use now.');
+      backend.profiles.use = () => fail('"Work" can\'t be used.');
+      await waitFor(() => {
+        expect(isDisabled("Use: Work")).toBe(false);
+      });
+      await fireEvent.click(screen.getByRole("button", { name: "Use: Work" }));
+      await screen.findByText('"Work" can\'t be used.');
+      expect(screen.queryByText('"Games" is in use now.')).toBeNull();
+      expect(screen.getByRole("button", { name: "Bring the old version back" })).toBeTruthy();
+    });
+  });
+
   describe("When the user wants to see the files", () => {
     test("Then the folder is opened", async () => {
       const backend = await openPage(keepTwo);
