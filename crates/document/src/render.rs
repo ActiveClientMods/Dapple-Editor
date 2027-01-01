@@ -2,13 +2,11 @@
 
 use std::ops::Range;
 
-use serde_json::{Map, Value};
-
-use crate::container::{Container, NewItem, Slot};
+use crate::container::{Container, Copy, NewItem, Slot};
 use crate::document::Document;
 use crate::layout;
 use crate::node::{Node, NodeKind, Property};
-use crate::splice::Splice;
+use crate::splice::{self, Overlap, Splice};
 use crate::tree::{Element, Tree};
 use crate::write::write_value;
 
@@ -21,19 +19,43 @@ pub struct Rendering {
     pub dropped: Vec<Range<usize>>,
 }
 
+impl Rendering {
+    /// The comments that have to be in a part of the text afterwards, from top to bottom: those
+    /// outside of dropped values, and those that were copied.
+    pub fn comments(&self, original: &Document, part: &Range<usize>) -> Vec<String> {
+        let is_inside = |outer: &Range<usize>, comment: &Range<usize>| {
+            outer.start <= comment.start && comment.end <= outer.end
+        };
+        let kept = original
+            .comments()
+            .iter()
+            .filter(|comment| is_inside(part, comment))
+            .filter(|comment| !self.dropped.iter().any(|value| is_inside(value, comment)))
+            .map(|comment| (comment.start, original.text()[comment.clone()].to_owned()));
+        let copied = self.splices.iter().flat_map(|splice| {
+            let comments = splice.comments.iter().cloned();
+            comments.map(|comment| (splice.range.start, comment))
+        });
+        // What is added at the place of a comment stands before it
+        let mut comments: Vec<_> = copied.chain(kept).collect();
+        comments.sort_by_key(|(place, _)| *place);
+        comments.into_iter().map(|(_, comment)| comment).collect()
+    }
+}
+
 /// Compares the original with the wanted values.
-pub fn render(original: &Document, wanted: &Tree) -> Rendering {
-    let mut renderer = Renderer {
-        text: original.text(),
-        root: original.root(),
-        rendering: Rendering::default(),
-    };
-    renderer.visit(original.root(), wanted, None);
-    renderer.rendering
+///
+/// Fails when two changes inside of a copied value want to change the same piece of text.
+pub fn render(original: &Document, wanted: &Tree) -> Result<Rendering, Overlap> {
+    let mut renderer = Renderer::new(original);
+    renderer.visit(original.root(), wanted, None)?;
+    Ok(renderer.rendering)
 }
 
 /// Walks through the original and the wanted values at the same time.
 struct Renderer<'text> {
+    /// The original.
+    original: &'text Document,
     /// The original text.
     text: &'text str,
     /// The outermost original value.
@@ -43,24 +65,49 @@ struct Renderer<'text> {
 }
 
 impl<'text> Renderer<'text> {
+    /// Starts without having found anything.
+    fn new(original: &'text Document) -> Self {
+        Self {
+            original,
+            text: original.text(),
+            root: original.root(),
+            rendering: Rendering::default(),
+        }
+    }
+
     /// Compares one value. Equal values keep their text, however they are written.
-    fn visit(&mut self, node: &'text Node, wanted: &Tree, parent: Option<&Node>) {
+    fn visit(
+        &mut self,
+        node: &'text Node,
+        wanted: &Tree,
+        parent: Option<&Node>,
+    ) -> Result<(), Overlap> {
         if node.to_value() == wanted.to_value() {
-            return;
+            return Ok(());
         }
         match (&node.kind, wanted) {
             (NodeKind::Array(elements), Tree::Array(wanted)) => {
-                self.visit_array(node, elements, wanted);
+                self.visit_array(node, elements, wanted)
             }
             (NodeKind::Object(properties), Tree::Object(wanted)) => {
-                self.visit_object(node, properties, wanted);
+                self.visit_object(node, properties, wanted)
             }
-            _ => self.replace(node, wanted, parent),
+            _ => {
+                self.replace(node, wanted, parent);
+                Ok(())
+            }
         }
     }
 
     /// Compares the elements of a list. Those that are kept are compared further in.
-    fn visit_array(&mut self, node: &'text Node, elements: &'text [Node], wanted: &[Element]) {
+    ///
+    /// Only elements in the order of the original can be kept. The others are copied.
+    fn visit_array(
+        &mut self,
+        node: &'text Node,
+        elements: &'text [Node],
+        wanted: &[Element],
+    ) -> Result<(), Overlap> {
         let mut slots = Vec::with_capacity(wanted.len());
         let mut next_original = 0;
         for element in wanted {
@@ -68,18 +115,34 @@ impl<'text> Renderer<'text> {
                 Some(origin) if origin >= next_original && origin < elements.len() => {
                     next_original = origin + 1;
                     slots.push(Slot::Kept(origin));
-                    self.visit(&elements[origin], &element.value, Some(node));
+                    self.visit(&elements[origin], &element.value, Some(node))?;
                 }
                 origin => slots.push(Slot::New(NewItem {
                     name: None,
-                    value: in_original_order(
-                        origin.and_then(|origin| elements.get(origin)),
-                        &element.value,
-                    ),
+                    value: element.value.to_value(),
+                    copy: origin
+                        .and_then(|origin| elements.get(origin))
+                        .map(|original| self.copy(original, &element.value, node))
+                        .transpose()?,
                 })),
             }
         }
         self.arrange(node, &slots);
+        Ok(())
+    }
+
+    /// Copies an original element with the changes inside of it.
+    fn copy(&self, node: &'text Node, wanted: &Tree, parent: &Node) -> Result<Copy, Overlap> {
+        let mut inside = Self::new(self.original);
+        inside.visit(node, wanted, Some(parent))?;
+        let comments = inside.rendering.comments(self.original, &node.range);
+        let start = node.range.start;
+        let splices = inside.rendering.splices.into_iter().map(|splice| Splice {
+            range: splice.range.start - start..splice.range.end - start,
+            ..splice
+        });
+        let text = splice::apply(&self.text[node.range.clone()], splices.collect())?;
+        Ok(Copy { text, comments })
     }
 
     /// Compares the properties of an object. New names go to the end.
@@ -88,7 +151,7 @@ impl<'text> Renderer<'text> {
         node: &'text Node,
         properties: &'text [Property],
         wanted: &[(String, Tree)],
-    ) {
+    ) -> Result<(), Overlap> {
         let mut slots = Vec::with_capacity(wanted.len());
         for (index, property) in properties.iter().enumerate() {
             let wanted_value = wanted.iter().find(|(name, _)| *name == property.name);
@@ -101,7 +164,7 @@ impl<'text> Renderer<'text> {
                 .iter()
                 .all(|later| later.name != property.name);
             if is_last {
-                self.visit(&property.value, wanted_value, Some(node));
+                self.visit(&property.value, wanted_value, Some(node))?;
             }
         }
         let is_new = |name: &str| properties.iter().all(|property| property.name != name);
@@ -109,9 +172,11 @@ impl<'text> Renderer<'text> {
             slots.push(Slot::New(NewItem {
                 name: Some(name.clone()),
                 value: value.to_value(),
+                copy: None,
             }));
         }
         self.arrange(node, &slots);
+        Ok(())
     }
 
     /// Removes and adds the items of a list or an object.
@@ -144,43 +209,7 @@ impl<'text> Renderer<'text> {
         self.rendering.splices.push(Splice {
             range: node.range.clone(),
             text: write_value(&wanted.to_value(), &layout, style),
+            comments: Vec::new(),
         });
-    }
-}
-
-/// The wanted value with its names in the order that they have while the original text is kept.
-///
-/// An element can lose its original text when another one that came from the same place is
-/// restored, and get it back later. Without this, its names would change their order each time.
-fn in_original_order(node: Option<&Node>, wanted: &Tree) -> Value {
-    let Some(node) = node else {
-        return wanted.to_value();
-    };
-    let original = node.to_value();
-    if original == wanted.to_value() {
-        return original;
-    }
-    match (&original, wanted) {
-        (Value::Array(_), Tree::Array(elements)) => elements
-            .iter()
-            .map(|element| {
-                let origin = element.origin.and_then(|origin| node.element(origin));
-                in_original_order(origin, &element.value)
-            })
-            .collect(),
-        (Value::Object(original), Tree::Object(properties)) => {
-            let old = original
-                .keys()
-                .filter_map(|name| Some((name, wanted.property(name)?)));
-            let new = properties
-                .iter()
-                .filter(|(name, _)| !original.contains_key(name))
-                .map(|(name, value)| (name, value));
-            old.chain(new)
-                .map(|(name, value)| (name.clone(), in_original_order(node.property(name), value)))
-                .collect::<Map<_, _>>()
-                .into()
-        }
-        _ => wanted.to_value(),
     }
 }

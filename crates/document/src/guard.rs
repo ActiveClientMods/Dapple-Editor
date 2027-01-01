@@ -13,25 +13,14 @@ use crate::tree::Tree;
 #[derive(Debug, PartialEq, Eq)]
 pub struct Refused;
 
-/// Applies a rendering and makes sure that the result holds exactly the wanted values and all
-/// comments that stood outside of removed values.
+/// Applies a rendering and makes sure that the result holds exactly the wanted values, all
+/// comments that stood outside of removed values, and those of copied values.
 pub fn apply(
     original: &Document,
     wanted: &Tree,
     rendering: Rendering,
 ) -> Result<Document, Refused> {
-    let kept_comments: Vec<_> = original
-        .comments()
-        .iter()
-        .filter(|comment| {
-            let is_inside = |value: &std::ops::Range<usize>| {
-                value.start <= comment.start && comment.end <= value.end
-            };
-            !rendering.dropped.iter().any(is_inside)
-        })
-        .map(|comment| &original.text()[comment.clone()])
-        .collect();
-
+    let wanted_comments = rendering.comments(original, &(0..original.text().len()));
     let text = splice::apply(original.text(), rendering.splices).map_err(|_| Refused)?;
     let changed = original.with_text(text).map_err(|_| Refused)?;
 
@@ -39,7 +28,7 @@ pub fn apply(
         .comments()
         .iter()
         .map(|comment| &changed.text()[comment.clone()]);
-    if changed.value() == wanted.to_value() && changed_comments.eq(kept_comments) {
+    if changed.value() == wanted.to_value() && changed_comments.eq(&wanted_comments) {
         Ok(changed)
     } else {
         Err(Refused)
@@ -64,6 +53,7 @@ mod tests {
             splices: vec![Splice {
                 range,
                 text: text.to_owned(),
+                comments: Vec::new(),
             }],
             dropped: Vec::new(),
         };
