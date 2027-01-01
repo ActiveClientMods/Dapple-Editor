@@ -1,5 +1,6 @@
 //! Finds out how a text is written, so that new values look like their neighbours.
 
+use crate::new_value::NewValue;
 use crate::node::{Node, NodeKind};
 use crate::trivia::{indentation, is_line_end, line_start};
 use crate::write::{Layout, Style};
@@ -89,13 +90,13 @@ fn find_padded(text: &str, node: &Node) -> Option<bool> {
 /// Whether all objects, or all lists of objects, in a value are written on one line each.
 ///
 /// `like` is the kind of the new value. Without a neighbour of the same kind the answer is no.
-pub fn neighbours_use_one_line(text: &str, parent: &Node, like: &serde_json::Value) -> bool {
+pub fn neighbours_use_one_line(text: &str, parent: &Node, like: &NewValue) -> bool {
     let children = parent.children();
     let mut neighbours = children
         .into_iter()
         .filter(|child| match (&child.kind, like) {
-            (NodeKind::Object(properties), serde_json::Value::Object(_)) => !properties.is_empty(),
-            (NodeKind::Array(elements), serde_json::Value::Array(_)) => elements
+            (NodeKind::Object(properties), NewValue::Object(_)) => !properties.is_empty(),
+            (NodeKind::Array(elements), NewValue::Array(_)) => elements
                 .iter()
                 .any(|element| !matches!(element.kind, NodeKind::Scalar(_))),
             _ => false,

@@ -46,6 +46,11 @@ pub fn remove(draft: &mut Draft, at: &str) -> Result<(), EditError> {
     draft.apply(Edit::Remove { path: path(at) })
 }
 
+/// Brings a place back to how it is in the original.
+pub fn restore(draft: &mut Draft, at: &str) -> Result<(), EditError> {
+    draft.apply(Edit::Restore { path: path(at) })
+}
+
 /// The text after setting a value.
 pub fn after_set(text: &str, at: &str, value: Value) -> String {
     let mut draft = draft(text);

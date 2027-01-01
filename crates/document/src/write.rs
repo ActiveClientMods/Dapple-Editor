@@ -2,6 +2,8 @@
 
 use serde_json::Value;
 
+use crate::new_value::NewValue;
+
 /// How the values around a new one are written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Style {
@@ -53,7 +55,7 @@ impl Layout {
 }
 
 /// Writes a value, with its name if it has one.
-pub fn write_item(name: Option<&str>, value: &Value, layout: &Layout, style: Style) -> String {
+pub fn write_item(name: Option<&str>, value: &NewValue, layout: &Layout, style: Style) -> String {
     let value = write_value(value, layout, style);
     match name {
         Some(name) => {
@@ -64,13 +66,13 @@ pub fn write_item(name: Option<&str>, value: &Value, layout: &Layout, style: Sty
     }
 }
 
-/// Writes a value without a name.
-pub fn write_value(value: &Value, layout: &Layout, style: Style) -> String {
+/// Writes a value without a name. A copy keeps its text.
+pub fn write_value(value: &NewValue, layout: &Layout, style: Style) -> String {
     let inner = layout.deeper();
     match value {
-        Value::Array(elements) => {
+        NewValue::Array(elements) => {
             // Numbers and names stay together on one line, as in [0.3, 0.7]
-            let layout = if elements.iter().any(holds_values) {
+            let layout = if elements.iter().any(NewValue::holds_values) {
                 layout
             } else {
                 &Layout::OneLine
@@ -80,14 +82,15 @@ pub fn write_value(value: &Value, layout: &Layout, style: Style) -> String {
                 .map(|element| write_item(None, element, &inner, style));
             enclose(['[', ']'], elements.collect(), layout, style, "")
         }
-        Value::Object(properties) => {
+        NewValue::Object(properties) => {
             let properties = properties
                 .iter()
                 .map(|(name, value)| write_item(Some(name), value, &inner, style));
             let padding = if style.padded { " " } else { "" };
             enclose(['{', '}'], properties.collect(), layout, style, padding)
         }
-        scalar => scalar.to_string(),
+        NewValue::Scalar(scalar) => scalar.to_string(),
+        NewValue::Copy(copy) => copy.text.clone(),
     }
 }
 
@@ -115,14 +118,5 @@ fn enclose(
             let items = items.join(&format!(",{line_end}{indentation}{step}"));
             format!("{open}{line_end}{indentation}{step}{items}{line_end}{indentation}{close}")
         }
-    }
-}
-
-/// Whether a value is an object or a list that isn't empty.
-pub fn holds_values(value: &Value) -> bool {
-    match value {
-        Value::Array(elements) => !elements.is_empty(),
-        Value::Object(properties) => !properties.is_empty(),
-        _ => false,
     }
 }

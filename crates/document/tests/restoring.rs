@@ -5,14 +5,9 @@
 
 mod support;
 
-use document::{Draft, Edit, EditError, Step};
+use document::{Draft, Step};
 use serde_json::json;
-use support::{draft, insert, path, remove, set};
-
-/// Brings a place back.
-fn restore(draft: &mut Draft, at: &str) -> Result<(), EditError> {
-    draft.apply(Edit::Restore { path: path(at) })
-}
+use support::{draft, insert, path, remove, restore, set};
 
 /// The names of an object in the order of the text.
 fn names(draft: &Draft, at: &str) -> Vec<String> {
@@ -135,6 +130,64 @@ fn given_a_restored_rule_out_of_order_when_it_changes_then_its_comment_stays() {
             .document()
             .text()
             .contains(r#"{ "id": "z" /* why */, "x": 1e3 }"#)
+    );
+}
+
+#[test]
+fn given_a_list_inside_of_an_element_that_moved_when_it_is_restored_then_it_has_its_own_comments() {
+    let mut draft = draft(
+        r#"[{ "l": [{ "n": 1 /* one */ }, { "n": 2 }] }, { "l": [{ "n": 3 /* three */ }] }]"#,
+    );
+    remove(&mut draft, "0").unwrap();
+    insert(&mut draft, "1", json!({ "l": [] })).unwrap();
+    restore(&mut draft, "0.l").unwrap();
+    assert_eq!(
+        draft.document().text(),
+        r#"[{ "l": [{ "n": 1 /* one */ }, { "n": 2 }] }, { "l": [] } ]"#
+    );
+}
+
+#[test]
+fn given_an_element_that_moved_when_its_last_difference_is_restored_then_it_has_its_own_comments() {
+    let mut draft = draft(r#"[{ "id": "a" /* one */ }, { "id": "b" /* two */, "x": 1 }]"#);
+    remove(&mut draft, "0").unwrap();
+    insert(&mut draft, "1", json!({ "id": "new" })).unwrap();
+    restore(&mut draft, "0.id").unwrap();
+    restore(&mut draft, "0.x").unwrap();
+    assert_eq!(
+        draft.document().text(),
+        r#"[{ "id": "a" /* one */ }, { "id": "new" } ]"#
+    );
+}
+
+#[test]
+fn given_an_added_element_when_a_group_of_the_original_is_restored_in_it_then_its_comments_are_back()
+ {
+    let mut draft = draft(r#"[{ "g": { "x": 1e3 /* one */ }, "y": 1 }]"#);
+    remove(&mut draft, "0").unwrap();
+    insert(&mut draft, "0", json!({ "y": 2 })).unwrap();
+    restore(&mut draft, "0.g").unwrap();
+    let text = draft.document().text();
+    assert!(text.contains(r#"{ "x": 1e3 /* one */ }"#), "{text}");
+    set(&mut draft, "0.g.x", json!(5)).unwrap();
+    let text = draft.document().text();
+    assert!(text.contains(r#"{ "x": 5 /* one */ }"#), "{text}");
+}
+
+#[test]
+fn given_a_restored_list_in_an_element_that_moved_when_an_element_of_it_goes_then_the_right_comments_stay()
+ {
+    let mut draft = draft(
+        r#"[{ "l": [{ "n": 1 /* one */ }, { "n": 2 /* two */ }] }, { "l": [{ "n": 3 /* three */ }] }]"#,
+    );
+    remove(&mut draft, "0").unwrap();
+    insert(&mut draft, "1", json!({ "l": [] })).unwrap();
+    restore(&mut draft, "0.l").unwrap();
+    remove(&mut draft, "0.l.0").unwrap();
+    let text = draft.document().text();
+    assert!(
+        text.contains(r#"{ "l": [{ "n": 2 /* two */ }] }"#),
+        "{text}"
     );
 }
 
