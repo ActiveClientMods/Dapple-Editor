@@ -140,6 +140,35 @@ impl Tree {
         self.replace(steps, |_| Self::from_node(node))
     }
 
+    /// Remembers where values were that are as in the original again.
+    ///
+    /// They are shown with their original text. Without the memory of it, the next change next to
+    /// them would take away that text and its comments.
+    pub fn recall(&mut self, original: &Node) {
+        if self.to_value() == original.to_value() {
+            *self = Self::from_node(original);
+            return;
+        }
+        match self {
+            Self::Scalar(_) => {}
+            Self::Array(elements) => {
+                for element in elements {
+                    let origin = element.origin.and_then(|origin| original.element(origin));
+                    if let Some(node) = origin {
+                        element.value.recall(node);
+                    }
+                }
+            }
+            Self::Object(properties) => {
+                for (name, value) in properties {
+                    if let Some(node) = original.property(name) {
+                        value.recall(node);
+                    }
+                }
+            }
+        }
+    }
+
     /// Replaces a place and creates the objects that are missing on the way.
     fn replace(
         &mut self,

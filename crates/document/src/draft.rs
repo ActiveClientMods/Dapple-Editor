@@ -110,6 +110,7 @@ impl Draft {
             return Err(EditError::NoSuchPlace { path });
         }
 
+        tree.recall(self.original.root());
         let document = render(&self.original, &tree)
             .map_err(|_| Refused)
             .and_then(|rendering| guard::apply(&self.original, &tree, rendering))
