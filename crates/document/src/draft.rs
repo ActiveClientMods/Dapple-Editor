@@ -3,7 +3,7 @@
 use crate::change::{Change, find_changes};
 use crate::document::Document;
 use crate::edit::{Edit, EditError};
-use crate::guard;
+use crate::guard::{self, Refused};
 use crate::rebase::{Rebased, rebase};
 use crate::render::render;
 use crate::tree::{NoSuchPlace, Tree};
@@ -110,9 +110,11 @@ impl Draft {
             return Err(EditError::NoSuchPlace { path });
         }
 
-        let rendering = render(&self.original, &tree);
-        let document = guard::apply(&self.original, &tree, rendering)
-            .map_err(|_| EditError::TouchesMore { path })?;
+        tree.recall(self.original.root());
+        let document = render(&self.original, &tree)
+            .map_err(|_| Refused)
+            .and_then(|rendering| guard::apply(&self.original, &tree, rendering))
+            .map_err(|Refused| EditError::TouchesMore { path })?;
         if document.text() != self.current.document.text() {
             let state = State {
                 edit: Some(edit),

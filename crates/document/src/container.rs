@@ -17,6 +17,17 @@ pub struct NewItem {
     pub name: Option<String>,
     /// The value.
     pub value: Value,
+    /// Its text, if it is copied from the original. Otherwise it is written like its neighbours.
+    pub copy: Option<Copy>,
+}
+
+/// The text of an original value that stands somewhere else now, with the changes inside of it.
+#[derive(Debug, Clone)]
+pub struct Copy {
+    /// The text.
+    pub text: String,
+    /// The comments in the text, from top to bottom.
+    pub comments: Vec<String>,
 }
 
 /// An item of the wanted list or object.
@@ -130,12 +141,6 @@ impl<'text> Container<'text> {
 
     /// Replaces everything between the brackets, for when nothing in there is kept.
     fn rewrite(&self, wanted: &[Slot]) -> Vec<Splice> {
-        let splice = |text| {
-            vec![Splice {
-                range: self.inside(),
-                text,
-            }]
-        };
         let new_items: Vec<_> = wanted
             .iter()
             .filter_map(|slot| match slot {
@@ -143,6 +148,13 @@ impl<'text> Container<'text> {
                 Slot::Kept(_) => None,
             })
             .collect();
+        let splice = |text| {
+            vec![Splice {
+                range: self.inside(),
+                text,
+                comments: copied_comments(&new_items),
+            }]
+        };
         if new_items.is_empty() {
             return splice(String::new());
         }
@@ -200,6 +212,7 @@ impl<'text> Container<'text> {
             .map(|range| Splice {
                 range: self.widen(range),
                 text: String::new(),
+                comments: Vec::new(),
             })
             .collect()
     }
@@ -273,6 +286,10 @@ impl<'text> Container<'text> {
     fn insert_group(&self, anchor: Option<usize>, group: &[&NewItem], needs_comma: bool) -> Splice {
         let point = self.insertion_point(anchor);
         let last_comma = if needs_comma { "," } else { "" };
+        let add = |text| Splice {
+            comments: copied_comments(group),
+            ..insertion(point.place, text)
+        };
         if let Some(line_end) = point.line_end {
             let line_end = &self.text[line_end];
             let indentation = self.item_indentation(anchor);
@@ -281,7 +298,7 @@ impl<'text> Container<'text> {
                 .iter()
                 .map(|item| format!("{line_end}{indentation}{}", self.write(item, &layout)))
                 .collect();
-            return insertion(point.place, format!("{}{last_comma}", items.join(",")));
+            return add(format!("{}{last_comma}", items.join(",")));
         }
 
         let space = self.style().separator().trim_start_matches(',');
@@ -297,7 +314,7 @@ impl<'text> Container<'text> {
             None if needs_comma => format!("{items},{space}"),
             None => items,
         };
-        insertion(point.place, text)
+        add(text)
     }
 
     /// Finds the place after an item and its comma. A comment behind them stays with the item.
@@ -342,8 +359,11 @@ impl<'text> Container<'text> {
         }
     }
 
-    /// Writes a new item like the ones around it.
+    /// Writes a new item like the ones around it. A copy is already written.
     fn write(&self, item: &NewItem, layout: &Layout) -> String {
+        if let Some(copy) = &item.copy {
+            return copy.text.clone();
+        }
         let layout = if layout::neighbours_use_one_line(self.text, self.node, &item.value) {
             &Layout::OneLine
         } else {
@@ -363,5 +383,15 @@ fn insertion(place: usize, text: String) -> Splice {
     Splice {
         range: place..place,
         text,
+        comments: Vec::new(),
     }
+}
+
+/// The comments that new items bring with them.
+fn copied_comments(items: &[&NewItem]) -> Vec<String> {
+    items
+        .iter()
+        .filter_map(|item| item.copy.as_ref())
+        .flat_map(|copy| copy.comments.iter().cloned())
+        .collect()
 }

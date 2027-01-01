@@ -4,7 +4,7 @@ mod support;
 
 use document::EditError;
 use serde_json::json;
-use support::{after_insert, after_set, draft, insert, path};
+use support::{after_insert, after_set, draft, insert, path, remove, set};
 
 #[test]
 fn given_an_object_over_several_lines_when_a_name_is_added_then_it_looks_like_its_neighbours() {
@@ -114,4 +114,16 @@ fn given_a_position_behind_the_end_when_an_element_is_added_there_then_nothing_c
         assert_eq!(error, EditError::NoSuchPlace { path: path(place) });
     }
     assert!(!draft.is_changed());
+}
+
+#[test]
+fn given_a_rule_that_was_added_again_when_another_one_changes_then_its_comment_stays() {
+    let mut draft = draft(r#"[{ "id": "a" }, { "kind": "Exe", "id": "b" /* why */ }]"#);
+    remove(&mut draft, "1").unwrap();
+    insert(&mut draft, "1", json!({ "id": "b", "kind": "Exe" })).unwrap();
+    set(&mut draft, "0.id", json!("z")).unwrap();
+    assert_eq!(
+        draft.document().text(),
+        r#"[{ "id": "z" }, { "kind": "Exe", "id": "b" /* why */ }]"#
+    );
 }

@@ -268,6 +268,40 @@ proptest! {
     }
 
     #[test]
+    fn given_any_list_when_an_element_is_restored_then_it_and_the_others_have_their_whole_text(
+        values in prop::collection::vec((gap(), text()), 2..6),
+        moves in prop::collection::vec((any::<Index>(), any::<Index>()), 1..6),
+        at in any::<Index>(),
+    ) {
+        // With a number in each element, no two of them look the same
+        let elements: Vec<_> = values
+            .iter()
+            .enumerate()
+            .map(|(number, (gap, value))| format!("{{{gap}\"n\": {number}, \"v\":{value}}}"))
+            .collect();
+        let mut draft = support::draft(&format!("[{}]", elements.join(", ")));
+        let mut shown: Vec<_> = (0..elements.len()).map(Some).collect();
+        for (from, to) in moves {
+            let from = from.index(shown.len());
+            shown.remove(from);
+            support::remove(&mut draft, &from.to_string()).unwrap();
+            let to = to.index(shown.len() + 1);
+            shown.insert(to, None);
+            support::insert(&mut draft, &to.to_string(), Value::from("new")).unwrap();
+        }
+        let at = at.index(shown.len());
+        shown[at] = Some(at);
+        draft.apply(Edit::Restore { path: ValuePath::new(vec![Step::Index(at)]) }).unwrap();
+
+        let mut rest = draft.document().text();
+        for element in shown.into_iter().flatten().map(|number| &elements[number]) {
+            let found = rest.split_once(element.as_str());
+            prop_assert!(found.is_some(), "{} is not in {}", element, rest);
+            rest = found.unwrap().1;
+        }
+    }
+
+    #[test]
     fn given_any_file_when_a_value_is_removed_then_all_others_stay(
         text in text(),
         at in any::<Index>(),

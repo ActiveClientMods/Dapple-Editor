@@ -96,6 +96,49 @@ fn given_a_restored_rule_that_changed_when_the_one_before_it_is_restored_then_it
 }
 
 #[test]
+fn given_a_rule_that_moved_when_its_old_place_is_restored_then_both_have_the_comment() {
+    let mut draft = draft(r#"[{ "id": "a" }, { "id": "b" /* why */, "x": 1e3 }, { "id": "c" }]"#);
+    remove(&mut draft, "0").unwrap();
+    insert(&mut draft, "2", json!({ "id": "new" })).unwrap();
+    restore(&mut draft, "1").unwrap();
+    assert_eq!(
+        draft.document().text(),
+        r#"[{ "id": "b" /* why */, "x": 1e3 }, { "id": "b" /* why */, "x": 1e3 }, { "id": "new" } ]"#
+    );
+}
+
+#[test]
+fn given_two_removed_rules_when_the_second_one_is_restored_then_its_comment_is_back() {
+    let mut draft = draft(
+        "[\n  { \"id\": \"a\" },\n  {\n    // why\n    \"id\": \"b\"\n  },\n  { \"id\": \"c\" },\n  { \"id\": \"d\" }\n]",
+    );
+    remove(&mut draft, "0").unwrap();
+    remove(&mut draft, "0").unwrap();
+    insert(&mut draft, "2", json!(1)).unwrap();
+    insert(&mut draft, "3", json!(2)).unwrap();
+    restore(&mut draft, "1").unwrap();
+    assert_eq!(
+        draft.document().text(),
+        "[\n  { \"id\": \"c\" },\n  {\n    // why\n    \"id\": \"b\"\n  },\n  1,\n  2\n]"
+    );
+}
+
+#[test]
+fn given_a_restored_rule_out_of_order_when_it_changes_then_its_comment_stays() {
+    let mut draft = draft(r#"[{ "id": "a" }, { "id": "b" /* why */, "x": 1e3 }, { "id": "c" }]"#);
+    remove(&mut draft, "0").unwrap();
+    insert(&mut draft, "2", json!(1)).unwrap();
+    restore(&mut draft, "1").unwrap();
+    set(&mut draft, "1.id", json!("z")).unwrap();
+    assert!(
+        draft
+            .document()
+            .text()
+            .contains(r#"{ "id": "z" /* why */, "x": 1e3 }"#)
+    );
+}
+
+#[test]
 fn given_an_added_group_when_it_is_restored_then_it_is_gone() {
     let mut draft = draft("{ \"a\": 1 }");
     set(&mut draft, "g.x", json!(5)).unwrap();

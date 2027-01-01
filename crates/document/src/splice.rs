@@ -9,6 +9,8 @@ pub struct Splice {
     pub range: Range<usize>,
     /// The new text. An empty text only removes.
     pub text: String,
+    /// The comments in the new text. They were copied from the original.
+    pub comments: Vec<String>,
 }
 
 /// Two splices want to change the same piece of text.
