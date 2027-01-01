@@ -104,6 +104,16 @@ fn given_an_added_group_when_it_is_restored_then_it_is_gone() {
 }
 
 #[test]
+fn given_an_added_element_with_a_group_of_the_original_when_its_only_value_is_restored_then_the_group_stays()
+ {
+    let mut draft = draft(r#"[{"c": {"b": 1}}]"#);
+    insert(&mut draft, "1", json!({ "c": { "a": 2 } })).unwrap();
+    remove(&mut draft, "0").unwrap();
+    restore(&mut draft, "0.c.a").unwrap();
+    assert_eq!(draft.document().value(), json!([{ "c": {} }]));
+}
+
+#[test]
 fn given_a_place_that_never_was_when_it_is_restored_then_that_fails() {
     assert!(restore(&mut draft("{}"), "a").is_err());
 }
