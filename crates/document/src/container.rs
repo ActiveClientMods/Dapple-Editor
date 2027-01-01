@@ -2,9 +2,8 @@
 
 use std::ops::Range;
 
-use serde_json::Value;
-
 use crate::layout;
+use crate::new_value::NewValue;
 use crate::node::Node;
 use crate::splice::Splice;
 use crate::trivia::{PieceKind, indentation, is_line_end, is_space, line_start, pieces};
@@ -16,18 +15,7 @@ pub struct NewItem {
     /// The name in an object. `None` in a list.
     pub name: Option<String>,
     /// The value.
-    pub value: Value,
-    /// Its text, if it is copied from the original. Otherwise it is written like its neighbours.
-    pub copy: Option<Copy>,
-}
-
-/// The text of an original value that stands somewhere else now, with the changes inside of it.
-#[derive(Debug, Clone)]
-pub struct Copy {
-    /// The text.
-    pub text: String,
-    /// The comments in the text, from top to bottom.
-    pub comments: Vec<String>,
+    pub value: NewValue,
 }
 
 /// An item of the wanted list or object.
@@ -161,7 +149,7 @@ impl<'text> Container<'text> {
         let style = self.style();
         let has_only_scalars = new_items
             .iter()
-            .all(|item| item.name.is_none() && !crate::write::holds_values(&item.value));
+            .all(|item| item.name.is_none() && !item.value.holds_values());
         let was_one_line = !self.items.is_empty() && layout::is_on_one_line(self.text, self.node);
         if has_only_scalars || was_one_line {
             let items: Vec<_> = new_items
@@ -359,11 +347,8 @@ impl<'text> Container<'text> {
         }
     }
 
-    /// Writes a new item like the ones around it. A copy is already written.
+    /// Writes a new item like the ones around it.
     fn write(&self, item: &NewItem, layout: &Layout) -> String {
-        if let Some(copy) = &item.copy {
-            return copy.text.clone();
-        }
         let layout = if layout::neighbours_use_one_line(self.text, self.node, &item.value) {
             &Layout::OneLine
         } else {
@@ -391,7 +376,6 @@ fn insertion(place: usize, text: String) -> Splice {
 fn copied_comments(items: &[&NewItem]) -> Vec<String> {
     items
         .iter()
-        .filter_map(|item| item.copy.as_ref())
-        .flat_map(|copy| copy.comments.iter().cloned())
+        .flat_map(|item| item.value.comments())
         .collect()
 }

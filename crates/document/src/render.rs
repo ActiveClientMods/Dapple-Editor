@@ -2,12 +2,13 @@
 
 use std::ops::Range;
 
-use crate::container::{Container, Copy, NewItem, Slot};
+use crate::container::{Container, NewItem, Slot};
 use crate::document::Document;
 use crate::layout;
+use crate::new_value::{Copy, NewValue};
 use crate::node::{Node, NodeKind, Property};
 use crate::splice::{self, Overlap, Splice};
-use crate::tree::{Element, Tree};
+use crate::tree::{Element, Tree, TreeKind};
 use crate::write::write_value;
 
 /// The difference between the original text and the wanted values.
@@ -75,8 +76,26 @@ impl<'text> Renderer<'text> {
         }
     }
 
-    /// Compares one value. Equal values keep their text, however they are written.
+    /// Compares one value with the one at its place, or takes the text of the place where it was
+    /// restored from.
     fn visit(
+        &mut self,
+        node: &'text Node,
+        wanted: &Tree,
+        parent: Option<&Node>,
+    ) -> Result<(), Overlap> {
+        match wanted.source(self.root) {
+            Some(source) if !std::ptr::eq(source, node) => {
+                let value = self.new_value(wanted, None, None)?;
+                self.replace(node, &value, parent);
+                Ok(())
+            }
+            _ => self.compare(node, wanted, parent),
+        }
+    }
+
+    /// Compares one value. Equal values keep their text, however they are written.
+    fn compare(
         &mut self,
         node: &'text Node,
         wanted: &Tree,
@@ -85,15 +104,16 @@ impl<'text> Renderer<'text> {
         if node.to_value() == wanted.to_value() {
             return Ok(());
         }
-        match (&node.kind, wanted) {
-            (NodeKind::Array(elements), Tree::Array(wanted)) => {
+        match (&node.kind, &wanted.kind) {
+            (NodeKind::Array(elements), TreeKind::Array(wanted)) => {
                 self.visit_array(node, elements, wanted)
             }
-            (NodeKind::Object(properties), Tree::Object(wanted)) => {
+            (NodeKind::Object(properties), TreeKind::Object(wanted)) => {
                 self.visit_object(node, properties, wanted)
             }
             _ => {
-                self.replace(node, wanted, parent);
+                let value = self.fresh_value(wanted)?;
+                self.replace(node, &value, parent);
                 Ok(())
             }
         }
@@ -119,11 +139,11 @@ impl<'text> Renderer<'text> {
                 }
                 origin => slots.push(Slot::New(NewItem {
                     name: None,
-                    value: element.value.to_value(),
-                    copy: origin
-                        .and_then(|origin| elements.get(origin))
-                        .map(|original| self.copy(original, &element.value, node))
-                        .transpose()?,
+                    value: self.new_value(
+                        &element.value,
+                        origin.and_then(|origin| elements.get(origin)),
+                        Some(node),
+                    )?,
                 })),
             }
         }
@@ -131,10 +151,54 @@ impl<'text> Renderer<'text> {
         Ok(())
     }
 
-    /// Copies an original element with the changes inside of it.
-    fn copy(&self, node: &'text Node, wanted: &Tree, parent: &Node) -> Result<Copy, Overlap> {
+    /// Writes down what stands at a new place. What comes from the original is copied.
+    ///
+    /// `origin` is the original value of an element that can't keep its place, and `parent` the
+    /// list around it.
+    fn new_value(
+        &self,
+        wanted: &Tree,
+        origin: Option<&'text Node>,
+        parent: Option<&Node>,
+    ) -> Result<NewValue, Overlap> {
+        if let Some(source) = wanted.source(self.root) {
+            let around = wanted.source_parent(self.root);
+            return Ok(NewValue::Copy(self.copy(source, wanted, around)?));
+        }
+        if let Some(origin) = origin {
+            return Ok(NewValue::Copy(self.copy(origin, wanted, parent)?));
+        }
+        self.fresh_value(wanted)
+    }
+
+    /// Writes down a value that the original doesn't have. Values inside of it can still be copies.
+    fn fresh_value(&self, wanted: &Tree) -> Result<NewValue, Overlap> {
+        Ok(match &wanted.kind {
+            TreeKind::Scalar(value) => NewValue::Scalar(value.clone()),
+            TreeKind::Array(elements) => NewValue::Array(
+                elements
+                    .iter()
+                    .map(|element| self.new_value(&element.value, None, None))
+                    .collect::<Result<_, _>>()?,
+            ),
+            TreeKind::Object(properties) => NewValue::Object(
+                properties
+                    .iter()
+                    .map(|(name, value)| Ok((name.clone(), self.new_value(value, None, None)?)))
+                    .collect::<Result<_, _>>()?,
+            ),
+        })
+    }
+
+    /// Copies an original value with the changes inside of it.
+    fn copy(
+        &self,
+        node: &'text Node,
+        wanted: &Tree,
+        parent: Option<&Node>,
+    ) -> Result<Copy, Overlap> {
         let mut inside = Self::new(self.original);
-        inside.visit(node, wanted, Some(parent))?;
+        inside.compare(node, wanted, parent)?;
         let comments = inside.rendering.comments(self.original, &node.range);
         let start = node.range.start;
         let splices = inside.rendering.splices.into_iter().map(|splice| Splice {
@@ -142,7 +206,11 @@ impl<'text> Renderer<'text> {
             ..splice
         });
         let text = splice::apply(&self.text[node.range.clone()], splices.collect())?;
-        Ok(Copy { text, comments })
+        Ok(Copy {
+            text,
+            comments,
+            holds_values: wanted.holds_values(),
+        })
     }
 
     /// Compares the properties of an object. New names go to the end.
@@ -171,8 +239,7 @@ impl<'text> Renderer<'text> {
         for (name, value) in wanted.iter().filter(|(name, _)| is_new(name)) {
             slots.push(Slot::New(NewItem {
                 name: Some(name.clone()),
-                value: value.to_value(),
-                copy: None,
+                value: self.new_value(value, None, None)?,
             }));
         }
         self.arrange(node, &slots);
@@ -201,15 +268,16 @@ impl<'text> Renderer<'text> {
         self.rendering.splices.extend(container.splices(slots));
     }
 
-    /// Puts a value in the place of one of another kind, or of another text or number.
-    fn replace(&mut self, node: &Node, wanted: &Tree, parent: Option<&Node>) {
+    /// Puts a value in the place of one of another kind, of another text or number, or from
+    /// another place.
+    fn replace(&mut self, node: &Node, value: &NewValue, parent: Option<&Node>) {
         let layout = layout::replacement_layout(self.text, node, parent, self.root);
         let style = layout::style(self.text, parent.unwrap_or(node), self.root);
         self.rendering.dropped.push(node.range.clone());
         self.rendering.splices.push(Splice {
             range: node.range.clone(),
-            text: write_value(&wanted.to_value(), &layout, style),
-            comments: Vec::new(),
+            text: write_value(value, &layout, style),
+            comments: value.comments(),
         });
     }
 }

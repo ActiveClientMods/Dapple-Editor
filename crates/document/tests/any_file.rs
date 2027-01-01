@@ -302,6 +302,41 @@ proptest! {
     }
 
     #[test]
+    fn given_any_list_when_a_part_of_an_element_is_restored_then_the_part_has_its_whole_text(
+        values in prop::collection::vec((gap(), text()), 2..5),
+        moves in prop::collection::vec((any::<Index>(), any::<Index>()), 1..5),
+        at in any::<Index>(),
+    ) {
+        // With a number in each part, no two of them look the same
+        let parts: Vec<_> = values
+            .iter()
+            .enumerate()
+            .map(|(number, (gap, value))| format!("{{{gap}\"n\": {number}, \"v\":{value}}}"))
+            .collect();
+        let elements: Vec<_> = parts.iter().map(|part| format!("{{\"p\": {part}}}")).collect();
+        let mut draft = support::draft(&format!("[{}]", elements.join(", ")));
+        let mut shown: Vec<_> = (0..parts.len()).map(Some).collect();
+        for (from, to) in moves {
+            let from = from.index(shown.len());
+            shown.remove(from);
+            support::remove(&mut draft, &from.to_string()).unwrap();
+            let to = to.index(shown.len() + 1);
+            shown.insert(to, None);
+            support::insert(&mut draft, &to.to_string(), serde_json::json!({})).unwrap();
+        }
+        let at = at.index(shown.len());
+        shown[at] = Some(at);
+        support::restore(&mut draft, &format!("{at}.p")).unwrap();
+
+        let mut rest = draft.document().text();
+        for part in shown.into_iter().flatten().map(|number| &parts[number]) {
+            let found = rest.split_once(part.as_str());
+            prop_assert!(found.is_some(), "{} is not in {}", part, rest);
+            rest = found.unwrap().1;
+        }
+    }
+
+    #[test]
     fn given_any_file_when_a_value_is_removed_then_all_others_stay(
         text in text(),
         at in any::<Index>(),
