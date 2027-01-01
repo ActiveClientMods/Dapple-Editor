@@ -2,6 +2,8 @@
 
 use std::ops::Range;
 
+use serde_json::{Map, Value};
+
 use crate::container::{Container, NewItem, Slot};
 use crate::document::Document;
 use crate::layout;
@@ -68,9 +70,12 @@ impl<'text> Renderer<'text> {
                     slots.push(Slot::Kept(origin));
                     self.visit(&elements[origin], &element.value, Some(node));
                 }
-                _ => slots.push(Slot::New(NewItem {
+                origin => slots.push(Slot::New(NewItem {
                     name: None,
-                    value: element.value.to_value(),
+                    value: in_original_order(
+                        origin.and_then(|origin| elements.get(origin)),
+                        &element.value,
+                    ),
                 })),
             }
         }
@@ -140,5 +145,42 @@ impl<'text> Renderer<'text> {
             range: node.range.clone(),
             text: write_value(&wanted.to_value(), &layout, style),
         });
+    }
+}
+
+/// The wanted value with its names in the order that they have while the original text is kept.
+///
+/// An element can lose its original text when another one that came from the same place is
+/// restored, and get it back later. Without this, its names would change their order each time.
+fn in_original_order(node: Option<&Node>, wanted: &Tree) -> Value {
+    let Some(node) = node else {
+        return wanted.to_value();
+    };
+    let original = node.to_value();
+    if original == wanted.to_value() {
+        return original;
+    }
+    match (&original, wanted) {
+        (Value::Array(_), Tree::Array(elements)) => elements
+            .iter()
+            .map(|element| {
+                let origin = element.origin.and_then(|origin| node.element(origin));
+                in_original_order(origin, &element.value)
+            })
+            .collect(),
+        (Value::Object(original), Tree::Object(properties)) => {
+            let old = original
+                .keys()
+                .filter_map(|name| Some((name, wanted.property(name)?)));
+            let new = properties
+                .iter()
+                .filter(|(name, _)| !original.contains_key(name))
+                .map(|(name, value)| (name, value));
+            old.chain(new)
+                .map(|(name, value)| (name.clone(), in_original_order(node.property(name), value)))
+                .collect::<Map<_, _>>()
+                .into()
+        }
+        _ => wanted.to_value(),
     }
 }

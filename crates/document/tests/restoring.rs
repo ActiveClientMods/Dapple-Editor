@@ -1,14 +1,30 @@
 //! Bringing single places back to how they were in the original.
 
+// Clippy allows this only in the tests themselves and not in their helpers
+#![allow(clippy::unwrap_used)]
+
 mod support;
 
-use document::{Draft, Edit, EditError};
+use document::{Draft, Edit, EditError, Step};
 use serde_json::json;
 use support::{draft, insert, path, remove, set};
 
 /// Brings a place back.
 fn restore(draft: &mut Draft, at: &str) -> Result<(), EditError> {
     draft.apply(Edit::Restore { path: path(at) })
+}
+
+/// The names of an object in the order of the text.
+fn names(draft: &Draft, at: &str) -> Vec<String> {
+    let value = draft.document().value();
+    let object = path(at)
+        .steps()
+        .iter()
+        .fold(&value, |value, step| match step {
+            Step::Name(name) => &value[name.as_str()],
+            Step::Index(index) => &value[*index],
+        });
+    object.as_object().unwrap().keys().cloned().collect()
 }
 
 #[test]
@@ -54,11 +70,47 @@ fn given_an_element_that_was_replaced_when_it_is_restored_then_its_comments_are_
 }
 
 #[test]
+fn given_an_element_that_moved_back_when_the_one_before_it_is_restored_then_its_names_keep_their_order()
+ {
+    let mut draft = draft(r#"[null, null, {"d e": null, "a": null}, {}]"#);
+    remove(&mut draft, "3").unwrap();
+    insert(&mut draft, "0", json!(null)).unwrap();
+    set(&mut draft, "3", json!({ "\u{e4}": null, "d e": null })).unwrap();
+    let before = names(&draft, "3");
+    restore(&mut draft, "2").unwrap();
+    assert_eq!(names(&draft, "3"), before);
+}
+
+#[test]
+fn given_a_restored_rule_that_changed_when_the_one_before_it_is_restored_then_its_names_keep_their_order()
+ {
+    let mut draft = draft(r#"[{"id": "a"}, {"id": "b", "kind": "Exe"}, {"id": "c"}]"#);
+    remove(&mut draft, "0").unwrap();
+    insert(&mut draft, "2", json!({ "id": "new" })).unwrap();
+    restore(&mut draft, "1").unwrap();
+    remove(&mut draft, "1.id").unwrap();
+    set(&mut draft, "1.id", json!("z")).unwrap();
+    let before = names(&draft, "1");
+    restore(&mut draft, "0").unwrap();
+    assert_eq!(names(&draft, "1"), before);
+}
+
+#[test]
 fn given_an_added_group_when_it_is_restored_then_it_is_gone() {
     let mut draft = draft("{ \"a\": 1 }");
     set(&mut draft, "g.x", json!(5)).unwrap();
     restore(&mut draft, "g").unwrap();
     assert_eq!(draft.document().text(), "{ \"a\": 1 }");
+}
+
+#[test]
+fn given_an_added_element_with_a_group_of_the_original_when_its_only_value_is_restored_then_the_group_stays()
+ {
+    let mut draft = draft(r#"[{"c": {"b": 1}}]"#);
+    insert(&mut draft, "1", json!({ "c": { "a": 2 } })).unwrap();
+    remove(&mut draft, "0").unwrap();
+    restore(&mut draft, "0.c.a").unwrap();
+    assert_eq!(draft.document().value(), json!([{ "c": {} }]));
 }
 
 #[test]

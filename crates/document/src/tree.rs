@@ -124,7 +124,9 @@ impl Tree {
     /// Makes a place as it is in the original, with the memory of where everything was.
     pub fn restore(&mut self, steps: &[Step], original: &Node) -> Result<(), NoSuchPlace> {
         let Some(node) = original.find(steps) else {
-            return self.remove(steps, Some(original));
+            return self.remove_beside(steps, Some(original), |_, node, step| {
+                node.child(step).map(|(_, child)| child)
+            });
         };
         if let Some((Step::Index(index), list)) = steps.split_last() {
             let mut around = self;
@@ -195,6 +197,17 @@ impl Tree {
     /// An object that becomes empty this way goes too if the original doesn't have it. Otherwise
     /// setting `border_colours.single` and taking it back would leave an empty `border_colours`.
     pub fn remove(&mut self, steps: &[Step], original: Option<&Node>) -> Result<(), NoSuchPlace> {
+        self.remove_beside(steps, original, Self::original_child)
+    }
+
+    /// Removes a value like [`Self::remove`]. `child_of` finds the place in the original that
+    /// belongs to a step: by where an element came from, or by its position when it is restored.
+    fn remove_beside(
+        &mut self,
+        steps: &[Step],
+        original: Option<&Node>,
+        child_of: for<'node> fn(&Self, &'node Node, &Step) -> Option<&'node Node>,
+    ) -> Result<(), NoSuchPlace> {
         match (self, steps) {
             (Self::Array(elements), [Step::Index(index)]) if *index < elements.len() => {
                 elements.remove(*index);
@@ -206,9 +219,9 @@ impl Tree {
                 Ok(())
             }
             (tree, [step, rest @ ..]) if !rest.is_empty() => {
-                let original = original.and_then(|node| tree.original_child(node, step));
+                let original = original.and_then(|node| child_of(tree, node, step));
                 let child = tree.child_mut(step)?;
-                child.remove(rest, original)?;
+                child.remove_beside(rest, original, child_of)?;
                 if matches!(child, Self::Object(properties) if properties.is_empty()) {
                     tree.settle_empty_child(step, original);
                 }
